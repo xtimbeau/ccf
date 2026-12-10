@@ -1,0 +1,16 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+
+/.quarto/
+_freeze
+_site
+site_libs
+*_files/
+**/*.quarto_ipynb
+*.pdf
+.positai
+_sav_graph
+*.html
