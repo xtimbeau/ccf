@@ -40,7 +40,7 @@ options(
   ofce.output_extension = "xlsx",
   ofce.output_prefix = "ofce-")
 
-showtext::showtext_opts(dpi = 120)
+showtext::showtext_opts(dpi = 192)
 showtext::showtext_auto()
 
 tooltip_css <-
@@ -90,3 +90,32 @@ date_dl <- function(script) {
   d <- sourcoise::sourcoise_meta(script)$data_date |> lubridate::ymd_hms()
   stringr::str_glue("{lubridate::day(d)}/{lubridate::month(d)}/{lubridate::year(d)}")
 }
+
+# Allègement des widgets ggiraph. showtext dessine le texte en contours de glyphes : ce sont des chemins SVG
+# (attribut d) à 6 décimales, qui représentent l'essentiel du poids de la page (plus de 90 % pour un
+# graphique avec beaucoup d'étiquettes). On arrondit ces coordonnées (2 décimales par défaut, bien en dessous
+# du pixel) et on retire les points consécutifs identiques. Désactivable avec options(ofce.svg_digits = NULL).
+svg_arrondi <- function(svg, digits = getOption("ofce.svg_digits", 2)) {
+  if(is.null(digits) || !is.character(svg) || length(svg) != 1)
+    return(svg)
+  # stringi : regmatches() est très lent sur un texte de plusieurs Mo
+  chemins <- stringi::stri_extract_all_regex(svg, "d='[^']*'")[[1]]
+  if(anyNA(chemins) || length(chemins) == 0)
+    return(svg)
+  nombres <- gregexpr("-?[0-9]+\\.[0-9]+", chemins)
+  regmatches(chemins, nombres) <- lapply(
+    regmatches(chemins, nombres),
+    \(v) sub("\\.?0+$", "", sprintf(paste0("%.", digits, "f"), as.numeric(v))))
+  # un point répété (L x y L x y) est inutile
+  chemins <- gsub("(L [-0-9.]+ [-0-9.]+ )\\1+", "\\1", chemins, perl = TRUE)
+  # recollage : le texte entre les chemins, puis les chemins arrondis
+  entre <- stringi::stri_split_regex(svg, "d='[^']*'")[[1]]
+  paste0(c(rbind(entre, c(chemins, ""))), collapse = "")
+}
+
+knit_print.girafe <- function(x, ...) {
+  if(knitr::is_html_output())
+    x$x$html <- svg_arrondi(x$x$html)
+  NextMethod()
+}
+registerS3method("knit_print", "girafe", knit_print.girafe, envir = asNamespace("knitr"))

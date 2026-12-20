@@ -14,28 +14,31 @@ a64_codes <- c(
   "O84", "P85", "Q86", "Q87_Q88", "R90-R92", "R93", "S94", "S95", "S96", "T", "U")
 
 sections <- tribble(
-  ~section, ~a10,   ~marchand,
-  "A",      "A",    TRUE,
-  "B",      "B-E",  TRUE,
-  "C",      "B-E",  TRUE,
-  "D",      "B-E",  TRUE,
-  "E",      "B-E",  TRUE,
-  "F",      "F",    TRUE,
-  "G",      "G-I",  TRUE,
-  "H",      "G-I",  TRUE,
-  "I",      "G-I",  TRUE,
-  "J",      "J",    TRUE,
-  "K",      "K",    TRUE,
-  "L",      "L",    TRUE,
-  "M",      "M_N",  TRUE,
-  "N",      "M_N",  TRUE,
-  "O",      "O-Q",  FALSE,
-  "P",      "O-Q",  FALSE,
-  "Q",      "O-Q",  FALSE,
-  "R",      "R-U",  TRUE,
-  "S",      "R-U",  TRUE,
-  "T",      "R-U",  TRUE,
-  "U",      "R-U",  TRUE)
+  ~section, ~a10, ~m,     ~hi,     ~hifi,  ~hfi,
+  "A", "A",   TRUE,       TRUE,      TRUE,  TRUE,
+  "B", "B-E", TRUE,       TRUE,      TRUE,  TRUE,
+  "C", "B-E", TRUE,       TRUE,      TRUE,  TRUE,
+  "D", "B-E", TRUE,       TRUE,      TRUE,  TRUE,
+  "E", "B-E", TRUE,       TRUE,      TRUE,  TRUE,
+  "F", "F",   TRUE,       TRUE,      TRUE,  TRUE,
+  "G", "G-I", TRUE,       TRUE,      TRUE,  TRUE,
+  "H", "G-I", TRUE,       TRUE,      TRUE,  TRUE,
+  "I", "G-I", TRUE,       TRUE,      TRUE,  TRUE,
+  "J", "J",   TRUE,       TRUE,      TRUE,  TRUE,
+  "K", "K",   TRUE,       TRUE,      FALSE, FALSE,
+  "L", "L",   TRUE,       FALSE,     FALSE, TRUE,
+  "M", "M_N", TRUE,       TRUE,      TRUE,  TRUE,
+  "N", "M_N", TRUE,       TRUE,      TRUE,  TRUE,
+  "O", "O-Q", FALSE,      TRUE,      TRUE,  TRUE,
+  "P", "O-Q", FALSE,      TRUE,      TRUE,  TRUE,
+  "Q", "O-Q", FALSE,      TRUE,      TRUE,  TRUE,
+  "R", "R-U", TRUE,       TRUE,      TRUE,  TRUE,
+  "S", "R-U", TRUE,       TRUE,      TRUE,  TRUE,
+  "T", "R-U", TRUE,       TRUE,      TRUE,  TRUE,
+  "U", "R-U", TRUE,       TRUE,      TRUE,  TRUE ) |>
+  mutate(l20 = label_eurostat(section, dic="nace_r2"),
+         l10 = label_eurostat(a10, dic="nace_r2"))
+
 
 nace <- tibble(a64 = a64_codes) |>
   mutate(
@@ -71,6 +74,7 @@ pays <- pop |>
 
 pays_ref <- c("EU27_2020", "EA20")
 
-pays6 <- c("DE", "FR", "IT", "ES", "NL", "BE")
+pays6 <- intersect(pays, eurostat::ea_countries$code)[1:6]
+pays8 <- intersect(pays, eurostat::ea_countries$code)[1:8]
 
 return(list(nace = nace, nace10 = nace10, a21 = a21, pays = pays, pays_ref = pays_ref, pays6 = pays6))

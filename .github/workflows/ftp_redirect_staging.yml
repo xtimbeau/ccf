@@ -1,0 +1,31 @@
+name: WP staging — redirection stable SSH
+
+on:
+  push:
+    branches: [site-staging-redirect]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout site-staging-redirect branch
+        uses: actions/checkout@v4
+        with:
+          ref: site-staging-redirect
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publication par SSH (staging redirect)
+        uses: ofceweb/ssh-deploy@v1
+        with:
+          username: ${{ secrets.STAGING_USER }}
+          ssh-key: ${{ secrets.STAGING_SSH_KEY }}
+          local-dir: ./
+          server-dir: ${{ vars.FTP_STAGING_REDIRECT_DIR }}
+          exclude: |
+            .git*
+            node_modules/

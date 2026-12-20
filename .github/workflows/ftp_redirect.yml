@@ -1,0 +1,39 @@
+name: SSH redirect WP (stable URL)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      # Sans FTP_REDIRECT_DIR, la page de redirection partirait à la racine du
+      # compte WP. Variable posée par ofceweb::setup_wp() / ofceweb::deploy_wp().
+      - name: Vérification de FTP_REDIRECT_DIR
+        env:
+          FTP_REDIRECT_DIR: ${{ vars.FTP_REDIRECT_DIR }}
+        run: |
+          if ! echo "$FTP_REDIRECT_DIR" | grep -Eq '^[0-9]{4}/[0-9]+/$'; then
+            echo "::error::FTP_REDIRECT_DIR='$FTP_REDIRECT_DIR' absent ou hors format {annee}/{wp}/. Lancer ofceweb::setup_wp()."
+            exit 1
+          fi
+
+      - name: Checkout site-redirect branch
+        uses: actions/checkout@v7
+        with:
+          ref: site-redirect
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publication par SSH de la redirection
+        uses: ofceweb/ssh-deploy@v1
+        with:
+          username: ${{ secrets.WP_USER }}
+          ssh-key: ${{ secrets.WP_SSH_KEY }}
+          local-dir: ./
+          server-dir: ${{ vars.FTP_REDIRECT_DIR }}
+          exclude: |
+            .git*

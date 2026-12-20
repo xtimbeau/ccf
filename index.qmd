@@ -10,6 +10,15 @@ abstract: >
   de vie du capital au sein de chaque branche.
 keywords: [consommation de capital fixe, amortissement, comptabilité nationale, comparaisons internationales, branches]
 jel: [E01, E22, O47]
+format:
+  wp-html: default
+  wp-typst:
+    output-file: ofce-draft-ccf.pdf
+format-links:
+  - typst
+  - format: wp-typst
+    text: draft-ccf.pdf
+    icon: file-pdf
 ---
 
 ```{r, include=FALSE}
@@ -20,8 +29,56 @@ nace10 <- source_data("R/nace.r")$nace10
 pays <- source_data("R/nace.r")$pays
 pays6 <- source_data("R/nace.r")$pays6
 
-# dernière année disponible pour (presque) tous les pays, utilisée pour les coupes transversales
-an_ref <- 2023
+# année de référence pour les coupes transversales (dernière année disponible pour (presque) tous les pays)
+an_ref <- 2024
+
+# toutes les comparaisons sont présentées en trois onglets : l'année de référence, 2019 (avant la crise
+# sanitaire et énergétique) et la moyenne 2008-2018
+periodes <- c(as.character(an_ref), "2019", "2008-2018")
+onglets <- set_names(periodes, c(as.character(an_ref), "2019", "Moyenne 2008-2018"))
+lib_periode <- \(p) if_else(p == "2008-2018", "Moyenne 2008-2018", str_c("Année ", p))
+note_periode <- \(p) if_else(
+  p == "2008-2018",
+  "Moyenne 2008-2018 : pour chaque pays et chaque branche, moyenne des ratios annuels CCF/VAB sur les années publiées (au moins 6 sur 11) ; la VAB est la moyenne annuelle, qui sert aux poids et aux agrégats (la CCF correspondante est le produit du ratio moyen par la VAB moyenne).",
+  "Moyenne 2008-2018 : pour chaque pays et chaque branche, moyenne des ratios annuels CCF/VAB sur les années publiées (au moins 6 sur 11) ; la VAB est la moyenne annuelle, qui sert aux poids et aux agrégats (la CCF correspondante est le produit du ratio moyen par la VAB moyenne).")
+
+# coupe d'un tableau long (geo, time, nace_r2, vab, ccf, ccf_vab, ...) : une année, ou la moyenne 2008-2018
+coupe <- function(df, p, annees_min = 6) {
+  if (p != "2008-2018") return(df |> filter(year(time) == as.integer(p)))
+  df |>
+    filter(year(time) %in% 2008:2018, !is.na(vab), !is.na(ccf_vab)) |>
+    group_by(across(-c(time, vab, ccf, ccf_vab))) |>
+    summarise(n_ans = n(), vab = mean(vab), ccf_vab = mean(ccf_vab), .groups = "drop") |>
+    filter(n_ans >= annees_min) |>
+    # la CCF est reconstituée pour que ccf / vab donne la moyenne des ratios (agrégats pondérés par la VAB moyenne)
+    mutate(ccf = ccf_vab * vab, time = as.Date("2013-01-01"))
+}
+
+# chapitre sur le stock de capital : année de référence du stock (dernière année publiée par tous les pays)
+# et mêmes trois onglets
+an_k <- 2022
+periodes_k <- c(as.character(an_k), "2019", "2008-2018")
+onglets_k <- set_names(periodes_k, c(as.character(an_k), "2019", "Moyenne 2008-2018"))
+note_periode_k <- \(p, ratio) if_else(
+  p == "2008-2018",
+  str_c("Moyenne 2008-2018 : pour chaque pays et chaque branche, moyenne des ratios annuels ", ratio, " sur les années publiées (au moins 6 sur 11)."),
+  "")
+
+# coupe d'un ratio de capital (taux de CCF, intensité capitalistique) : une année, ou moyenne 2008-2018
+# des ratios annuels (au moins 6 années publiées sur 11)
+coupe_ratio <- function(df, p, var, annees_min = 6) {
+  d <- df |>
+    filter(!is.na(.data[[var]])) |>
+    select(niveau, geo, nace_r2, time, all_of(var))
+  if (p != "2008-2018") return(d |> filter(year(time) == as.integer(p)))
+  d |>
+    filter(year(time) %in% 2008:2018) |>
+    summarise(n_ans = n(), "{var}" := mean(.data[[var]]), .by = c(niveau, geo, nace_r2)) |>
+    filter(n_ans >= annees_min) |>
+    mutate(time = as.Date("2013-01-01"))
+}
+
+ccf_src <- source_data("R/ccf.r")
 
 date_ccf <- date_dl("R/ccf.r")
 date_k <- date_dl("R/capital.r")
@@ -46,23 +103,103 @@ Les données viennent d'Eurostat :
 - `nama_10_a64` : valeur ajoutée brute (B1G) et CCF (P51C) aux prix courants, en A64, et agrégats A10 (script `R/ccf.r`) ;
 - `nama_10_nfa_st` : stocks de capital fixe, bruts et nets, en coût de remplacement courant (script `R/capital.r`).
 
-La nomenclature A64 est la plus fine disponible dans les comptes annuels. Certaines branches sont confidentielles ou non publiées pour certains pays (@tbl-couverture), ce qui impose de rester en A10 pour les comparaisons qui exigent une couverture complète.
+La nomenclature A64 est la plus fine disponible publiquement dans les comptes annuels. Certaines branches sont confidentielles ou non publiées pour certains pays (@tbl-couverture), ce qui impose de rester en A10 pour les comparaisons qui exigent une couverture complète.
 
 ```{r}
 #| label: tbl-couverture
-#| tbl-cap: Couverture des données de CCF par pays
+#| tbl-cap: Couverture des données de CCF par pays, classés par nombre de branches A64 publiées
 
 source_data("R/ccf.r")$dom |>
   filter(!geo %in% c("EU27_2020", "EA20")) |>
-  mutate(pays = lbl(geo), .before = 1) |>
-  select(-geo) |>
+  arrange(n_a64, geo) |>
+  mutate(pays = lbl(geo), .before = 1,
+         geo = countrycode(geo, "eurostat", "iso2c"),
+         across(c(pct_a64, pct_a64_reg), ~pmin(.x, 1)),
+         a21_cmp = case_when(
+           sec_a21_ok != "" & sec_a21_perdue != "" ~ str_c(sec_a21_ok, " ; non comparables : ", sec_a21_perdue),
+           sec_a21_perdue != "" ~ str_c("non comparables : ", sec_a21_perdue),
+           .default = sec_a21_ok),
+         across(c(regroup, m_a64, m_a21, a21_cmp), ~if_else(.x == "", "–", .x))) |>
+  relocate(geo) |>
+  select(geo, pays, deb, fin, n_a64, regroup, m_a64, pct_a64, pct_a64_reg, a21_cmp, n_a21, m_a21, n_a10) |>
   gt() |>
-  cols_label(pays = "Pays", deb = "Début", fin = "Fin", n_a64 = "Branches A64", n_a21 = "Sections A21", n_a10 = "Branches A10") |>
+  gt::fmt_flag(geo) |>
+  fmt_percent(c(pct_a64, pct_a64_reg), decimals = 1) |>
+  tab_spanner("Part de la VAB couverte", c(pct_a64, pct_a64_reg)) |>
+  cols_label(
+    geo = "",
+    pays = "Pays", deb = "Début", fin = "Fin",
+    n_a64 = "Branches A64",
+    regroup = "Regroupements publiés (membres manquants)",
+    m_a64 = "Branches A64 non publiées",
+    pct_a64 = "Branches A64 seules", pct_a64_reg = "avec regroupements",
+    a21_cmp = "Sections incomplètes en A64, comparables en A21",
+    n_a21 = "Sections A21", m_a21 = "Sections A21 manquantes",
+    n_a10 = "Branches A10") |>
+  cols_width(
+    geo ~ pct(2),
+    pays ~ pct(8),
+    regroup ~ pct(12),
+    m_a64 ~ pct(18),
+    a21_cmp ~ pct(10),
+    m_a21 ~ pct(6),
+    everything() ~ pct(6) ) |>
+  tab_style(
+    style = "vertical-align:top",
+    locations = cells_body()
+    ) |>
   ofce_caption(
     source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
-    note = "Nombre de branches A64 (sur 64), de sections A21 (sur 21) et de branches A10 (sur 10) pour lesquelles la VAB et la CCF sont toutes deux disponibles.") |>
+    note = "Nombre de branches A64 (sur 64), de sections A21 (sur 21) et de branches A10 (sur 10) pour lesquelles la VAB et la CCF sont toutes deux disponibles en 2023. Quand certains membres d'un regroupement A38 manquent (par exemple C29 et C30), Eurostat publie parfois le regroupement (C29_C30) : la colonne « Regroupements publiés » l'indique, avec les membres manquants entre parenthèses, et ces branches sont alors retirées de la colonne « non publiées ». La part de la VAB couverte est celle du total de l'économie, soit par les branches A64 publiées isolément, soit en ajoutant les regroupements. Pour les sections dont l'A64 est incomplet, la colonne « comparables en A21 » liste celles dont l'agrégat de section (VAB et CCF) est publié : le taux de CCF/VAB de la section couvre alors toutes ses branches et reste comparable aux autres pays, mais sans le détail par branche.") |>
   ofce::ofce_tab_options()
 ```
+
+Les pays se répartissent en trois groupes. Pour vingt et un d'entre eux, l'A64 est complet ou n'omet que T et U (ménages employeurs et organisations extraterritoriales), de VAB nulle ou négligeable. Pour la Pologne, la Lituanie, la Suède et Malte, il manque de 4 à 8 branches, pour 2 à 9 % de la VAB. Deux pays se distinguent par l'ampleur des lacunes : le Luxembourg, où seules 35 branches sur 64 sont publiées (80 % de la VAB), et surtout l'Irlande, dont les branches publiées ne représentent que 55 % de la VAB. Dans tous ces pays à A64 incomplet sauf Malte, les sections concernées restent publiées en A21 : on peut les comparer au niveau de la section, mais pas branche par branche. À Malte, les sections B et D sont absentes même en A21 ; elles ne sont comparables qu'en A10. Les regroupements n'y changent presque rien : ils ne permettent de récupérer que C29_C30 (Irlande, Malte) et J58-J60 (Luxembourg), soit moins d'un demi-point de VAB.
+
+L'importance des lacunes dépend de ce qu'elles recouvrent. La @tbl-manquant décompose, pour ces pays, la VAB des branches non publiées par section : la section est publiée (A21), mais pas toutes ses branches, et la différence donne la VAB des branches manquantes.
+
+```{r}
+#| label: tbl-manquant
+#| tbl-cap: Part de la VAB des branches A64 non publiées, par section (2023, en % de la VAB totale)
+
+dom_ccf <- source_data("R/ccf.r")
+pays_lacunes <- dom_ccf$dom |>
+  filter(geo %in% pays, pct_a64_reg < 0.99) |>
+  arrange(pct_a64_reg) |>
+  pull(geo)
+
+sections <- nace |> distinct(section) |> pull(section)
+manquant <- dom_ccf$ccf_all |>
+  filter(time == "2023-01-01", geo %in% pays_lacunes) |>
+  left_join(nace |> select(a64, section), join_by(nace_r2 == a64)) |>
+  mutate(
+    sec = if_else(!is.na(section), section, nace_r2),
+    est_a64 = !is.na(section),
+    total = vab[nace_r2 == "TOTAL"], .by = geo) |>
+  filter(sec %in% sections) |>
+  summarize(
+    part = (sum(vab[!est_a64 & nace_r2 == sec]) - sum(vab[est_a64])) / first(total),
+    .by = c(geo, sec)) |>
+  filter(part > 0.001)
+
+manquant |>
+  mutate(pays = lbl(geo), geo = factor(geo, pays_lacunes), sec = factor(sec, sections)) |>
+  arrange(geo, sec) |>
+  mutate(pays = fct_inorder(pays)) |>
+  pivot_wider(id_cols = c(geo, pays), names_from = sec, values_from = part) |>
+  select(-geo) |>
+  gt() |>
+  fmt_percent(-pays, decimals = 1, scale_values = TRUE) |>
+  sub_missing(missing_text = "") |>
+  cols_label(pays = "Pays") |>
+  tab_spanner("Section NACE", -pays) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64), code dans R/ccf.r.",
+    note = "Pour chaque section (A21), VAB de la section moins la somme des VAB des branches A64 publiées dans cette section, en part de la VAB totale du pays. Seules les sections dont la part dépasse 0,1 % sont affichées. Les branches disponibles seulement sous forme de regroupement (C29_C30, J59_J60) sont comptées comme manquantes.") |>
+  ofce::ofce_tab_options()
+```
+
+TODO : commenter la @tbl-manquant (Irlande : industrie manufacturière et information-communication ; Luxembourg : commerce, information-communication, industrie ; Suède et Pologne : transports et entreposage, industrie).
 
 ## La CCF dans l'ensemble de l'économie {#sec-total}
 
@@ -71,18 +208,25 @@ source_data("R/ccf.r")$dom |>
 #| fig-asp: 0.85
 #| fig-cap: CCF en part de la valeur ajoutée brute, ensemble de l'économie
 
-ccf_tot <- source_data("R/ccf.r")$ccf_a10 |>
-  filter(nace_r2 == "TOTAL", 
-         geo %in% pays6,
-         time >= "1995-01-01") |>
+ccf_tot <- source_data("R/ccf.r")$ccf_m |>
+  filter( 
+    geo %in% pays6,
+    time >= "1995-01-01") |>
   mutate(
-    geo = factor(geo, pays),
     tooltip = glue(
-      "<b>{lbl(geo)}</b>
+      "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
       {year(time)}
-      CCF / VAB : {round(ccf_vab * 100, 1)} %"))
+      CCF / VAB : {round(ccf_vab * 100, 1)} %"),
+    geo = factor(geo, pays))
 
-(ggplot(ccf_tot) +
+branches <- c(
+  "ens" = "Ensemble de l'économie",
+  "m" = "Branches marchandes",
+  "mhi" = "Branches marchandes hors immobilier",
+  "mhfi" = "Branches marchandes hors services financiers & assurances",
+  "mhifi" = "Brances marchandes hors immobilier&services financiers" )
+
+gfunc <- function(branche) (ggplot(ccf_tot |> filter(nace_r2 == !!branche)) +
     aes(x = time, y = ccf_vab, group = geo, color = geo) +
     geom_line(color = "grey80", layout = "fixed", linewidth = 0.2) +
     geom_line(linewidth = 0.5) +
@@ -90,19 +234,26 @@ ccf_tot <- source_data("R/ccf.r")$ccf_a10 |>
       aes(tooltip = tooltip, data_id = time, fill = geo),
       size = 1, stroke = 0.5, shape = 21, color = "white",
       hover_nearest = TRUE, show.legend = FALSE) +
-    facet_wrap(vars(geo), ncol = 4, labeller = lbl) +
+    facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
     scale_ofce_date(labels = date1) +
     scale_color_pays(format = "eurostat") +
     scale_y_continuous(
       labels = scales::label_percent(1), 
-      limits = c(0.1, 0.3)) +
+      limits = c(0.1, 0.25)) +
     labs(x = NULL, y = "% de la VAB") +
     guides(fill = "none", color = "none") +
     ofce_caption(
       source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
-      champ = "Ensemble de l'économie.",
-      note = "Consommation de capital fixe (P51C) rapportée à la valeur ajoutée brute (B1G), aux prix courants. Les traits fins gris rappellent les autres pays.")) |>
-  girafy(r = 1.5)
+      champ = "{branches[[branche]]}",
+      note = "Consommation de capital fixe (P51C) rapportée à la valeur ajoutée brute (B1G), aux prix courants. Les traits fins gris rappellent les autres pays."))
+
+tabsetize(
+  list(
+    "Ensemble de l'économie" = gfunc("ens"),
+    "Branches marchandes" = gfunc("m"),
+    "hors immobilier" = gfunc("mhi"), active = 3 ))
+    # "hors finance" = gfunc("mhfi"),
+    # "hors immobilier&finance" = gfunc("mhifi")), active = 3 )
 ```
 
 TODO : commentaire des niveaux et des évolutions (tendances de long terme, 2008-2009, 2020).
@@ -111,73 +262,95 @@ TODO : commentaire des niveaux et des évolutions (tendances de long terme, 2008
 
 ```{r, results="asis"}
 #| label: fig-a10
-#| fig-asp: 0.6
+#| fig-asp: 0.7
 #| fig-cap: Dispersion de la CCF en part de la VAB selon la branche (A10)
 
-ccf_a10 <- source_data("R/ccf.r")$ccf_a10 |>
-  filter(year(time) == an_ref,
-         geo %in% c(pays, "EU27_2020"),
-         niveau == "a10") |>
-  drop_na(ccf_vab) |>
-  left_join(nace10, by = c("nace_r2" = "a10")) |>
-  mutate(
-    ue = geo == "EU27_2020",
-    colored = geo %in% c("FR", "DE"),
-    # branches classées par médiane internationale de CCF/VAB
-    branche = fct_reorder(str_c(nace_r2, " ", str_trunc(l10, 40)), ccf_vab, .fun = median),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
+dat_a10 <- function(p, branche = "ens") {
+  d <- ccf_src$ccf_a10 |>
+    filter(geo %in% c(pays, "EU27_2020"), niveau == "a10") |>
+    coupe(p)
+  if(branche == "m")
+    d <- d |> filter(m)
+  if(branche == "mhi")
+    d <- d |> filter(m&hi)
+  if(branche == "mhfi")
+    d <- d |> filter(m&hfi)
+  if(branche == "mhifi")
+    d <- d |> filter(m&hifi)
+
+  d |>
+    drop_na(ccf_vab) |>
+    left_join(nace10, by = c("nace_r2" = "a10")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      colored = geo %in% c("FR", "DE"),
+      branche_l = str_c(nace_r2, " ", str_trunc(l10, 40)))
+}
+
+# branches classées par médiane internationale de CCF/VAB, avec le même ordre dans les trois onglets
+niveaux_a10 <- map(periodes, dat_a10) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, ccf_vab, .fun = median)) |>
+  pull(branche) |>
+  levels()
+
+gfunc <- function(p, branche = "ens") {
+
+  ccf_a10 <- dat_a10(p, branche) |>
+    mutate(
+      branche = factor(branche_l, niveaux_a10),
+      tooltip = glue(
+        "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
       {l10}
       CCF/VAB : {round(ccf_vab * 100, 1)} %"))
 
-mean_a10 <- ccf_a10 |>
-  filter_out(ue) |>
-  group_by(time, nace_r2, branche, l10) |>
-  mutate(ok = !is.na(vab) & !is.na(ccf)) |>
-  summarize(
-    n = length(ok),
-    vab = sum(vab[ok]),
-    ccf = sum(ccf[ok]),
-    .groups = "drop") |>
-  mutate(ccf_vab = ccf / vab,
-         geo = glue("EU{n}"),
-         ue = TRUE,
-         tooltip = glue(
-           "<b>{geo}</b>
+  mean_a10 <- ccf_a10 |>
+    filter_out(ue) |>
+    group_by(time, nace_r2, branche, l10) |>
+    mutate(ok = !is.na(vab) & !is.na(ccf)) |>
+    summarize(
+      n = length(ok),
+      vab = sum(vab[ok]),
+      ccf = sum(ccf[ok]),
+      .groups = "drop") |>
+    mutate(ccf_vab = ccf / vab,
+           geo = glue("EU{n}"),
+           ue = TRUE,
+           tooltip = glue(
+             "<b>{geo}</b>
             {l10}
             CCF/VAB : {round(ccf_vab * 100, 1)} %"))
 
-(ggplot(ccf_a10 |> filter(!ue)) +
-    aes(x = ccf_vab, y = branche) +
-    geom_point_interactive(
-      data = ~filter(.x, !colored),
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-      color = "gray",
-      alpha = 0.6, size = 1) +
-    geom_point_interactive(
-      data = ~filter(.x, colored),
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
-      alpha = 1, size = 1) +
-    geom_point_interactive(
-      data = mean_a10,
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-      color = "darkblue",
-      alpha = 1, size = 1, shape = 23) +
-    geom_point(data = mean_a10,
-               shape = 23,
-               fill = "darkblue", color = "white", size = 2) +
-    scale_x_continuous(
-      labels = scales::label_percent(1),
-      limits = c(0, 1.1)) +
-    scale_color_manual(
-      values = c("FR" = "blue", "DE" = "gold3")) +
-    labs(x = "% de la VAB", y = NULL) +
-    guides(color = "none") +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
-      champ = "Année {an_ref}.",
-      note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas.")) |>
-  girafy(r = 1.5)
+  (ggplot(ccf_a10 |> filter(!ue)) +
+      aes(x = ccf_vab, y = branche) +
+      geom_point_interactive(
+        data = ~filter(.x, !colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "gray",
+        alpha = 0.6, size = 1) +
+      geom_point_interactive(
+        data = ~filter(.x, colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
+        alpha = 1, size = 2) +
+      geom_point_interactive(
+        data = mean_a10,
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "darkblue", fill = "darkblue",
+        alpha = 1, size = 2, shape = 23) +
+      scale_x_continuous(
+        labels = scales::label_percent(1),
+        limits = c(0, 1)) +
+      scale_color_manual(
+        values = c("FR" = "blue", "DE" = "gold3")) +
+      labs(x = "% de la VAB", y = NULL) +
+      guides(color = "none") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gfunc), active = 1)
 ```
 
 TODO : commentaire. Branche L (activités immobilières, dont les loyers imputés) à traiter à part : le capital immobilier y est très important et la CCF pèse beaucoup dans la VAB. Voir si les comparaisons doivent se faire hors L, ou hors branches non marchandes (O-Q).
@@ -189,76 +362,89 @@ TODO : commentaire. Branche L (activités immobilières, dont les loyers imputé
 #| fig-asp: 1.6
 #| fig-cap: Dispersion de la CCF en part de la VAB selon la branche (A64)
 
-ccf_a64 <- source_data("R/ccf.r")$ccf_a64 |>
-  filter(year(time) == an_ref, geo %in% c(pays, "EU27_2020")) |>
-  drop_na(ccf_vab) |>
-  left_join(nace |> select(a64, a10, l64), by = c("nace_r2" = "a64")) |>
-  mutate(
-    ue = geo == "EU27_2020",
-    colored = geo %in% c("FR", "DE"),
-    # branches classées par CCF/VAB de l'UE27 (à défaut, médiane)
-    branche = fct_reorder(str_c(nace_r2, " ", str_trunc(l64, 40)), ccf_vab, .fun = median),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
+dat_a64 <- function(p) {
+  ccf_src$ccf_a64 |>
+    filter(geo %in% c(pays, "EU27_2020")) |>
+    coupe(p) |>
+    drop_na(ccf_vab) |>
+    left_join(nace |> select(a64, a10, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      colored = geo %in% c("FR", "DE"),
+      branche_l = str_c(nace_r2, " ", str_trunc(l64, 40)))
+}
+
+# branches classées par médiane internationale de CCF/VAB, avec le même ordre dans les trois onglets
+niveaux_a64 <- map(periodes, dat_a64) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, ccf_vab, .fun = median)) |>
+  pull(branche) |>
+  levels()
+
+gfunc <- function(p) {
+
+  ccf_a64 <- dat_a64(p) |>
+    mutate(
+      branche = factor(branche_l, niveaux_a64),
+      tooltip = glue(
+        "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
       {l64}
       CCF/VAB : {round(ccf_vab * 100, 1)} %"))
 
-mean <- ccf_a64 |> 
-  filter_out(ue) |> 
-  group_by(time, nace_r2, branche, l64) |> 
-  mutate(
-    ok = !is.na(vab)&!is.na(ccf) ) |> 
-  summarize(
-    n = length(ok),
-    vab = sum(vab[ok]),
-    ccf = sum(ccf[ok]),
-    .groups = "drop") |> 
-  mutate(ccf_vab = ccf/vab,
-         geo = glue("EU{n}"),
-         ue = TRUE,
-         tooltip = glue(
-           "<b>{geo}</b>
+  moy <- ccf_a64 |>
+    filter_out(ue) |>
+    group_by(time, nace_r2, branche, l64) |>
+    mutate(ok = !is.na(vab) & !is.na(ccf)) |>
+    summarize(
+      n = length(ok),
+      vab = sum(vab[ok]),
+      ccf = sum(ccf[ok]),
+      .groups = "drop") |>
+    mutate(ccf_vab = ccf / vab,
+           geo = glue("EU{n}"),
+           ue = TRUE,
+           tooltip = glue(
+             "<b>{get_flags(geo, tooltip=TRUE)} {geo}</b>
             {l64}
             CCF/VAB : {round(ccf_vab * 100, 1)} %"))
 
-(ggplot(ccf_a64 |> filter(!ue)) +
-    aes(x = ccf_vab, y = branche) +
-    geom_point_interactive(
-      data = ~filter(.x, !colored),
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-      color = "gray",
-      alpha = 0.6, size = 1) +
-    geom_point_interactive(
-      data = ~filter(.x, colored),
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
-      alpha = 1, size = 1) +
-    geom_point_interactive(
-      data = mean,
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-      color = "darkblue",
-      alpha = 1, size = 1, shape = 23) +
-    geom_point(data = mean,
-               shape = 23, 
-               fill = "darkblue", color = "white", size = 2) +
-    scale_x_continuous(
-      labels = scales::label_percent(1),
-      limits = c(0, 1)) +
-    scale_color_manual(
-      values = c("FR" = "blue", "DE" = "gold3")) +
-    labs(x = "% de la VAB", y = NULL) +
-    guides(color = "none") +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
-      champ = "Année {an_ref}.",
-      note = "Un point gris par pays de l'UE ; le losange noir représente l'UE27. Les branches non publiées pour un pays n'y figurent pas.")) |>
-  girafy(r = 1.5)
+  (ggplot(ccf_a64 |> filter(!ue)) +
+      aes(x = ccf_vab, y = branche) +
+      geom_point_interactive(
+        data = ~filter(.x, !colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "gray",
+        alpha = 0.6, size = 1) +
+      geom_point_interactive(
+        data = ~filter(.x, colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
+        alpha = 1, size = 1.5) +
+      geom_point_interactive(
+        data = moy,
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "darkblue", fill = "darkblue",
+        alpha = 1, size = 2, shape = 23) +
+      scale_x_continuous(
+        labels = scales::label_percent(1),
+        limits = c(0, 1)) +
+      scale_color_manual(
+        values = c("FR" = "blue", "DE" = "gold3")) +
+      labs(x = "% de la VAB", y = NULL) +
+      guides(color = "none") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gfunc), active = 1)
 ```
 
 TODO : commentaire. Quelles branches ont la dispersion internationale la plus forte ? Est-ce lié à des tailles de branche faibles (VAB petite, ratios instables) ? À regarder : pondérer par la VAB, ou ne garder que les branches de taille suffisante.
 
 ## Structure productive ou comportement de branche ? {#sec-decomp}
 
-Le ratio CCF/VAB d'un pays est une moyenne pondérée des ratios de ses branches, les poids étant les parts de chaque branche dans la VAB totale. Un pays peut avoir un ratio élevé parce qu'il est spécialisé dans des branches capitalistiques (effet de structure) ou parce que, à structure donnée, ses branches amortissent davantage (effet intra-branche). Pour un pays $c$ et une référence $r$ (UE27) :
+Le ratio CCF/VAB d'un pays est une moyenne pondérée des ratios de ses branches, les poids étant les parts de chaque branche dans la VAB totale. Un pays peut avoir un ratio élevé parce qu'il est spécialisé dans des branches capitalistiques (effet de structure) ou parce que, à structure donnée, ses branches amortissent davantage (effet intra-branche). Pour un pays $c$ et une référence $r$ (l'UE27 pour les 27 pays en A10 ; la somme des pays retenus pour la comparaison entre A10 et A64, voir plus bas) :
 
 $$
 \underbrace{\frac{CCF_c}{VAB_c} - \frac{CCF_r}{VAB_r}}_{\text{écart total}}
@@ -268,229 +454,609 @@ $$
 
 où $w_{ci}$ est la part de la branche $i$ dans la VAB du pays $c$ et $\rho_{ci}$ le ratio CCF/VAB de la branche. Les activités immobilières (branche L, dont les loyers imputés) et les branches non marchandes (O à Q : administration publique, enseignement, santé et action sociale) sont exclues du calcul : leur CCF a une logique différente (capital immobilier, production non marchande évaluée au coût des facteurs) et elles pèsent très inégalement selon les pays. Les parts $w$ sont recalculées sur les branches restantes, pour le pays comme pour la référence. La décomposition est menée en A10, puis en A64 pour les branches publiées.
 
-```{r}
+```{r, results="asis"}
 #| label: tbl-decomp
 #| tbl-cap: Écart de CCF/VAB avec l'UE27, structure et comportement des branches (A10, hors L et O-Q)
 
-vab_tot <- source_data("R/ccf.r")$ccf_a10 |>
-  filter(year(time) == an_ref, nace_r2 == "TOTAL") |>
-  select(geo, vab_tot = vab)
+# VAB totale du pays, par période
+vab_tot_p <- map(periodes, \(p) ccf_src$ccf_a10 |>
+                   filter(nace_r2 == "TOTAL") |>
+                   coupe(p) |>
+                   select(geo, vab_tot = vab)) |>
+  set_names(periodes)
 
 # L (immobilier) et O-Q (non marchand) exclus
 hors10 <- c("L", "O-Q")
 
-ccf_dec <- source_data("R/ccf.r")$ccf_a10 |>
-  filter(year(time) == an_ref, niveau == "a10", !nace_r2 %in% hors10)
+tab_decomp10 <- function(p) {
 
-ref <- ccf_dec |>
-  filter(geo == "EU27_2020") |>
-  mutate(w_r = vab / sum(vab), rho_r = ccf_vab) |>
-  select(nace_r2, w_r, rho_r)
+  ccf_dec <- ccf_src$ccf_a10 |>
+    filter(niveau == "a10", !nace_r2 %in% hors10) |>
+    coupe(p)
 
-decomp <- ccf_dec |>
-  filter(geo %in% pays) |>
-  group_by(geo) |>
-  mutate(w = vab / sum(vab), rho = ccf_vab) |>
-  ungroup() |>
-  left_join(ref, by = "nace_r2") |>
-  group_by(geo) |>
-  summarise(
-    vab_com = sum(vab),
-    ratio = sum(w * rho),
-    structure = sum((w - w_r) * rho_r),
-    intra = sum(w * (rho - rho_r)),
-    .groups = "drop") |>
-  left_join(vab_tot, by = "geo") |>
-  mutate(
-    couv = vab_com / vab_tot,
-    ecart = structure + intra) |>
-  arrange(desc(ecart))
+  ref <- ccf_dec |>
+    filter(geo == "EU27_2020") |>
+    mutate(w_r = vab / sum(vab), rho_r = ccf_vab) |>
+    select(nace_r2, w_r, rho_r)
 
-decomp |>
-  mutate(pays = lbl(geo), .before = 1) |>
-  select(pays, couv, ratio, structure, intra, ecart) |>
-  gt() |>
-  fmt_percent(decimals = 1) |>
-  cols_label(
-    pays = "Pays", couv = "Couverture", ratio = "CCF / VAB",
-    structure = "Structure", intra = "Intra-branche", ecart = "Écart à l'UE27") |>
-  ofce_caption(
-    source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
-    note = "Écarts en points de pourcentage de la VAB, année {an_ref}. Référence : UE27. Hors branches L (activités immobilières) et O-Q (non marchand) ; « Couverture » : part des branches retenues dans la VAB totale du pays.") |>
-  ofce::ofce_tab_options()
+  decomp <- ccf_dec |>
+    filter(geo %in% pays) |>
+    group_by(geo) |>
+    mutate(w = vab / sum(vab), rho = ccf_vab) |>
+    ungroup() |>
+    left_join(ref, by = "nace_r2") |>
+    group_by(geo) |>
+    summarise(
+      vab_com = sum(vab),
+      ratio = sum(w * rho),
+      structure = sum((w - w_r) * rho_r),
+      intra = sum(w * (rho - rho_r)),
+      .groups = "drop") |>
+    left_join(vab_tot_p[[p]], by = "geo") |>
+    mutate(
+      couv = vab_com / vab_tot,
+      ecart = structure + intra) |>
+    arrange(desc(ecart))
+
+  decomp |>
+    mutate(pays = lbl(geo), .before = 1,
+           geo = countrycode(geo, "eurostat", "iso2c")) |>
+    select(geo, pays, couv, ratio, structure, intra, ecart) |>
+    gt() |>
+    fmt_flag(geo) |>
+    fmt_percent(decimals = 1) |>
+    cols_label(
+      geo = "", pays = "Pays", couv = "Couverture", ratio = "CCF/VAB",
+      structure = "Structure", intra = "Intra-branche", ecart = "Écart à l'UE27") |>
+    cols_width(
+      geo ~ pct(2),
+      pays ~ pct(8),
+      everything() ~ pct(10)  ) |>
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+      note = "Écarts en points de pourcentage de la VAB, {str_to_lower(lib_periode(p))}. Référence : UE27. Hors branches L (activités immobilières) et O-Q (non marchand) ; « Couverture » : part des branches retenues dans la VAB totale du pays. {note_periode(p)}") |>
+    ofce::ofce_tab_options()
+}
+
+tabsetize(map(onglets, tab_decomp10), cap = FALSE, active = 1)
 ```
 
-En A64, la décomposition ne peut porter que sur les branches publiées à la fois pour le pays et pour l'UE27 (17 branches sur 64 ne le sont pas pour l'UE27, notamment C19-C21, C26, C29-C30, H50-H53, J58-J63, M71-M72, U), hors L68 et O84-Q88. L'écart est donc celui du périmètre commun, dont la part dans la VAB du pays est indiquée.
+En A64, l'agrégat UE27 n'est pas publié pour 16 des 57 branches retenues (C13-C15, C19-C21, C26, C29-C30, H50-H53, J58-J60, J62-J63, M71-M72) : s'y limiter réduirait fortement le périmètre et ferait diverger le niveau de CCF/VAB de celui calculé en A10. On retient donc les pays pour lesquels les 57 branches A64 hors L, O-Q, T et U sont publiées, et la référence est la somme de ces pays (rapport CCF/VAB de chaque branche calculé sur la somme des CCF et des VAB). Cette référence n'est pas l'UE27 officielle, mais elle en est très proche là où celle-ci est publiée (écart absolu moyen de 0,7 point sur les ratios par branche). Pour ces pays, le périmètre A64 coïncide avec celui du A10 hors L et O-Q (à T et U près), et les niveaux de CCF/VAB sont donc comparables d'un tableau à l'autre. Pour comparer strictement les deux niveaux de détail, @fig-decomp refait la décomposition A10 sur cette même base (mêmes pays, mêmes branches, même référence), en agrégeant les branches A64 en A10, et en isole un troisième terme. L'effet de structure en A64 est la somme de la structure en A10 et d'une *sous-structure*, qui mesure la spécialisation entre branches A64 à l'intérieur d'une même branche A10 ; symétriquement, l'effet intra-branche en A10 est la somme de l'intra-branche en A64 et de cette sous-structure. L'écart total est le même aux deux niveaux : une partie de ce qui apparaît comme un comportement de branche en A10 relève de la spécialisation fine.
 
-```{r}
+```{r, results="asis"}
 #| label: tbl-decomp-a64
-#| tbl-cap: Écart de CCF/VAB avec l'UE27, structure et comportement des branches (A64, périmètre commun, hors L et O-Q)
+#| tbl-cap: Écart de CCF/VAB avec la référence, structure et comportement des branches (A64, hors L, O-Q, T et U)
 
-# L68 (immobilier) et O84-Q88 (non marchand) exclus
-hors64 <- nace$a64[nace$section == "L" | !nace$marchand]
+# L68 (immobilier), O84-Q88 (non marchand), T et U exclus
+hors64 <- nace$a64[nace$section %in% c("L", "T", "U") | !nace$m]
+in64 <- setdiff(nace$a64, hors64)
 
-d64 <- source_data("R/ccf.r")$ccf_a64 |>
-  filter(year(time) == an_ref, nace_r2 %in% setdiff(nace$a64, hors64)) |>
-  drop_na(vab, ccf_vab)
+a64_p <- map(periodes, \(p) ccf_src$ccf_a64 |>
+               filter(nace_r2 %in% in64) |>
+               coupe(p) |>
+               drop_na(vab, ccf_vab)) |>
+  set_names(periodes)
 
-ref64 <- d64 |>
-  filter(geo == "EU27_2020") |>
-  select(nace_r2, vab_r = vab, rho_r = ccf_vab)
+# pays retenus : les 57 branches sont publiées pour les trois périodes, de façon à comparer les mêmes pays
+pays64 <- map(a64_p, \(d) d |>
+                filter(geo %in% pays) |>
+                summarise(n = n_distinct(nace_r2), .by = geo) |>
+                filter(n == length(in64)) |>
+                pull(geo)) |>
+  reduce(intersect)
+exclus64 <- str_c(lbl(setdiff(pays, pays64)), collapse = ", ")
 
-decomp64 <- d64 |>
-  filter(geo %in% pays) |>
-  # branches communes au pays et à l'UE27
-  inner_join(ref64, by = "nace_r2") |>
-  group_by(geo) |>
-  mutate(w = vab / sum(vab), w_r = vab_r / sum(vab_r), rho = ccf_vab) |>
-  summarise(
-    vab_com = sum(vab),
-    ratio = sum(w * rho),
-    structure = sum((w - w_r) * rho_r),
-    intra = sum(w * (rho - rho_r)),
-    .groups = "drop") |>
-  left_join(vab_tot, by = "geo") |>
-  mutate(
-    couv = vab_com / vab_tot,
-    ecart = structure + intra) |>
-  arrange(desc(ecart))
+# A10 sur la même base que l'A64 : mêmes pays, mêmes branches (hors L, O-Q, T et U), même référence
+# (somme des pays retenus), en agrégeant les branches A64 en A10. Identité hiérarchique :
+# structure A64 = structure A10 + sous-structure ; intra A10 = intra A64 + sous-structure.
+a10_de_a64 <- nace |> select(nace_r2 = a64, a10)
 
-decomp64 |>
-  mutate(pays = lbl(geo), .before = 1) |>
-  select(pays, couv, ratio, structure, intra, ecart) |>
-  gt() |>
-  fmt_percent(decimals = 1) |>
-  cols_label(
-    pays = "Pays", couv = "Couverture", ratio = "CCF / VAB",
-    structure = "Structure", intra = "Intra-branche", ecart = "Écart à l'UE27") |>
-  ofce_caption(
-    source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
-    note = "Écarts en points de pourcentage de la VAB, année {an_ref}. Référence : UE27. Calcul sur les branches A64 publiées pour le pays et pour l'UE27, hors L68 et O84-Q88 ; « Couverture » : part de ces branches dans la VAB totale du pays.") |>
-  ofce::ofce_tab_options()
+decompose <- function(p) {
+  d64 <- a64_p[[p]] |> filter(geo %in% pays64)
+
+  # référence : somme des pays retenus
+  ref64 <- d64 |>
+    summarise(vab_r = sum(vab), rho_r = sum(ccf) / sum(vab), .by = nace_r2)
+
+  decomp64 <- d64 |>
+    inner_join(ref64, by = "nace_r2") |>
+    group_by(geo) |>
+    mutate(w = vab / sum(vab), w_r = vab_r / sum(vab_r), rho = ccf_vab) |>
+    summarise(
+      vab_com = sum(vab),
+      ratio = sum(w * rho),
+      ratio_r = sum(w_r * rho_r),
+      structure = sum((w - w_r) * rho_r),
+      intra = sum(w * (rho - rho_r)),
+      .groups = "drop") |>
+    left_join(vab_tot_p[[p]], by = "geo") |>
+    mutate(
+      couv = vab_com / vab_tot,
+      ecart = structure + intra) |>
+    arrange(desc(ecart))
+
+  d10c <- d64 |>
+    left_join(a10_de_a64, by = "nace_r2") |>
+    summarise(vab = sum(vab), ccf = sum(ccf), .by = c(geo, a10)) |>
+    mutate(rho = ccf / vab)
+
+  ref10c <- d10c |>
+    summarise(vab_r = sum(vab), rho_r = sum(ccf) / sum(vab), .by = a10)
+
+  decomp10c <- d10c |>
+    inner_join(ref10c, by = "a10") |>
+    group_by(geo) |>
+    mutate(w = vab / sum(vab), w_r = vab_r / sum(vab_r)) |>
+    summarise(
+      structure = sum((w - w_r) * rho_r),
+      intra = sum(w * (rho - rho_r)),
+      .groups = "drop") |>
+    left_join(decomp64 |> select(geo, couv), by = "geo") |>
+    mutate(ecart = structure + intra) |>
+    arrange(desc(ecart))
+
+  # sous-structure : part de la structure A64 qui tient à la spécialisation à l'intérieur des branches A10
+  decomp64 <- decomp64 |>
+    left_join(decomp10c |> select(geo, struct10 = structure), by = "geo") |>
+    mutate(sous = structure - struct10)
+
+  list(d64 = d64, ref64 = ref64, decomp64 = decomp64, decomp10c = decomp10c)
+}
+
+# décompositions pour chaque période, réutilisées par les graphiques suivants
+D <- map(periodes, decompose) |> set_names(periodes)
+
+tab_decomp64 <- function(p) {
+  D[[p]]$decomp64 |>
+    mutate(pays = lbl(geo), .before = 1,
+           geo = countrycode(geo, "eurostat", "iso2c")) |>
+    select(geo, pays, couv, ratio, structure, struct10, sous, intra, ecart) |>
+    gt() |>
+    fmt_flag(geo) |>
+    fmt_percent(decimals = 1) |>
+    tab_spanner("Structure", c(structure, struct10, sous)) |>
+    cols_label(
+      geo = "", pays = "Pays", couv = "Couverture", ratio = "CCF / VAB",
+      structure = "Total (A64)", struct10 = "dont structure A10", sous = "dont sous-structure",
+      intra = "Intra-branche", ecart = "Écart à la référence") |>
+    cols_width(
+      geo ~ pct(2),
+      pays ~ pct(10),
+      everything() ~ pct(8)  ) |>
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+      note = "Écarts en points de pourcentage de la VAB, {str_to_lower(lib_periode(p))}. Référence : somme des {length(pays64)} pays retenus (ceux pour lesquels les 57 branches A64 sont publiées pour les trois périodes ; exclus : {exclus64}). Hors branches L68, O84-Q88, T et U ; « Couverture » : part des branches retenues dans la VAB totale du pays. La structure A10 est l'effet de structure entre les 8 branches A10 ; la sous-structure est la part de l'effet de structure A64 qui tient à la spécialisation entre branches A64 à l'intérieur d'une même branche A10 : structure A64 = structure A10 + sous-structure (voir graphique). {note_periode(p)}") |>
+    ofce::ofce_tab_options()
+}
+
+tabsetize(map(onglets, tab_decomp64), cap = FALSE, active = 1)
 ```
 
 ```{r, results="asis"}
 #| label: fig-decomp
 #| fig-asp: 1.1
-#| fig-cap: Écart de CCF/VAB avec l'UE27, structure et comportement des branches (hors L et O-Q)
+#| fig-cap: Écart de CCF/VAB avec la référence, structure A10, sous-structure et comportement des branches A64 (hors L, O-Q, T et U)
 
-effets <- c(structure = "Structure", intra = "Intra-branche")
+effets <- c(struct10 = "Structure (A10)", sous = "Sous-structure", intra64 = "Intra-branche (A64)")
 
-dec_g <- bind_rows(
-  decomp |> mutate(niveau = "A10"),
-  decomp64 |> mutate(niveau = "A64")) |>
-  select(geo, niveau, structure, intra, ecart, couv) |>
-  mutate(
-    # pays classés par écart total en A10
-    geo = factor(geo, rev(decomp$geo)),
-    geo_l = lbl(geo))
+# pays classés par écart total de l'année de référence, dans les trois onglets
+ordre_geo <- D[[1]]$decomp64 |> arrange(ecart) |> pull(geo)
 
-dec_long <- dec_g |>
-  pivot_longer(c(structure, intra), names_to = "effet", values_to = "valeur") |>
-  mutate(
-    effet = factor(effet, names(effets), effets),
-    tooltip = glue(
-      "<b>{geo_l}</b> ({niveau})
+gdecomp <- function(p) {
+
+  # trois termes : structure A10 + sous-structure (structure A64 - structure A10) + intra-branche A64
+  dec_g <- D[[p]]$decomp64 |>
+    select(geo, struct64 = structure, intra64 = intra, ecart, couv) |>
+    left_join(D[[p]]$decomp10c |> select(geo, struct10 = structure, intra10 = intra), by = "geo") |>
+    mutate(
+      sous = struct64 - struct10,
+      geo = factor(geo, ordre_geo),
+      geo_l = lbl(geo))
+
+  dec_long <- dec_g |>
+    pivot_longer(c(struct10, sous, intra64), names_to = "effet", values_to = "valeur") |>
+    mutate(
+      effet = factor(effet, names(effets), effets),
+      tooltip = glue(
+        "<b>{get_flags(as.character(geo), tooltip=TRUE)} {geo_l}</b>
       {effet} : {round(valeur * 100, 1)} pt
       Écart total : {round(ecart * 100, 1)} pt
       Couverture : {round(couv * 100)} %"))
 
-(ggplot(dec_long) +
-    aes(x = valeur, y = geo) +
-    geom_vline(xintercept = 0, linewidth = 0.3) +
-    geom_col_interactive(
-      aes(fill = effet, tooltip = tooltip, data_id = str_c(geo, niveau, effet)),
-      width = 0.7) +
-    geom_point_interactive(
-      data = dec_g |>
-        mutate(tooltip = glue(
-          "<b>{geo_l}</b> ({niveau})
-          Écart total : {round(ecart * 100, 1)} pt")),
-      aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, niveau, "ecart")),
-      shape = 18, size = 1.5) +
-    # couverture : part des branches retenues dans la VAB totale du pays
-    geom_text(
-      data = dec_g,
-      aes(x = Inf, label = scales::label_percent(1)(couv)),
-      hjust = 1.1, size = 1.8, color = "grey40") +
-    facet_wrap(vars(niveau), nrow = 1) +
-    scale_x_continuous(
-      labels = scales::label_percent(1),
-      expand = expansion(mult = c(0.05, 0.15))) +
-    scale_y_discrete(labels = lbl) +
-    labs(x = "Écart de CCF/VAB avec l'UE27 (points de VAB)", y = NULL, fill = NULL) +
-    theme(legend.position = "bottom") +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
-      champ = "Année {an_ref}, hors branches L et O-Q.",
-      note = "Le losange donne l'écart total (structure + intra-branche). Le pourcentage à droite de chaque barre est la couverture : part des branches retenues dans la VAB totale du pays. En A64, calcul sur les branches publiées pour le pays et pour l'UE27, d'où une couverture plus faible.")) |>
-  girafy(r = 1.5)
+  (ggplot(dec_long) +
+      aes(x = valeur, y = geo) +
+      geom_vline(xintercept = 0, linewidth = 0.3) +
+      geom_col_interactive(
+        aes(fill = effet, tooltip = tooltip, data_id = str_c(geo, effet)),
+        width = 0.7) +
+      geom_point_interactive(
+        data = dec_g |>
+          mutate(tooltip = glue(
+            "<b>{geo_l}</b>
+          Écart total : {round(ecart * 100, 1)} pt
+          dont structure A64 : {round(struct64 * 100, 1)} pt, intra-branche A10 : {round(intra10 * 100, 1)} pt")),
+        aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, "ecart")),
+        shape = 18, size = 2) +
+      # couverture : part des branches retenues dans la VAB totale du pays
+      geom_text(
+        data = dec_g,
+        aes(x = Inf, label = scales::label_percent(1)(couv)),
+        hjust = 1.1, size = 2, color = "grey40") +
+      scale_x_continuous(
+        limits = c(-0.06, 0.04),
+        labels = scales::label_percent(1),
+        expand = expansion(mult = c(0.05, 0.1))) +
+      cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
+      scale_y_discrete(labels = lbl) +
+      labs(x = "Écart de CCF/VAB avec la référence (points de VAB)", y = NULL, fill = NULL) +
+      theme(
+        legend.position = "bottom",
+        legend.direction = "horizontal") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+        champ = "{lib_periode(p)}, hors branches L, O-Q, T et U.",
+        note = "Le losange donne l'écart total. Les {length(pays64)} pays retenus sont ceux dont les 57 branches A64 sont publiées, la référence étant leur somme ; ils sont classés par écart total de {an_ref} dans les trois onglets. La structure (A10) est l'effet de la spécialisation entre les 8 branches A10 ; la sous-structure, celui de la spécialisation entre branches A64 à l'intérieur d'une même branche A10 ; l'intra-branche (A64) est l'écart de comportement à branche A64 donnée. Structure (A10) + sous-structure = structure A64 ; sous-structure + intra-branche (A64) = intra-branche A10. Le pourcentage à droite de chaque barre est la couverture : part des branches retenues dans la VAB totale du pays. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gdecomp), active = 1)
 ```
 
-Quelles branches expliquent l'effet intra-branche de la France et de l'Allemagne ? Le graphique ci-dessous détaille, branche par branche, le terme $w_{ci}\left(\rho_{ci} - \rho_{ri}\right)$ pour les douze branches qui contribuent le plus (en valeur absolue, France et Allemagne cumulées) ; les autres sont regroupées.
+Quelles branches expliquent l'écart de CCF/VAB entre la France et l'Allemagne ? Le graphique ci-dessous retient les trente branches dont l'effet intra-branche contribue le plus à cet écart (en valeur absolue) ; les autres sont regroupées. Il donne, pour chacune, l'écart de ratio CCF/VAB dans la branche (à gauche), sa contribution à l'effet intra-branche (au centre) et sa contribution à l'effet de structure (à droite). La contribution d'une branche est la différence entre ses contributions française et allemande à l'écart à une même référence : le terme intra-branche est l'écart de ratio pondéré par le poids de la branche, le terme de structure l'écart de poids valorisé au ratio de la référence. Les contributions des branches somment à l'écart total entre les deux pays. Les trois onglets (2024, 2019 et moyenne 2008-2018) gardent les mêmes branches et le même ordre, ceux de 2024.
 
 ```{r, results="asis"}
 #| label: fig-intra-branches
-#| fig-asp: 0.8
-#| fig-cap: Contribution des branches (A64) à l'effet intra-branche, France et Allemagne
+#| fig-asp: 1.4
+#| fig-cap: Écart de CCF/VAB entre la France et l'Allemagne par branche (A64), contributions intra-branche et de structure
 
-pays_det <- c("FR", "DE")
+# contribution d'une branche à l'écart FR - DE = (contribution FR à l'écart à la référence) - (contribution DE)
+# intra : w (rho - rho_r) ; structure : (w - w_r) rho_r ; la référence s'annule dans la somme
+contrib_frde <- function(p) {
+  D[[p]]$d64 |>
+    filter(geo %in% c("FR", "DE")) |>
+    inner_join(D[[p]]$ref64, by = "nace_r2") |>
+    group_by(geo) |>
+    mutate(w = vab / sum(vab), w_r = vab_r / sum(vab_r)) |>
+    ungroup() |>
+    mutate(
+      intra = w * (ccf_vab - rho_r),
+      struct = (w - w_r) * rho_r) |>
+    left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
+    mutate(branche = str_c(nace_r2, " ", str_trunc(l64, 60)))
+}
 
-contrib <- d64 |>
-  filter(geo %in% pays_det) |>
-  inner_join(ref64, by = "nace_r2") |>
-  group_by(geo) |>
-  mutate(w = vab / sum(vab), contrib = w * (ccf_vab - rho_r)) |>
-  ungroup() |>
-  left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
-  left_join(decomp64 |> select(geo, couv), by = "geo") |>
-  mutate(branche = str_c(nace_r2, " ", str_trunc(l64, 32)))
+n_top <- 30
 
-# branches retenues : plus fortes contributions cumulées FR + DE
-top <- contrib |>
-  summarise(abs_c = sum(abs(contrib)), .by = branche) |>
-  slice_max(abs_c, n = 12) |>
+# branches retenues et ordre : plus forts effets intra-branche dans l'écart FR - DE de l'année de référence
+# (en valeur absolue), les mêmes dans les trois onglets
+top <- contrib_frde(periodes[1]) |>
+  summarise(intra = sum(if_else(geo == "FR", 1, -1) * intra), .by = branche) |>
+  slice_max(abs(intra), n = n_top) |>
+  arrange(desc(intra)) |>
   pull(branche)
 
-contrib_g <- contrib |>
-  mutate(
-    detail = branche %in% top,
-    branche = if_else(detail, branche, "Autres branches")) |>
-  summarise(
-    contrib = sum(contrib),
-    w = sum(w),
-    rho = sum(w * ccf_vab) / sum(w),
-    rho_r = sum(w * rho_r) / sum(w),
-    couv = first(couv),
-    .by = c(geo, branche, detail)) |>
-  mutate(
-    # classement par contribution de la France ; « Autres branches » en bas
-    branche = factor(branche, c("Autres branches", branche[geo == "FR" & detail][order(contrib[geo == "FR" & detail])])),
-    geo_l = str_c(lbl(geo), " (couverture : ", round(couv * 100), " %)"),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
-      {branche}
-      Poids dans la VAB : {round(w * 100, 1)} %
-      CCF/VAB : {round(rho * 100, 1)} % (UE27 : {round(rho_r * 100, 1)} %)
-      Contribution : {round(contrib * 100, 2)} pt"))
+panneaux <- c(
+  ecart_rho = "Écart de CCF/VAB dans la branche",
+  intra = "Contrib. de l'intra-branche",
+  structure = "Contrib. de la structure")
 
-(ggplot(contrib_g) +
-    aes(x = contrib, y = branche) +
-    geom_vline(xintercept = 0, linewidth = 0.3) +
-    geom_col_interactive(
-      aes(tooltip = tooltip, data_id = str_c(geo, branche)),
-      width = 0.7) +
-    facet_wrap(vars(geo_l), nrow = 1) +
-    scale_x_continuous(labels = scales::label_number(accuracy = 0.1, scale = 100)) +
-    labs(x = "Contribution à l'écart de CCF/VAB avec l'UE27 (points de VAB)", y = NULL) +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
-      champ = "Année {an_ref}, hors branches L et O-Q, branches publiées pour le pays et pour l'UE27.",
-      note = "Contribution d'une branche : part de la branche dans la VAB du pays multipliée par l'écart entre son ratio CCF/VAB et celui de l'UE27. Une barre positive signifie que la branche amortit davantage que dans l'UE27.")) |>
-  girafy(r = 1.5)
+gbranches <- function(p) {
+
+  fr_de_g <- contrib_frde(p) |>
+    mutate(branche = if_else(branche %in% top, branche, "Autres branches")) |>
+    summarise(
+      across(c(w, ccf, vab, intra, struct), sum),
+      .by = c(geo, branche)) |>
+    mutate(rho = ccf / vab) |>
+    pivot_wider(
+      id_cols = branche, names_from = geo,
+      values_from = c(w, rho, intra, struct)) |>
+    mutate(
+      ecart_rho = rho_FR - rho_DE,
+      intra = intra_FR - intra_DE,
+      structure = struct_FR - struct_DE,
+      branche = factor(branche, c("Autres branches", rev(top))),
+      tooltip = glue(
+        "<b>{branche}</b>
+      Poids dans la VAB : France {round(w_FR * 100, 1)} %, Allemagne {round(w_DE * 100, 1)} %
+      CCF/VAB : France {round(rho_FR * 100, 1)} %, Allemagne {round(rho_DE * 100, 1)} %
+      Contribution intra-branche : {round(intra * 100, 2)} pt
+      Contribution de structure : {round(structure * 100, 2)} pt"))
+
+  fr_de_long <- fr_de_g |>
+    select(branche, tooltip, ecart_rho, intra, structure) |>
+    pivot_longer(c(ecart_rho, intra, structure), names_to = "panneau", values_to = "valeur") |>
+    mutate(panneau = factor(panneau, names(panneaux), panneaux))
+
+  (ggplot(fr_de_long) +
+      aes(x = valeur, y = branche) +
+      geom_vline(xintercept = 0, linewidth = 0.3) +
+      geom_col_interactive(
+        aes(fill = panneau, tooltip = tooltip, data_id = str_c(branche, panneau)),
+        width = 0.7) +
+      facet_wrap(vars(panneau), nrow = 1, scales = "free_x",
+                 labeller = label_wrap_gen(25)) +
+      scale_x_continuous(labels = scales::label_number(
+        accuracy = 0.1,
+        scale = 100,
+        suffix = "%")) +
+      # mêmes couleurs que fig-decomp (palette tableau.20) pour l'intra-branche et la structure
+      scale_fill_manual(values = cols4all::c4a("tableau.20", 5)[c(5, 3, 1)]) +
+      guides(fill = "none") +
+      labs(x = "Points de pourcentage", y = NULL) +
+      theme(
+        panel.grid.major.y = element_blank(),
+        panel.spacing = unit(12, "pt"),
+        axis.line.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        axis.text.y = element_marquee(
+          size = rel(0.66),
+          width = unit(80, "pt"),
+          vjust = 0.5)) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+        champ = "{lib_periode(p)}, hors branches L, O-Q, T et U.",
+        note = "Branches retenues : les {n_top} dont la contribution à l'effet intra-branche de l'écart entre les deux pays est la plus forte en valeur absolue en {an_ref}, classées par cette contribution, les mêmes dans les trois onglets. Au centre et à droite, contribution de la branche à l'écart de {round(sum(fr_de_g$intra + fr_de_g$structure) * 100, 1)} points entre les deux pays (dont {round(sum(fr_de_g$intra) * 100, 1)} d'effet intra-branche et {round(sum(fr_de_g$structure) * 100, 1)} d'effet de structure) : différence entre les contributions de chaque pays à l'écart à la référence (somme des {length(pays64)} pays retenus). Intra-branche : poids × écart de ratio avec la référence ; structure : écart de poids × ratio de la référence. Une valeur positive signifie que la France amortit davantage que l'Allemagne. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gbranches), active = 1)
 ```
 
-TODO : commenter les résultats ; vérifier que le cas de l'Irlande (couverture de 39 % en A64 hors L et O-Q) est interprétable.
+Quatre branches ressortent de ce graphique (onglet 2024). Les activités financières (K64) et l'assurance (K65) figurent parmi les principales contributrices positives à l'écart intra-branche, avec +0,5 et +0,3 point : le ratio CCF/VAB y est de 34 % et 54 % en France, contre 13 % et 10 % en Allemagne, un écart que ne compense pas le moindre poids de ces branches dans la VAB française (2,3 % contre 3,2 % pour K64, 0,6 % contre 1,4 % pour K65). À l'inverse, la location et le crédit-bail (N77) est le principal terme négatif (−1,0 point), le ratio atteignant 87 % en Allemagne contre 44 % en France, pour un poids comparable (2,9 % de la VAB en France, 2,0 % en Allemagne). K64 et K65 compensent ainsi environ les trois quarts de N77 ; l'écart intra-branche de 2,8 points tient pour l'essentiel à une accumulation d'écarts modestes dans de nombreuses branches (électricité et gaz D35, commerce de gros G46, services juridiques et comptables M69_M70, ingénierie M71, avec +0,3 à +0,5 point chacune ; les services auxiliaires des transports H52 contribuent pour −0,4 point). Ces écarts de ratio, particulièrement élevés pour K65 et N77, peuvent refléter autant des différences d'organisation (partage entre branches de la location d'actifs, par exemple) que des différences de pratiques statistiques ; ils appellent une lecture prudente. Les onglets 2019 et 2008-2018 montrent que N77 est stable (−1,4 point dans les deux), alors que K64 et K65 contribuaient moins avant 2024 (+0,4 et +0,2 point en 2019, +0,3 et +0,2 point en moyenne 2008-2018) : le ratio français de K64 était de 23 % en 2019 et de 14 % en moyenne 2008-2018.
+
+Les effets de structure sont plus concentrés. La construction automobile (C29) pèse 0,9 % de la VAB en France contre 5,6 % en Allemagne ; valorisé au ratio de la référence (environ un tiers), cet écart de poids retranche 1,6 point à l'écart FR − DE. La recherche-développement (M72), plus présente en France (3,0 % de la VAB contre 1,2 %) et très intensive en capital (ratio de 47 % en France, 40 % en Allemagne), y ajoute 0,8 point. Les branches de la machinerie (C28, −0,5 point) et de l'électronique (C26, −0,4 point) vont dans le même sens que C29, mais la somme des effets de structure reste faible (−0,4 point) parce que ces termes se compensent en grande partie. Ces contributions sont stables d'un onglet à l'autre : C29 retranche 1,5 point en 2019 et 1,4 point en moyenne 2008-2018, M72 ajoute 0,9 et 1,0 point.
+
+Le graphique suivant étend la comparaison à tous les pays de la base commune et à toutes les branches A64 retenues. La référence est ici la France : chaque case donne la contribution de la branche à l'effet intra-branche du pays, c'est-à-dire la part de son écart de CCF/VAB avec la France qui vient de l'écart de ratio dans cette branche, pondéré par le poids de la branche dans le pays. Les branches sont classées selon la contribution de l'Allemagne, et les pays selon leur effet intra-branche total, l'ordre étant celui de 2024 dans les trois onglets. Les onglets 2019 et moyenne 2008-2018 permettent de vérifier que les écarts ne sont pas propres à 2024.
+
+```{r, results="asis"}
+#| label: fig-intra-tuiles
+#| fig-asp: 1.6
+#| fig-cap: Contribution de chaque branche (A64) à l'effet intra-branche par rapport à la France, par pays
+
+# contribution intra-branche d'une branche à l'écart du pays avec la France : w (rho - rho_FR)
+# mêmes pays et mêmes branches que tbl-decomp-a64 (pays64, in64), pour chaque période
+tuiles <- map(periodes, \(p) {
+  d <- D[[p]]$d64
+  d |>
+    inner_join(
+      d |> 
+        filter(geo == "FR") |> 
+        select(nace_r2, rho_r = ccf_vab), 
+      by = "nace_r2") |>
+    filter(geo != "FR") |>
+    group_by(geo) |>
+    mutate(w = vab / sum(vab)) |>
+    ungroup() |>
+    mutate(intra = w * (ccf_vab - rho_r), periode = p)
+}) |>
+  list_rbind() |> 
+  left_join(nace |> select(a64, l64), join_by(nace_r2 == a64))
+
+# ordre identique dans tous les onglets (année de référence) pour pouvoir comparer :
+# branches classées par contribution de l'Allemagne (plus forte en haut), pays par effet intra-branche total
+ordre_branches <- tuiles |>
+  filter(periode == periodes[1], geo == "DE") |>
+  arrange(desc(intra)) |>
+  pull(nace_r2)
+
+ordre_pays <- tuiles |>
+  filter(periode == periodes[1]) |>
+  summarise(intra = sum(intra), .by = geo) |>
+  arrange(desc(intra)) |>
+  pull(geo)
+
+tuiles <- tuiles |>
+  mutate(
+    nace_r2 = factor(nace_r2, ordre_branches),
+    geo = factor(geo, ordre_pays),
+    tooltip = glue(
+      "{get_flags(as.character(geo), tooltip = TRUE)} <b>{geo} - {l64}</b>
+      Poids dans la VAB : {round(w * 100, 1)} %
+      CCF/VAB : {round(ccf_vab * 100, 1)} % (France : {round(rho_r * 100, 1)} %)
+      Contribution intra-branche : {round(intra * 100, 2)} pt"))
+
+# seuil de saturation de l'échelle de couleurs, commun aux trois périodes : 99e centile des valeurs absolues
+lim <- quantile(abs(tuiles$intra), 0.99)
+
+gtuiles <- function(p) (ggplot(tuiles |> filter(periode == p)) +
+    aes(x = geo, y = nace_r2, fill = intra) +
+    geom_tile_interactive(
+      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+      color = "white", linewidth = 0.2) +
+    scale_x_discrete(position = "top", expand = c(0, 0)) +
+    scale_y_discrete(expand = c(0, 0)) +
+    # double gradient passant par un gris clair ; mêmes couleurs que fig-decomp pour l'intra-branche
+    scale_fill_gradient2(
+      low = cols4all::c4a("tableau.20", 5)[1],
+      mid = "grey90",
+      high = cols4all::c4a("tableau.20", 5)[3],
+      midpoint = 0,
+      limits = c(-lim, lim),
+      oob = scales::squish,
+      labels = scales::label_number(accuracy = 0.1, scale = 100)) +
+    labs(x = NULL, y = NULL, fill = "Points de VAB") +
+    theme(
+      panel.grid = element_blank(),
+      axis.line = element_blank(),
+      axis.ticks = element_blank(),
+      axis.text.y = element_text(
+        vjust = 0.5,
+        size = rel(0.6)),
+      legend.position = "bottom",
+      legend.direction = "horizontal",
+      legend.key.width = unit(36, "pt")) +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+      champ = "{lib_periode(p)}, hors branches L, O-Q, T et U. {length(pays64) - 1} pays (hors France) dont les 57 branches A64 sont publiées.",
+      note = "Contribution de la branche à l'effet intra-branche : poids de la branche dans la VAB du pays × écart entre le ratio CCF/VAB du pays et celui de la France dans la branche. Une valeur positive (orange) signifie que le pays amortit davantage que la France dans cette branche. Branches classées par la contribution de l'Allemagne en {an_ref}, pays par effet intra-branche total en {an_ref}, dans les trois onglets. L'échelle de couleurs est saturée à ±{round(lim * 100, 2)} point (99e centile des valeurs absolues, les trois périodes confondues). {note_periode(p)}"))
+
+tabsetize(map(onglets, gtuiles), active = 1, o = -1, s = 1)
+```
+
+Le résultat le plus net, en 2024, est une spécificité française : dans les activités financières (K64) et l'assurance (K65), les 18 autres pays ont tous un ratio CCF/VAB inférieur à celui de la France, qui atteint 34 % et 54 %. Dans les autres pays, le ratio varie de 6 % à 28 % pour K64 (médiane 11 %) et de 1 % à 19 % pour K65 (médiane 9 %). Ces deux branches ont donc une contribution négative dans chacun des pays, entre −2,3 et −0,3 point pour K64 et entre −1,4 et −0,1 point pour K65. Ensemble, elles retranchent entre 0,5 et 3,0 points à l'effet intra-branche total selon le pays, et constituent au moins les trois quarts du total négatif en Italie, en Slovénie, en Finlande, au Danemark, en Lettonie et en Roumanie. L'écart est toutefois plus récent que ne le suggère la seule année 2024 : le ratio français de K64 était de 23 % en 2019 et de 14 % en moyenne 2008-2018, contre une médiane des autres pays d'environ 12 à 13 % ; K64 est négatif dans 16 pays sur 18 en 2019 et dans 11 en moyenne 2008-2018, alors que K65 l'est dans les 18 pays à chaque période, avec des contributions plus faibles (de −0,6 à −0,1 point en 2019). La contribution médiane des deux branches à l'effet intra-branche total passe de −0,3 point (2008-2018) à −0,7 point (2019), puis −1,5 point (2024).
+
+Les données d'Eurostat montrent que les deux écarts n'ont pas la même origine. Pour K64, le numérateur n'est pas en cause : la CCF de la France représente 0,49 % de la VAB totale en 2024, contre 0,37 % pour la médiane des autres pays (20e rang sur 27). C'est la VAB qui est très basse, à 1,5 % de la VAB totale (la plus faible des 27 pays, médiane de 3,5 %), après une chute de 32 % en 2023 (médiane des autres pays : +32 %) que le rebond de 2024 (+12 %, contre +4,5 % pour la médiane) n'a pas effacée. Le ratio français était proche de la médiane en 2015 (13 % contre 10 %) et n'a divergé qu'ensuite, avec la baisse de la VAB et la hausse de la CCF. Cette baisse de 2023 est cohérente avec ce que décrit l'Insee : la hausse des taux d'intérêt a comprimé les marges d'intérêt des banques et la valeur ajoutée des sociétés financières \[TODO : référence Insee, Les comptes de la Nation en 2023\]. Elle tient donc pour partie à la conjoncture et à la mesure des Sifim, ce qui rend le ratio de K64 très sensible à l'année. Pour K65, c'est au contraire la CCF qui est en cause, et de façon durable : elle représente 0,21 % de la VAB totale française en 2024, quatre fois la médiane (0,05 %), le niveau le plus élevé des 27 pays en 2015, en 2023 et en 2024 (le deuxième en 2019), alors que la VAB de la branche est inférieure à la médiane. Le ratio français de K65 reste supérieur à 29 % chaque année depuis 2012 (médiane des autres pays : 8 % à 10 %). Nous n'avons pas pu relier cet écart à un actif ou à une convention précise ; les stocks de capital de la France ne sont pas publiés à ce niveau (seulement pour la section K), ce qui empêche de séparer intensité capitalistique et taux de consommation. La même logique, moins marquée, vaut pour les télécommunications (J61, ratio de 65 % en France contre 29 % à 66 % ailleurs, contribution négative dans 17 pays sur 18).
+
+Au-delà de la finance, les écarts sont plus dispersés. En 2024, la Belgique (+2,1 points), la Hongrie (+0,9) et l'Autriche (+0,7) ont un effet intra-branche total positif, c'est-à-dire un ratio plus élevé que la France à branche donnée, et cela même en comptant K64 et K65 ; hors branches financières, la Belgique (+3,1 points), la Hongrie (+2,2) et l'Autriche (+1,8) sont au-dessus de la France. À l'opposé, la Grèce (−10,1 points) et la Bulgarie (−9,3 points) ont les effets les plus négatifs. Pour ces deux pays, les branches financières ne représentent qu'environ un quart à un tiers du total ; le reste vient d'un nombre élevé de branches : en Grèce, l'agriculture (A01, −1,6 point pour un poids de 6,2 % de la VAB), le commerce de gros (G46), l'électricité et le gaz (D35) et l'hébergement-restauration (I), à −0,8 point chacun ; en Bulgarie, le commerce de gros, les télécommunications (J61) et les services informatiques (J62_J63), à −0,8 ou −0,9 point. Les Pays-Bas (−5,4 points), la Slovaquie (−4,8) et l'Allemagne (−3,8) se démarquent aussi, hors finance (−4,1, −3,8 et −2,6 points). Aux Pays-Bas, c'est d'abord le commerce de gros (−0,8 point, avec un ratio de 8 % contre 15 % en France) ; en Allemagne s'ajoutent l'électricité et le gaz (−0,6 point) et l'électronique (C26, −0,6 point), partiellement compensés par la location et le crédit-bail (N77, +0,9 point : 87 % contre 44 % en France).
+
+Quelques branches ont un signe plus régulier que les autres en 2024. Le commerce de détail (G47) est positif dans 16 pays sur 18 et n'est jamais négatif ; la construction (F) et les services auxiliaires des transports et l'entreposage (H52) sont plutôt positifs : la France y amortit moins que la plupart des autres pays. À l'inverse, le commerce de gros (G46), l'électricité et le gaz (D35), l'électronique (C26), les télécommunications (J61), les activités juridiques et comptables (M69_M70) et l'ingénierie (M71) sont négatifs dans 14 à 15 pays sur 18. Ces régularités doivent se lire avec prudence : une valeur élevée reflète à la fois un écart de ratio et un poids important de la branche, et les cases proches de zéro sont souvent des branches de poids faible.
+
+L'effet intra-branche (A64) est le terme dominant, c'est-à-dire plus grand en valeur absolue que la structure A10 et que la sous-structure, dans 16 des 19 pays en 2024 (17 en 2019 et 15 en moyenne 2008-2018). Sa valeur absolue médiane est de 1,6 point de VAB en 2024, contre 0,3 point pour la structure A10 et 0,5 point pour la sous-structure. La sous-structure n'est pas pour autant négligeable : elle est du même ordre que la structure A10, et de signe souvent opposé, de sorte que la structure A64 diffère sensiblement de la structure A10. En France, la structure A10 est négative (−0,3 point) mais la sous-structure vaut +0,6 point, si bien que la structure A64 est légèrement positive (+0,3 point) ; l'essentiel de l'écart de 1,8 point avec la référence est intra-branche (+1,5 point). Cet effet intra-branche s'est creusé : −0,1 point en moyenne 2008-2018, +0,8 point en 2019. En Italie, la structure A64 est négative (−0,9 point) pour l'essentiel à cause de la sous-structure (−0,7 point, contre −0,1 point pour la structure A10), et l'effet intra-branche (+0,4 point) est bien plus faible qu'en 2019 (+2,2 points) ou en moyenne 2008-2018 (+2,7 points). En Grèce, la sous-structure (+0,9 point) est le seul effet de structure notable, mais elle pèse peu face à l'écart total de −6,2 points, presque entièrement intra-branche (−7,1 points) ; cet écart s'est creusé par rapport à 2019 (−4,5 points) et à la moyenne 2008-2018 (−2,3 points).
+
+Cette sous-structure vient de quelques branches A10 hétérogènes, qui regroupent des activités aux ratios de CCF/VAB très différents :
+
+- **Services aux entreprises (M-N)** est la branche qui concentre le plus de sous-structure en 2024 (la somme des valeurs absolues sur les 19 pays est la plus élevée, et la valeur nette est négative). Le principal facteur est la location et le crédit-bail (N77), dont le ratio CCF/VAB atteint 63 % dans la référence, contre 16 % pour l'ensemble de la branche. Les pays où N77 pèse très peu (moins de 1 % de la VAB en Slovénie, en Roumanie, en Bulgarie, en Slovaquie et en Tchéquie, contre 1,7 % pour la référence) ont une sous-structure négative (de −0,7 à −0,45 point pour N77 seul) ; la France, où N77 pèse 2,9 % de la VAB, a une sous-structure positive (+0,6 point), à laquelle s'ajoute la recherche-développement (M72, ratio de 45 %, +0,4 point). Aux Pays-Bas, c'est le poids des activités liées à l'emploi (N78, −0,4 point) et des activités juridiques, comptables et de conseil de gestion (M69_M70, −0,2 point), peu capitalistiques, qui tire la sous-structure vers le bas ; c'est aussi M69_M70 (12 % de la VAB, contre 5 % pour la référence) qui pèse en Belgique (−0,5 point).
+- **Commerce, transports et hébergement (G-I)** : le transport maritime et fluvial (H50, ratio de 33 % contre 14 % pour la branche) explique l'essentiel de la sous-structure du Danemark (+0,75 point pour H50 seul) et de la Grèce (+0,4 point), pays à forte activité de transport maritime.
+- **Industrie et énergie (B-E)** : l'automobile (C29, 34 %) pèse positivement en Allemagne (+0,3 point), en Tchéquie (+0,45 point) et en Slovaquie (+0,4 point), tandis que l'Italie perd 0,5 point sur l'ensemble de la branche, du fait de sa moindre spécialisation dans l'automobile et de sa spécialisation dans des branches peu capitalistiques comme le textile (C13-C15) et les produits métalliques (C25) (de −0,1 point chacune). Au Danemark, la pharmacie (C21) joue dans l'autre sens (+0,2 point).
+- **Agriculture (A)** : la sylviculture (A02, dont le ratio est de 13 % contre 29 % pour l'ensemble de la branche) donne, du fait de son poids élevé, des sous-structures négatives en Lettonie (−0,6 point) et en Finlande (−0,5 point), pays à forte part de la forêt dans l'économie.
+
+Deux précautions. Ces effets reposent sur des branches A64 parfois petites, dont le ratio de référence est instable (N77, A02) : une classification différente des sociétés de crédit-bail ou des entreprises forestières suffit à les déplacer. Et la sous-structure n'est pas une anomalie de mesure mais une conséquence de la hiérarchie des nomenclatures : elle indique qu'une partie de ce qu'un lecteur en A10 lirait comme un comportement des branches (par exemple « l'industrie française amortit davantage ») relève d'une spécialisation plus fine, que seul l'A64 permet de séparer. Les pays exclus (@tbl-decomp-a64) n'apparaissent pas dans le graphique.
+
+### Évolution de l'effet intra-branche en France {#sec-intra-ts}
+
+Les graphiques suivants suivent dans le temps la contribution française à l'effet intra-branche, hors immobilier et branches non marchandes. Le périmètre A10 est celui des agrégats publiés hors L et O-Q ; le périmètre A64 exclut en outre T et U, comme dans la décomposition précédente. Pour chaque année $t$ et chaque branche $i$, la contribution est :
+
+$$
+C_{i,t} = w_{\mathrm{FR},i,t}\left(\rho_{\mathrm{FR},i,t}-\rho_{\mathrm{ref},i,t}\right).
+$$
+
+Une valeur positive signifie que le ratio français de CCF/VAB est supérieur à celui de la référence, une fois pondéré par le poids de la branche dans la VAB du périmètre retenu. Deux références sont comparées : l'Allemagne seule, puis la somme des 18 autres pays de la base commune de 19 pays définie plus haut, la France étant exclue de sa propre référence. Les pays et les branches sont figés sur toute la période ; les observations à VAB nulle, dont le ratio n'est pas défini, sont exclues des sommes de référence.
+
+L'A10 est disponible de 1995 à 2025 et l'A64 de 1995 à 2024. Les deux niveaux ne sont pas raccordés en une seule série : leurs périmètres diffèrent légèrement (T et U restent dans l'agrégat A10 R-U, faute de ventilation disponible pour tous les pays) et l'intra-branche A10 comprend la sous-structure liée à la spécialisation entre branches A64 à l'intérieur d'une branche A10, alors que l'intra-branche A64 la retire.
+
+```{r, results="asis"}
+#| label: fig-intra-ts
+#| fig-asp: 1.0
+#| fig-cap: Évolution de l'effet intra-branche de la France, en écart à l'Allemagne ou à un pool de pays
+
+configs_intra_ts <- list(
+  A10 = list(codes = setdiff(unique(nace$a10), c("L", "O-Q")), annees = 1995:2025),
+  A64 = list(codes = in64, annees = 1995:2024))
+
+intra_annuel_ts <- function(niveau, reference = c("DE", "Pool")) {
+  reference <- match.arg(reference)
+  cfg <- configs_intra_ts[[niveau]]
+  d <- ccf_src$ccf_all |>
+    filter(geo %in% pays64, nace_r2 %in% cfg$codes, year(time) %in% cfg$annees)
+
+  # Le périmètre est vérifié avant tout calcul : mêmes pays et branches chaque année.
+  couverture <- d |> summarise(n = n_distinct(nace_r2), .by = c(geo, time))
+  stopifnot(all(couverture$n == length(cfg$codes)))
+
+  # Un ratio n'est pas défini lorsque la VAB est nulle : exclusion des sommes de référence.
+  d <- d |> filter(is.finite(ccf_vab), vab > 0)
+  geo_ref <- if (reference == "DE") "DE" else setdiff(pays64, "FR")
+  ref <- d |> filter(geo %in% geo_ref) |>
+    summarise(vab_r = sum(vab), ccf_r = sum(ccf), .by = c(time, nace_r2)) |>
+    mutate(rho_r = ccf_r / vab_r)
+
+  fr <- d |> filter(geo == "FR") |>
+    group_by(time) |> mutate(w = vab / sum(vab)) |> ungroup()
+
+  out <- fr |> inner_join(ref, by = c("time", "nace_r2")) |>
+    mutate(intra = w * (ccf_vab - rho_r), niveau = niveau, reference = reference)
+  stopifnot(all(is.finite(out$intra)), all(is.finite(out$rho_r)))
+  out
+}
+
+intra_ts <- expand_grid(niveau = names(configs_intra_ts), reference = c("DE", "Pool")) |>
+  mutate(data = map2(niveau, reference, intra_annuel_ts)) |>
+  pull(data) |> list_rbind()
+
+# Effet total : somme des contributions de toutes les branches du niveau considéré.
+intra_ts_total <- intra_ts |>
+  summarise(total = sum(intra) * 100, .by = c(niveau, reference, time)) |>
+  mutate(
+    niveau = factor(niveau, c("A10", "A64"), c("A10 — 1995-2025", "A64 — 1995-2024")),
+    reference = factor(reference, c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")),
+    tooltip = glue(
+      "<b>{reference}</b><br>{year(time)}<br>Effet intra-branche : {fmt_val(total, 2)} pt"))
+
+(ggplot(intra_ts_total, aes(time, total, color = reference, group = reference)) +
+    geom_hline(yintercept = 0, linewidth = 0.3) +
+    geom_line(linewidth = 0.7) +
+    geom_point_interactive(
+      aes(tooltip = tooltip, data_id = str_c(niveau, reference, time)),
+      shape = 21, size = 1.4, stroke = 0.4, fill = "white", show.legend = FALSE) +
+    facet_wrap(vars(niveau), nrow = 2, scales = "free_y") +
+    scale_color_manual(values = cols4all::c4a("tableau.20", 5)[c(1, 3)], name = NULL) +
+    scale_ofce_date() +
+    scale_y_continuous(labels = ~ str_c(fmt_val(.x, 1), " pt")) +
+    labs(x = NULL, y = "Écart de CCF/VAB, points de VAB") +
+    theme(legend.position = "bottom") +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+      champ = "France, 1995-2025 en A10 (hors L et O-Q) et 1995-2024 en A64 (hors L, O-Q, T et U).",
+      note = "Somme des contributions de toutes les branches du niveau considéré. Référence Allemagne ou somme des 18 autres pays parmi les 19 pays de la base commune du tableau de décomposition A64, France exclue. Les contributions sont exprimées en points de la VAB du périmètre retenu, et non de la VAB totale. Les échelles des deux panneaux sont libres : ne pas comparer visuellement leurs amplitudes sans lire les axes. Les périmètres diffèrent légèrement (T et U restent dans R-U en A10) et l'intra-branche A10 inclut la sous-structure A64, contrairement à l'intra-branche A64.")) |>
+  girafy()
+```
+
+```{r, results="asis"}
+#| label: fig-intra-ts-branches
+#| fig-asp: 0.9
+#| fig-cap: Principales branches A64 contribuant à l’effet intra-branche français
+
+# Sélection commune aux deux références : plus forte contribution absolue moyenne sur 1995-2024.
+top_intra_ts <- intra_ts |> filter(niveau == "A64") |>
+  summarise(abs_moy = mean(abs(intra)), .by = c(reference, nace_r2)) |>
+  summarise(score = mean(abs_moy), .by = nace_r2) |>
+  slice_max(score, n = 15) |> pull(nace_r2)
+
+ordre_intra_ts <- c(top_intra_ts, "Autres")
+libelles_intra_ts <- c(
+  set_names(
+    str_c(top_intra_ts, " — ", eurostat::label_eurostat(top_intra_ts, dic = "nace_r2", lang = "fr")),
+    top_intra_ts),
+  Autres = "Autres branches")
+
+intra_ts_branches <- intra_ts |> filter(niveau == "A64") |>
+  mutate(
+    branche = if_else(nace_r2 %in% top_intra_ts, nace_r2, "Autres"),
+    branche = factor(branche, ordre_intra_ts)) |>
+  summarise(intra = sum(intra), .by = c(reference, time, branche)) |>
+  mutate(
+    pt = intra * 100,
+    reference = factor(reference, c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")),
+    tooltip = glue(
+      "<b>{libelles_intra_ts[branche]}</b><br>{year(time)}<br>Contribution : {fmt_val(pt, 2)} pt"))
+
+intra_ts_totaux <- intra_ts_branches |>
+  summarise(total = sum(pt), .by = c(reference, time)) |>
+  mutate(tooltip = glue(
+    "<b>{year(time)}</b><br>Effet intra-branche total : {fmt_val(total, 2)} pt"))
+
+# Couleurs du document ; les contributions positives et négatives s'empilent de part et d'autre de zéro.
+pal_intra_ts <- cols4all::c4a("tableau.20", length(ordre_intra_ts))
+
+g_intra_ts_branches <- function(ref) {
+  ref_label <- if (ref == "DE") "Allemagne" else "Pool de 18 pays"
+  d <- intra_ts_branches |> filter(reference == ref_label)
+  tot <- intra_ts_totaux |> filter(reference == ref_label)
+  ref_texte <- if (ref == "DE") "l'Allemagne" else "la somme des 18 autres pays du pool"
+
+  (ggplot(d, aes(time, pt, fill = branche, group = branche)) +
+      geom_hline(yintercept = 0, linewidth = 0.3) +
+      geom_col_interactive(
+        aes(tooltip = tooltip, data_id = str_c(reference, time, branche)),
+        width = 300, linewidth = 0) +
+      geom_line(data = tot, aes(time, total, group = 1), inherit.aes = FALSE, linewidth = 0.6) +
+      geom_point_interactive(
+        data = tot,
+        aes(time, total, tooltip = tooltip, data_id = str_c(reference, time, "total")),
+        inherit.aes = FALSE, shape = 21, size = 1.5, stroke = 0.4, fill = "white") +
+      scale_fill_manual(values = pal_intra_ts, name = NULL, drop = FALSE) +
+      scale_ofce_date() +
+      scale_y_continuous(labels = ~ str_c(fmt_val(.x, 1), " pt")) +
+      labs(x = NULL, y = "Contribution à l'écart de CCF/VAB") +
+      theme(legend.position = "bottom", legend.direction = "horizontal") +
+      guides(fill = guide_legend(nrow = 3, byrow = TRUE)) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
+        champ = "France, 1995-2024, en écart à {ref_texte} ; A64 hors L, O-Q, T et U.",
+        note = "Les sept branches dont la contribution absolue moyenne est la plus élevée sur 1995-2024, selon un classement commun aux deux références ; les 50 autres sont regroupées dans « Autres branches ». Chaque barre empile les contributions positives d'un côté de zéro et les négatives de l'autre : il ne s'agit pas de parts de 100 %. La ligne et les points donnent la somme nette de toutes les branches, égale à l'effet intra-branche A64 du graphique de série temporelle. Les contributions positives et négatives se compensent : la hauteur d'un côté de zéro ne mesure donc pas l'effet total."))
+}
+
+tabsetize(map(set_names(c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")), g_intra_ts_branches), active = 1)
+```
 
 ## Rapport au stock de capital {#sec-capital}
 
@@ -511,27 +1077,45 @@ Les stocks de capital sont publiés avec un détail très variable selon les pay
 
 Pour les pays de l'A38, les branches A64 publiées isolément n'en couvrent qu'une partie (colonne « Part du stock net » de @tbl-couv-k) ; le reste est dans les regroupements. Les comparaisons de taux de CCF à ce niveau fin se limitent donc à un sous-ensemble de huit pays, alors que l'A10 permet de comparer les 27.
 
-```{r}
+```{r, results="asis"}
 #| label: tbl-couv-k
 #| tbl-cap: Couverture des stocks de capital fixe net par branche A64
 
 kk <- source_data("R/capital.r")
 
-kk$couv_a64 |>
+# pays classés par détail maximal puis par couverture de l'année de référence, dans les trois onglets
+ordre_couv <- kk$couv_a64 |>
   filter(!geo %in% c("EU27_2020", "EA20")) |>
-  mutate(pays = lbl(geo), .before = 1) |>
   arrange(desc(n_max), desc(part_ref)) |>
-  select(pays, grain, n_max, n_ref, part_ref, fin_detail) |>
-  gt() |>
-  fmt_percent(part_ref, decimals = 0) |>
-  cols_label(
-    pays = "Pays", grain = "Détail publié", n_max = "Branches A64 (maximum)",
-    n_ref = "Branches A64 en 2022", part_ref = "Part du stock net en 2022",
-    fin_detail = "Dernière année détaillée") |>
-  ofce_caption(
-    source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
-    note = "Branches A64 dont le stock net de capital fixe (N11N, coût de remplacement courant) est publié. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section (D, L, O, P). La part du stock net est celle du total de l'économie couverte par ces branches ; elle est inférieure à 100 % quand une partie du détail est publiée sous forme de regroupements. La dernière année détaillée est la dernière où au moins 90 % du maximum de branches sont publiées (les années les plus récentes sont souvent plus agrégées).") |>
-  ofce::ofce_tab_options()
+  pull(geo)
+
+tab_couv <- function(p) {
+  annees <- if (p == "2008-2018") 2008:2018 else as.integer(p)
+  couv_p <- kk$couv_ann |>
+    filter(year(time) %in% annees) |>
+    summarise(n_p = mean(n_a64), part_p = mean(part_k), .by = geo)
+
+  kk$couv_a64 |>
+    filter(geo %in% ordre_couv) |>
+    left_join(couv_p, by = "geo") |>
+    arrange(match(geo, ordre_couv)) |>
+    mutate(pays = lbl(geo), .before = 1) |>
+    select(pays, grain, n_max, n_p, part_p, fin_detail) |>
+    gt() |>
+    fmt_number(n_p, decimals = 0) |>
+    fmt_percent(part_p, decimals = 0) |>
+    cols_label(
+      pays = "Pays", grain = "Détail publié", n_max = "Branches A64 (maximum)",
+      n_p = if (p == "2008-2018") "Branches A64 publiées (moyenne)" else str_c("Branches A64 en ", p),
+      part_p = if (p == "2008-2018") "Part du stock net (moyenne)" else str_c("Part du stock net en ", p),
+      fin_detail = "Dernière année détaillée") |>
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+      note = "{lib_periode(p)}. Branches A64 dont le stock net de capital fixe (N11N, coût de remplacement courant) est publié. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section (D, L, O, P). La part du stock net est celle du total de l'économie couverte par ces branches ; elle est inférieure à 100 % quand une partie du détail est publiée sous forme de regroupements. La dernière année détaillée est la dernière où au moins 90 % du maximum de branches sont publiées (les années les plus récentes sont souvent plus agrégées). Le détail publié et la dernière année détaillée portent sur toute la période disponible. {if_else(p == '2008-2018', 'Moyenne 2008-2018 : nombre de branches et part du stock net moyens sur les années publiées.', '')}") |>
+    ofce::ofce_tab_options()
+}
+
+tabsetize(map(onglets_k, tab_couv), cap = FALSE, active = 1)
 ```
 
 ```{r, results="asis"}
@@ -539,35 +1123,56 @@ kk$couv_a64 |>
 #| fig-asp: 0.5
 #| fig-cap: Disponibilité du stock de capital net par branche A64 et par pays
 
-dispo <- kk$dispo_a64 |>
-  filter(geo %in% pays) |>
-  mutate(dispo_ref = deb <= 2022 & fin >= 2022)
+# branche publiée une année donnée ; pour la moyenne 2008-2018, au moins 6 années sur 11
+dispo_p <- function(p) {
+  annees <- if (p == "2008-2018") 2008:2018 else as.integer(p)
+  kk$stock_a64 |>
+    filter(geo %in% pays, year(time) %in% annees, !is.na(k_net)) |>
+    summarise(n_ans = n(), .by = c(geo, nace_r2)) |>
+    mutate(dispo = n_ans >= if (p == "2008-2018") 6 else 1)
+}
 
-couv_k <- expand_grid(geo = pays, nace_r2 = nace$a64) |>
-  left_join(dispo, by = c("geo", "nace_r2")) |>
-  left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
-  mutate(
-    dispo = replace_na(dispo_ref, FALSE),
-    # pays classés par nombre de branches disponibles
-    geo = fct_reorder(geo, dispo, .fun = sum),
-    nace_r2 = factor(nace_r2, nace$a64),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
-      {nace_r2} {l64}
-      {if_else(dispo, 'stock net publié en 2022', 'non publié en 2022')}"))
+grille_k <- function(p) {
+  expand_grid(geo = pays, nace_r2 = nace$a64) |>
+    left_join(dispo_p(p), by = c("geo", "nace_r2")) |>
+    mutate(dispo = replace_na(dispo, FALSE), n_ans = replace_na(n_ans, 0L))
+}
 
-(ggplot(couv_k) +
-    aes(x = nace_r2, y = geo, fill = dispo) +
-    geom_tile_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), color = "white") +
-    scale_fill_manual(values = c("TRUE" = "grey30", "FALSE" = "grey90"), guide = "none") +
-    scale_y_discrete(labels = lbl) +
-    scale_x_discrete(guide = guide_axis(angle = 90)) +
-    labs(x = "Branche (A64)", y = NULL) +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
-      champ = "Année 2022.",
-      note = "Un carré foncé indique que le stock de capital fixe net est publié pour la branche. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section.")) |>
-  girafy(r = 1.5)
+# pays classés par nombre de branches disponibles l'année de référence, dans les trois onglets
+ordre_k <- grille_k(periodes_k[1]) |>
+  mutate(geo = fct_reorder(geo, dispo, .fun = sum)) |>
+  pull(geo) |>
+  levels()
+
+gfunc_couv_k <- function(p) {
+  couv_k <- grille_k(p) |>
+    left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      geo = factor(geo, ordre_k),
+      nace_r2 = factor(nace_r2, nace$a64),
+      statut = case_when(
+        p == "2008-2018" ~ str_c("stock net publié ", n_ans, " année(s) sur 11"),
+        dispo ~ str_c("stock net publié en ", p),
+        .default = str_c("non publié en ", p)),
+      tooltip = glue(
+        "<b>{lbl(geo)}</b>
+        {nace_r2} {l64}
+        {statut}"))
+
+  (ggplot(couv_k) +
+      aes(x = nace_r2, y = geo, fill = dispo) +
+      geom_tile_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), color = "white") +
+      scale_fill_manual(values = c("TRUE" = "grey30", "FALSE" = "grey90"), guide = "none") +
+      scale_y_discrete(labels = lbl) +
+      scale_x_discrete(guide = guide_axis(angle = 90)) +
+      labs(x = "Branche (A64)", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un carré foncé indique que le stock de capital fixe net est publié pour la branche. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section. {if_else(p == '2008-2018', 'Moyenne 2008-2018 : branche publiée au moins 6 années sur les 11.', '')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_couv_k), active = 1)
 ```
 
 ### Taux de CCF et intensité capitalistique en A10 : les 27 pays {#sec-taux-a10}
@@ -577,34 +1182,41 @@ couv_k <- expand_grid(geo = pays, nace_r2 = nace$a64) |>
 #| fig-asp: 1
 #| fig-cap: Taux de CCF (en % du stock net) selon la branche (A10)
 
-# année de référence du stock : dernière année publiée par tous les pays
-an_k <- 2022
+dat_taux <- function(p) {
+  kk$taux |>
+    filter(niveau == "a10", geo %in% c(pays, "EU27_2020")) |>
+    coupe_ratio(p, "taux_ccf") |>
+    left_join(nace10, by = c("nace_r2" = "a10")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      nace_r2 = factor(nace_r2, rev(nace10$a10)),
+      tooltip = glue(
+        "<b>{lbl(geo)}</b>
+        {l10}
+        CCF / stock net : {round(taux_ccf * 100, 1)} %"))
+}
 
-taux <- kk$taux |>
-  filter(year(time) == an_k, niveau == "a10", geo %in% c(pays, "EU27_2020")) |>
-  drop_na(taux_ccf) |>
-  left_join(nace10, by = c("nace_r2" = "a10")) |>
-  mutate(
-    ue = geo == "EU27_2020",
-    nace_r2 = factor(nace_r2, rev(nace10$a10)),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
-      {l10}
-      CCF / stock net : {round(taux_ccf * 100, 1)} %"))
+# même échelle dans les trois onglets
+lim_taux <- map(periodes_k, dat_taux) |> list_rbind() |> pull(taux_ccf) |> range()
 
-(ggplot(taux |> filter(!ue)) +
-    aes(x = taux_ccf, y = nace_r2) +
-    geom_point_interactive(
-      aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-      color = "grey50", alpha = 0.6, size = 1.5) +
-    geom_point(data = taux |> filter(ue), shape = 23, fill = "black", color = "white", size = 2.5) +
-    scale_x_continuous(labels = scales::label_percent(1)) +
-    labs(x = "% du stock net de capital fixe", y = NULL) +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
-      champ = "Année {an_k}, 27 pays de l'UE.",
-      note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Un point gris par pays ; le losange noir représente l'UE27. Dans la branche L, le stock inclut le logement, très durable : le taux est bas.")) |>
-  girafy(r = 1.5)
+gfunc_taux <- function(p) {
+  taux <- dat_taux(p)
+
+  (ggplot(taux |> filter(!ue)) +
+      aes(x = taux_ccf, y = nace_r2) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "grey50", alpha = 0.6, size = 1.5) +
+      geom_point(data = taux |> filter(ue), shape = 23, fill = "black", color = "white", size = 2.5) +
+      scale_x_continuous(labels = scales::label_percent(1), limits = lim_taux) +
+      labs(x = "% du stock net de capital fixe", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}, 27 pays de l'UE.",
+        note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Un point gris par pays ; le losange noir représente l'UE27. Dans la branche L, le stock inclut le logement, très durable : le taux est bas. {note_periode_k(p, 'CCF / stock net')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_taux), active = 1)
 ```
 
 ```{r, results="asis"}
@@ -613,23 +1225,41 @@ taux <- kk$taux |>
 #| fig-cap: Intensité capitalistique (stock net en pourcentage de la VAB) selon la branche (A10)
 
 # la branche L est écartée : le stock de logement écrase l'échelle
-(ggplot(taux |> filter(!ue, nace_r2 != "L")) +
-    aes(x = k_vab, y = nace_r2) +
-    geom_point_interactive(
-      aes(tooltip = glue(
+dat_intensite <- function(p) {
+  kk$taux |>
+    filter(niveau == "a10", geo %in% c(pays, "EU27_2020"), nace_r2 != "L") |>
+    coupe_ratio(p, "k_vab") |>
+    left_join(nace10, by = c("nace_r2" = "a10")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      nace_r2 = factor(nace_r2, rev(nace10$a10)),
+      tooltip = glue(
         "<b>{lbl(geo)}</b>
         {l10}
-        Stock net / VAB : {round(k_vab * 100)} %"),
-        data_id = str_c(geo, nace_r2)),
-      color = "grey50", alpha = 0.6, size = 1.5) +
-    geom_point(data = taux |> filter(ue, nace_r2 != "L"), shape = 23, fill = "black", color = "white", size = 2.5) +
-    scale_x_continuous(labels = scales::label_percent(1)) +
-    labs(x = "% de la VAB annuelle", y = NULL) +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
-      champ = "Année {an_k}, 27 pays de l'UE, hors branche L.",
-      note = "Stock net de capital fixe en coût de remplacement courant rapporté à la valeur ajoutée brute annuelle de la branche. Un point gris par pays ; le losange noir représente l'UE27.")) |>
-  girafy(r = 1.5)
+        Stock net / VAB : {round(k_vab * 100)} %"))
+}
+
+# même échelle dans les trois onglets
+lim_intensite <- map(periodes_k, dat_intensite) |> list_rbind() |> pull(k_vab) |> range()
+
+gfunc_intensite <- function(p) {
+  k <- dat_intensite(p)
+
+  (ggplot(k |> filter(!ue)) +
+      aes(x = k_vab, y = nace_r2) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "grey50", alpha = 0.6, size = 1.5) +
+      geom_point(data = k |> filter(ue), shape = 23, fill = "black", color = "white", size = 2.5) +
+      scale_x_continuous(labels = scales::label_percent(1), limits = lim_intensite) +
+      labs(x = "% de la VAB annuelle", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}, 27 pays de l'UE, hors branche L.",
+        note = "Stock net de capital fixe en coût de remplacement courant rapporté à la valeur ajoutée brute annuelle de la branche. Un point gris par pays ; le losange noir représente l'UE27. {note_periode_k(p, 'stock net / VAB')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_intensite), active = 1)
 ```
 
 TODO : commentaire. Les écarts de CCF/VAB entre pays viennent-ils plutôt de l'intensité capitalistique ou du taux de CCF ? Décomposer l'écart en log : $\ln(CCF/VAB) = \ln(CCF/K) + \ln(K/VAB)$.
@@ -643,28 +1273,43 @@ TODO : commentaire. Les écarts de CCF/VAB entre pays viennent-ils plutôt de l'
 
 pays_a64 <- kk$couv_a64 |> filter(n_max >= 50, geo %in% pays) |> pull(geo)
 
-taux64 <- kk$taux |>
-  filter(year(time) == an_k, niveau == "a64", geo %in% pays_a64) |>
-  drop_na(taux_ccf) |>
-  left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
-  mutate(
-    branche = fct_reorder(str_c(nace_r2, " ", str_trunc(l64, 40)), taux_ccf, .fun = \(x) median(x, na.rm = TRUE)),
-    tooltip = glue(
-      "<b>{lbl(geo)}</b>
-      {l64}
-      CCF / stock net : {round(taux_ccf * 100, 1)} %"))
+dat_taux64 <- function(p) {
+  kk$taux |>
+    filter(niveau == "a64", geo %in% pays_a64) |>
+    coupe_ratio(p, "taux_ccf") |>
+    left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      branche_l = str_c(nace_r2, " ", str_trunc(l64, 40)),
+      tooltip = glue(
+        "<b>{lbl(geo)}</b>
+        {l64}
+        CCF / stock net : {round(taux_ccf * 100, 1)} %"))
+}
 
-(ggplot(taux64) +
-    aes(x = taux_ccf, y = branche, color = geo) +
-    geom_point_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), size = 1.5) +
-    scale_x_continuous(labels = scales::label_percent(1)) +
-    scale_color_pays(format = "eurostat") +
-    labs(x = "% du stock net de capital fixe", y = NULL) +
-    ofce_caption(
-      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
-      champ = "Année {an_k}, {length(pays_a64)} pays à détail A64 complet ou presque : {str_c(lbl(pays_a64), collapse = ', ')}.",
-      note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Les branches non publiées pour un pays n'y figurent pas.")) |>
-  girafy(r = 1.5)
+# branches classées par médiane internationale du taux de CCF, avec le même ordre dans les trois onglets
+niveaux_taux64 <- map(periodes_k, dat_taux64) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, taux_ccf, .fun = \(x) median(x, na.rm = TRUE))) |>
+  pull(branche) |>
+  levels()
+
+gfunc_taux64 <- function(p) {
+  taux64 <- dat_taux64(p) |>
+    mutate(branche = factor(branche_l, niveaux_taux64))
+
+  (ggplot(taux64) +
+      aes(x = taux_ccf, y = branche, color = geo) +
+      geom_point_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), size = 1.5) +
+      scale_x_continuous(labels = scales::label_percent(1)) +
+      scale_color_pays(format = "eurostat") +
+      labs(x = "% du stock net de capital fixe", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}, {length(pays_a64)} pays à détail A64 complet ou presque : {str_c(lbl(pays_a64), collapse = ', ')}.",
+        note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Les branches non publiées pour un pays n'y figurent pas. {note_periode_k(p, 'CCF / stock net')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_taux64), active = 1)
 ```
 
 TODO : commentaire. Étendre à l'A38 pour la Belgique, la France, l'Italie, les Pays-Bas et le Portugal en comparant sur les regroupements publiés, et vérifier que les écarts de taux ne reflètent pas des conventions de durée de vie différentes.

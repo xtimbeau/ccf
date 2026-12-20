@@ -1,0 +1,20 @@
+{
+  "timing": [6.509],
+  "date": ["2026-12-18 11:55:43.078354"],
+  "size": [8459216],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/capital.r"],
+  "src_hash": ["0fb6e458db202a1fa624cfbf24d61a8c9e67db3e"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["be6f96777485a10388a8740279687eb2"],
+  "priority": [10],
+  "file_size": [1839697],
+  "data_date": ["2026-12-18 11:55:43.17316"],
+  "data_file": ["capital-4262323b_be6f96777485a10388a8740279687eb2.qs2"]
+}

@@ -31,20 +31,14 @@ stock_a64 <- stock |>
   mutate(nace_r2 = a64) |>
   select(-a64)
 
-# Taux de consommation de capital fixe : CCF rapportée au stock net moyen de l'année,
-# et intensité capitalistique (stock net rapporté à la VAB)
+# Taux de consommation de capital fixe et intensité capitalistique, tous deux calculés
+# avec le stock net de fin d'année : taux_ccf * k_vab = ccf_vab pour chaque observation annuelle.
 calcule_taux <- function(ccf_niv, stock_niv) {
   ccf_niv |>
     inner_join(stock_niv, by = c("geo", "time", "nace_r2")) |>
-    arrange(geo, nace_r2, time) |>
-    group_by(niveau, geo, nace_r2) |>
     mutate(
-      k_prec = if_else(year(time) - lag(year(time)) == 1, lag(k_net), NA),
-      k_net_moy = (k_net + k_prec) / 2,
       k_vab = if_else(vab > 0, k_net / vab, NA),
-      taux_ccf = if_else(k_net_moy > 0, ccf / k_net_moy, NA)) |>
-    ungroup() |>
-    select(-k_prec)
+      taux_ccf = if_else(k_net > 0, ccf / k_net, NA))
 }
 
 taux <- bind_rows(
