@@ -27,7 +27,7 @@ systemfonts::add_fonts(list.files(system.file("fonts", "Arimo", package = "ofce"
 systemfonts::add_fonts(list.files(system.file("fonts", "Merriweather", package = "ofce"), full.names = TRUE))
 
 options(
-  OutDec = ",",
+  OutDec = ".",
   ofce.base_size = 12,
   ofce.background_color = "transparent",
   ofce.source_data.src_in = "project",

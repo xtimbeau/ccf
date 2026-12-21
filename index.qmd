@@ -112,23 +112,26 @@ La nomenclature A64 est la plus fine disponible publiquement dans les comptes an
 source_data("R/ccf.r")$dom |>
   filter(!geo %in% c("EU27_2020", "EA20")) |>
   arrange(n_a64, geo) |>
-  mutate(pays = lbl(geo), .before = 1,
-         geo = countrycode(geo, "eurostat", "iso2c"),
-         across(c(pct_a64, pct_a64_reg), ~pmin(.x, 1)),
-         a21_cmp = case_when(
-           sec_a21_ok != "" & sec_a21_perdue != "" ~ str_c(sec_a21_ok, " ; non comparables : ", sec_a21_perdue),
-           sec_a21_perdue != "" ~ str_c("non comparables : ", sec_a21_perdue),
-           .default = sec_a21_ok),
-         across(c(regroup, m_a64, m_a21, a21_cmp), ~if_else(.x == "", "–", .x))) |>
+  mutate(
+    pays = lbl(geo), .before = 1,
+    geo = countrycode(geo, "eurostat", "iso2c"),
+    across(c(pct_a64, pct_a64_reg), ~pmin(.x, 1)),
+    a21_cmp = case_when(
+      sec_a21_ok != "" & sec_a21_perdue != "" 
+      ~ str_c(sec_a21_ok, " ; non comparables : ", sec_a21_perdue),
+      sec_a21_perdue != "" ~ str_c("non comparables : ", sec_a21_perdue),
+      .default = sec_a21_ok),
+    across(c(regroup, m_a64, m_a21, a21_cmp), ~if_else(.x == "", "–", .x)),
+    periode = str_c(deb, "-", fin)) |>
   relocate(geo) |>
-  select(geo, pays, deb, fin, n_a64, regroup, m_a64, pct_a64, pct_a64_reg, a21_cmp, n_a21, m_a21, n_a10) |>
+  select(geo, pays, periode, n_a64, regroup, m_a64, pct_a64, pct_a64_reg, a21_cmp, n_a21, m_a21, n_a10) |>
   gt() |>
   gt::fmt_flag(geo) |>
   fmt_percent(c(pct_a64, pct_a64_reg), decimals = 1) |>
   tab_spanner("Part de la VAB couverte", c(pct_a64, pct_a64_reg)) |>
   cols_label(
     geo = "",
-    pays = "Pays", deb = "Début", fin = "Fin",
+    pays = "Pays", periode = "Période",
     n_a64 = "Branches A64",
     regroup = "Regroupements publiés (membres manquants)",
     m_a64 = "Branches A64 non publiées",
@@ -137,8 +140,9 @@ source_data("R/ccf.r")$dom |>
     n_a21 = "Sections A21", m_a21 = "Sections A21 manquantes",
     n_a10 = "Branches A10") |>
   cols_width(
-    geo ~ pct(2),
-    pays ~ pct(8),
+    geo ~ pct(2.25),
+    pays ~ pct(9),
+    periode ~ pct(6),
     regroup ~ pct(12),
     m_a64 ~ pct(18),
     a21_cmp ~ pct(10),
@@ -192,6 +196,7 @@ manquant |>
   fmt_percent(-pays, decimals = 1, scale_values = TRUE) |>
   sub_missing(missing_text = "") |>
   cols_label(pays = "Pays") |>
+  cols_align("left", pays) |> 
   tab_spanner("Section NACE", -pays) |>
   ofce_caption(
     source = "Eurostat, comptes nationaux annuels (nama_10_a64), code dans R/ccf.r.",
@@ -251,7 +256,7 @@ tabsetize(
   list(
     "Ensemble de l'économie" = gfunc("ens"),
     "Branches marchandes" = gfunc("m"),
-    "hors immobilier" = gfunc("mhi"), active = 3 ))
+    "hors immobilier" = gfunc("mhi")), active = 3)
     # "hors finance" = gfunc("mhfi"),
     # "hors immobilier&finance" = gfunc("mhifi")), active = 3 )
 ```
@@ -820,7 +825,7 @@ tuiles <- map(periodes, \(p) {
     inner_join(
       d |> 
         filter(geo == "FR") |> 
-        select(nace_r2, rho_r = ccf_vab), 
+        select(nace_r2, rho_r = ccf_vab, ccf_r = ccf, vab_r = vab), 
       by = "nace_r2") |>
     filter(geo != "FR") |>
     group_by(geo) |>
@@ -845,14 +850,25 @@ ordre_pays <- tuiles |>
   pull(geo)
 
 tuiles <- tuiles |>
+  group_by(geo, time) |> 
+  mutate(
+    ccf_vab_t = sum(ccf)/sum(vab),
+    ccf_vab_f = sum(ccf_r)/sum(vab_r),
+    eccf_t = ccf_vab_t - ccf_vab_f,
+    intra_t = sum(intra)) |> 
+  ungroup() |> 
   mutate(
     nace_r2 = factor(nace_r2, ordre_branches),
     geo = factor(geo, ordre_pays),
     tooltip = glue(
-      "{get_flags(as.character(geo), tooltip = TRUE)} <b>{geo} - {l64}</b>
+      "{get_flags(as.character(geo), tooltip = TRUE)} <b>{lbl(geo)}</b>
+      <b>{l64}</b>
       Poids dans la VAB : {round(w * 100, 1)} %
       CCF/VAB : {round(ccf_vab * 100, 1)} % (France : {round(rho_r * 100, 1)} %)
-      Contribution intra-branche : {round(intra * 100, 2)} pt"))
+      Contribution intra-branche : {round(intra * 100, 2)} pt
+      <b>Total marchand hors immobilier</b>
+      CCF/VAB : {fmt_val(ccf_vab_t * 100)} % (France : {fmt_val(ccf_vab_f * 100)} %)
+      Contribution totale intra branche : {fmt_val(100*intra_t,2)} pt"))
 
 # seuil de saturation de l'échelle de couleurs, commun aux trois périodes : 99e centile des valeurs absolues
 lim <- quantile(abs(tuiles$intra), 0.99)
@@ -864,15 +880,13 @@ gtuiles <- function(p) (ggplot(tuiles |> filter(periode == p)) +
       color = "white", linewidth = 0.2) +
     scale_x_discrete(position = "top", expand = c(0, 0)) +
     scale_y_discrete(expand = c(0, 0)) +
-    # double gradient passant par un gris clair ; mêmes couleurs que fig-decomp pour l'intra-branche
-    scale_fill_gradient2(
-      low = cols4all::c4a("tableau.20", 5)[1],
-      mid = "grey90",
-      high = cols4all::c4a("tableau.20", 5)[3],
-      midpoint = 0,
-      limits = c(-lim, lim),
-      oob = scales::squish,
-      labels = scales::label_number(accuracy = 0.1, scale = 100)) +
+    scale_fill_gradientn(
+        colours = c("blue", "dodgerblue", "white", "orange", "red"),
+        rescaler = ~ scales::rescale_mid(.x, mid = 0),
+        limits = c(-lim, lim),
+        oob = scales::squish,
+        labels = scales::label_number(accuracy = 0.1, scale = 100)
+      ) +
     labs(x = NULL, y = NULL, fill = "Points de VAB") +
     theme(
       panel.grid = element_blank(),
@@ -883,14 +897,29 @@ gtuiles <- function(p) (ggplot(tuiles |> filter(periode == p)) +
         size = rel(0.6)),
       legend.position = "bottom",
       legend.direction = "horizontal",
-      legend.key.width = unit(36, "pt")) +
+      legend.key.width = unit(36, "pt"),
+      legend.margin = margin(t = 9),
+      legend.title = element_marquee(vjust = 0.5)) +
     ofce_caption(
       source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
       champ = "{lib_periode(p)}, hors branches L, O-Q, T et U. {length(pays64) - 1} pays (hors France) dont les 57 branches A64 sont publiées.",
       note = "Contribution de la branche à l'effet intra-branche : poids de la branche dans la VAB du pays × écart entre le ratio CCF/VAB du pays et celui de la France dans la branche. Une valeur positive (orange) signifie que le pays amortit davantage que la France dans cette branche. Branches classées par la contribution de l'Allemagne en {an_ref}, pays par effet intra-branche total en {an_ref}, dans les trois onglets. L'échelle de couleurs est saturée à ±{round(lim * 100, 2)} point (99e centile des valeurs absolues, les trois périodes confondues). {note_periode(p)}"))
 
-tabsetize(map(onglets, gtuiles), active = 1, o = -1, s = 1)
+tabsetize(map(onglets, gtuiles), active = 1, o = -1, s = 1) 
+### Évolution des effets de structure et intra-branche en France {#sec-intra-ts}
 ```
+
+Le graphique suivant décompose dans le temps l'écart de CCF/VAB entre la France et chaque référence, hors immobilier et branches non marchandes. Le périmètre A10 est celui des agrégats publiés hors L et O-Q ; le périmètre A64 exclut en outre T et U, comme dans la décomposition précédente. Pour chaque année $t$ et chaque branche $i$, les deux contributions sont :
+
+$$
+S_{i,t} = \left(w_{\mathrm{FR},i,t}-w_{\mathrm{ref},i,t}\right)\rho_{\mathrm{ref},i,t},
+\qquad
+C_{i,t} = w_{\mathrm{FR},i,t}\left(\rho_{\mathrm{FR},i,t}-\rho_{\mathrm{ref},i,t}\right).
+$$
+
+Le premier terme mesure l'effet de structure, le second l'effet intra-branche. Une structure positive signifie que la France est plus spécialisée que la référence dans des branches au ratio CCF/VAB de référence élevé ; une intra-branche positive signifie que le ratio français est supérieur à celui de la référence, une fois pondéré par le poids de la branche dans la VAB du périmètre retenu. Deux références sont comparées : l'Allemagne seule, puis la somme des 18 autres pays de la base commune de 19 pays définie plus haut, la France étant exclue de sa propre référence. Les pays et les branches sont figés sur toute la période ; les observations à VAB nulle, dont le ratio n'est pas défini, sont exclues des sommes de référence.
+
+L'A10 est disponible de 1995 à 2025 et l'A64 de 1995 à 2024. Les deux niveaux ne sont pas raccordés en une seule série : leurs périmètres diffèrent légèrement (T et U restent dans l'agrégat A10 R-U, faute de ventilation disponible pour tous les pays). La sous-structure liée à la spécialisation entre branches A64 à l'intérieur d'une branche A10 s'ajoute à la structure A10 pour obtenir la structure A64, et à l'intra-branche A64 pour obtenir l'intra-branche A10.        values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 5)], c("Structure", "Intra-branche")),      note = "Somme des contributions de toutes les branches. Structure : écart de poids × ratio de la référence ; intra-branche : poids français × écart de ratio avec la référence. Les contributions sont exprimées en points de la VAB du périmètre retenu, et non de la VAB totale. Les échelles des deux panneaux sont libres : ne pas comparer visuellement leurs amplitudes sans lire les axes. La sous-structure A64 s'ajoute à la structure A10 et à l'intra-branche A64 pour obtenir respectivement la structure A64 et l'intra-branche A10 ; les périmètres diffèrent légèrement, T et U restant dans R-U en A10.")        values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 3)], c("Structure", "Intra-branche")),
 
 Le résultat le plus net, en 2024, est une spécificité française : dans les activités financières (K64) et l'assurance (K65), les 18 autres pays ont tous un ratio CCF/VAB inférieur à celui de la France, qui atteint 34 % et 54 %. Dans les autres pays, le ratio varie de 6 % à 28 % pour K64 (médiane 11 %) et de 1 % à 19 % pour K65 (médiane 9 %). Ces deux branches ont donc une contribution négative dans chacun des pays, entre −2,3 et −0,3 point pour K64 et entre −1,4 et −0,1 point pour K65. Ensemble, elles retranchent entre 0,5 et 3,0 points à l'effet intra-branche total selon le pays, et constituent au moins les trois quarts du total négatif en Italie, en Slovénie, en Finlande, au Danemark, en Lettonie et en Roumanie. L'écart est toutefois plus récent que ne le suggère la seule année 2024 : le ratio français de K64 était de 23 % en 2019 et de 14 % en moyenne 2008-2018, contre une médiane des autres pays d'environ 12 à 13 % ; K64 est négatif dans 16 pays sur 18 en 2019 et dans 11 en moyenne 2008-2018, alors que K65 l'est dans les 18 pays à chaque période, avec des contributions plus faibles (de −0,6 à −0,1 point en 2019). La contribution médiane des deux branches à l'effet intra-branche total passe de −0,3 point (2008-2018) à −0,7 point (2019), puis −1,5 point (2024).
 
@@ -926,7 +955,7 @@ L'A10 est disponible de 1995 à 2025 et l'A64 de 1995 à 2024. Les deux niveaux 
 ```{r, results="asis"}
 #| label: fig-intra-ts
 #| fig-asp: 1.0
-#| fig-cap: Évolution de l'effet intra-branche de la France, en écart à l'Allemagne ou à un pool de pays
+#| fig-cap: Évolution des effets de structure et intra-branche de la France, en écart à l'Allemagne ou à un pool de pays
 
 configs_intra_ts <- list(
   A10 = list(codes = setdiff(unique(nace$a10), c("L", "O-Q")), annees = 1995:2025),
@@ -947,14 +976,21 @@ intra_annuel_ts <- function(niveau, reference = c("DE", "Pool")) {
   geo_ref <- if (reference == "DE") "DE" else setdiff(pays64, "FR")
   ref <- d |> filter(geo %in% geo_ref) |>
     summarise(vab_r = sum(vab), ccf_r = sum(ccf), .by = c(time, nace_r2)) |>
-    mutate(rho_r = ccf_r / vab_r)
+    group_by(time) |>
+    mutate(w_r = vab_r / sum(vab_r), rho_r = ccf_r / vab_r) |>
+    ungroup()
 
   fr <- d |> filter(geo == "FR") |>
     group_by(time) |> mutate(w = vab / sum(vab)) |> ungroup()
 
   out <- fr |> inner_join(ref, by = c("time", "nace_r2")) |>
-    mutate(intra = w * (ccf_vab - rho_r), niveau = niveau, reference = reference)
-  stopifnot(all(is.finite(out$intra)), all(is.finite(out$rho_r)))
+    mutate(
+      structure = (w - w_r) * rho_r,
+      intra = w * (ccf_vab - rho_r),
+      niveau = niveau, reference = reference)
+  stopifnot(
+    all(is.finite(out$structure)), all(is.finite(out$intra)),
+    all(is.finite(out$rho_r)))
   out
 }
 
@@ -962,32 +998,55 @@ intra_ts <- expand_grid(niveau = names(configs_intra_ts), reference = c("DE", "P
   mutate(data = map2(niveau, reference, intra_annuel_ts)) |>
   pull(data) |> list_rbind()
 
-# Effet total : somme des contributions de toutes les branches du niveau considéré.
+# Effets totaux : sommes des contributions de toutes les branches du niveau considéré.
 intra_ts_total <- intra_ts |>
-  summarise(total = sum(intra) * 100, .by = c(niveau, reference, time)) |>
+  summarise(
+    structure = sum(structure) * 100,
+    intra = sum(intra) * 100,
+    .by = c(niveau, reference, time)) |>
+  pivot_longer(
+    c(structure, intra), names_to = "effet", values_to = "total") |>
   mutate(
     niveau = factor(niveau, c("A10", "A64"), c("A10 — 1995-2025", "A64 — 1995-2024")),
     reference = factor(reference, c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")),
+    effet = factor(effet, c("structure", "intra"), c("Structure", "Intra-branche")),
     tooltip = glue(
-      "<b>{reference}</b><br>{year(time)}<br>Effet intra-branche : {fmt_val(total, 2)} pt"))
+      "<b>{reference}</b><br>{year(time)}<br>{effet} : {fmt_val(total, 2)} pt"))
 
-(ggplot(intra_ts_total, aes(time, total, color = reference, group = reference)) +
-    geom_hline(yintercept = 0, linewidth = 0.3) +
-    geom_line(linewidth = 0.7) +
-    geom_point_interactive(
-      aes(tooltip = tooltip, data_id = str_c(niveau, reference, time)),
-      shape = 21, size = 1.4, stroke = 0.4, fill = "white", show.legend = FALSE) +
-    facet_wrap(vars(niveau), nrow = 2, scales = "free_y") +
-    scale_color_manual(values = cols4all::c4a("tableau.20", 5)[c(1, 3)], name = NULL) +
-    scale_ofce_date() +
-    scale_y_continuous(labels = ~ str_c(fmt_val(.x, 1), " pt")) +
-    labs(x = NULL, y = "Écart de CCF/VAB, points de VAB") +
-    theme(legend.position = "bottom") +
+g_intra_ts <- function(ref) {
+  d <- intra_ts_total |> filter(reference == ref)
+  ref_texte <- if (ref == "Allemagne") "l'Allemagne" else "la somme des 18 autres pays du pool"
+
+  panneaux <- map(c("A10 — 1995-2025", "A64 — 1995-2024"), \(niv) {
+    ggplot(d |> filter(niveau == niv), aes(time, total, color = effet, group = effet)) +
+      geom_hline(yintercept = 0, linewidth = 0.3) +
+      geom_line(linewidth = 0.7) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = str_c(niveau, reference, effet, time)),
+        shape = 21, size = 1.4, stroke = 0.4, fill = "white", show.legend = FALSE) +
+      scale_color_manual(
+        values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 3)], c("Structure", "Intra-branche")),
+        name = NULL, drop = FALSE) +
+      scale_ofce_date() +
+      scale_y_continuous(
+        limits = c(-2.5, 3.5),
+        labels = ~ str_c(fmt_val(.x, 0), " pt")) +
+      labs(x = NULL, y = "Points de VAB", subtitle = niv) +
+      theme(legend.position = "bottom", plot.subtitle = element_text(size = rel(1)))
+  })
+
+  (panneaux[[1]] / panneaux[[2]] +
+    patchwork::plot_layout(axes = "collect_x", guides = "collect") &
+    theme(legend.position = "bottom")) +
     ofce_caption(
       source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
-      champ = "France, 1995-2025 en A10 (hors L et O-Q) et 1995-2024 en A64 (hors L, O-Q, T et U).",
-      note = "Somme des contributions de toutes les branches du niveau considéré. Référence Allemagne ou somme des 18 autres pays parmi les 19 pays de la base commune du tableau de décomposition A64, France exclue. Les contributions sont exprimées en points de la VAB du périmètre retenu, et non de la VAB totale. Les échelles des deux panneaux sont libres : ne pas comparer visuellement leurs amplitudes sans lire les axes. Les périmètres diffèrent légèrement (T et U restent dans R-U en A10) et l'intra-branche A10 inclut la sous-structure A64, contrairement à l'intra-branche A64.")) |>
-  girafy()
+      champ = "France, en écart à {ref_texte} ; A10 hors L et O-Q, A64 hors L, O-Q, T et U.",
+      note = "Somme des contributions de toutes les branches. Structure : écart de poids × ratio de la référence ; intra-branche : poids français × écart de ratio avec la référence. Les contributions sont exprimées en points de la VAB du périmètre retenu. Les échelles des deux panneaux sont libres. L'intra-branche A10 inclut la sous-structure A64, contrairement à l'intra-branche A64.")
+}
+
+tabsetize(
+  map(set_names(c("Allemagne", "Pool de 18 pays")), g_intra_ts),
+  active = 1)
 ```
 
 ```{r, results="asis"}
