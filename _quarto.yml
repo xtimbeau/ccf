@@ -21,11 +21,10 @@ jel: [E01, E22, O47]
 book:
   title: La consommation de capital fixe par branche dans l'Union européenne
   subtitle: Comparaisons internationales à partir des comptes nationaux d'Eurostat
-  output-file: ofce-draft-ccf
+  output-file: xt-draft-ccf
   repo-url: https://github.com/xtimbeau/ccf/
   site-url: https://xtimbeau.github.io/ccf/
-  favicon: _extensions/ofce/ofce-website/img/fofce.png
-  google-analytics: G-BRFB7DYR42
+  google-analytics: G-BG8JBRBW5T
   cookie-consent:
     type: implied
     style: simple
@@ -47,12 +46,13 @@ book:
     - references.qmd
     - news.qmd
   appendices:
+    - annexe-capital.qmd
     - annexes.qmd
 
 format:
   wp-html: default
   wp-typst:
-    output-file: ofce-draft-ccf.pdf
+    output-file: xt-draft-ccf.pdf
 draft: true
 # les pages en brouillon restent dans la barre latérale du livre
 website:

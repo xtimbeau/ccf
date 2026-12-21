@@ -1,0 +1,20 @@
+{
+  "timing": [5.2473],
+  "date": ["2026-12-21 20:23:43.25974"],
+  "size": [47376],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/melodi_patrimoine.r"],
+  "src_hash": ["91861ca34402234ca22573bbebcfcea7d3adb3f0"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["22cc3f4b0fd0ee0b2b6e375e67e08de4"],
+  "priority": [10],
+  "file_size": [13881],
+  "data_date": ["2026-12-21 20:23:43.260838"],
+  "data_file": ["melodi_patrimoine-4262323b_22cc3f4b0fd0ee0b2b6e375e67e08de4.qs2"]
+}

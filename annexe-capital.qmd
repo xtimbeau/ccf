@@ -1,0 +1,164 @@
+# Stocks de capital : le détail A64 {#sec-annexe-capital}
+
+{{< include _setup.qmd >}}
+{{< include _setup_capital.qmd >}}
+
+Cette annexe présente le détail par branche A64 des stocks de capital, disponible pour une minorité de pays. Le chapitre principal (@sec-capital) se limite à l'A10, où les 27 pays sont comparables.
+
+## Couverture des stocks par branche A64 {#sec-couv-k-a64}
+
+Les stocks de capital sont publiés avec un détail très variable selon les pays. La nomenclature A10 est disponible partout, les sections (A21) pour presque tous, mais l'A64 n'est publié (ou presque) que pour une minorité de pays (@tbl-couv-k, @fig-couv-k). Quatre cas de figure :
+
+- A64 complet ou presque (Bulgarie, Tchéquie, Grèce, Slovaquie, Autriche, Finlande, Lettonie, et Suède avec quelques lacunes) ;
+- A64 très partiel (Luxembourg) ;
+- A38, c'est-à-dire des regroupements du type C16-C18, M69-M71 (Belgique, France, Italie, Pays-Bas, Portugal) ;
+- sections A21 seulement pour les autres.
+
+Pour les pays de l'A38, les branches A64 publiées isolément n'en couvrent qu'une partie (colonne « Part du stock net » de @tbl-couv-k) ; le reste est dans les regroupements. Les comparaisons de taux de CCF à ce niveau fin se limitent donc à un sous-ensemble de huit pays, alors que l'A10 permet de comparer les 27.
+
+```{r, results="asis"}
+#| label: tbl-couv-k
+#| tbl-cap: Couverture des stocks de capital fixe net par branche A64
+
+# pays classés par détail maximal puis par couverture de l'année de référence, dans les trois onglets
+ordre_couv <- kk$couv_a64 |>
+  filter(!geo %in% c("EU27_2020", "EA20")) |>
+  arrange(desc(n_max), desc(part_ref)) |>
+  pull(geo)
+
+tab_couv <- function(p) {
+  annees <- if (p == "2008-2018") 2008:2018 else as.integer(p)
+  couv_p <- kk$couv_ann |>
+    filter(year(time) %in% annees) |>
+    summarise(n_p = mean(n_a64), part_p = mean(part_k), .by = geo)
+
+  kk$couv_a64 |>
+    filter(geo %in% ordre_couv) |>
+    left_join(couv_p, by = "geo") |>
+    arrange(match(geo, ordre_couv)) |>
+    mutate(pays = lbl(geo), .before = 1) |>
+    select(pays, grain, n_max, n_p, part_p, fin_detail) |>
+    gt() |>
+    fmt_number(n_p, decimals = 0) |>
+    fmt_percent(part_p, decimals = 0) |>
+    cols_label(
+      pays = "Pays", grain = "Détail publié", n_max = "Branches A64 (maximum)",
+      n_p = if (p == "2008-2018") "Branches A64 publiées (moyenne)" else str_c("Branches A64 en ", p),
+      part_p = if (p == "2008-2018") "Part du stock net (moyenne)" else str_c("Part du stock net en ", p),
+      fin_detail = "Dernière année détaillée") |>
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+      note = "{lib_periode(p)}. Branches A64 dont le stock net de capital fixe (N11N, coût de remplacement courant) est publié. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section (D, L, O, P). La part du stock net est celle du total de l'économie couverte par ces branches ; elle est inférieure à 100 % quand une partie du détail est publiée sous forme de regroupements. La dernière année détaillée est la dernière où au moins 90 % du maximum de branches sont publiées (les années les plus récentes sont souvent plus agrégées). Le détail publié et la dernière année détaillée portent sur toute la période disponible. {if_else(p == '2008-2018', 'Moyenne 2008-2018 : nombre de branches et part du stock net moyens sur les années publiées.', '')}") |>
+    ofce::ofce_tab_options()
+}
+
+tabsetize(map(onglets_k, tab_couv), cap = FALSE, active = 1)
+```
+
+```{r, results="asis"}
+#| label: fig-couv-k
+#| fig-asp: 0.5
+#| fig-cap: Disponibilité du stock de capital net par branche A64 et par pays
+
+# branche publiée une année donnée ; pour la moyenne 2008-2018, au moins 6 années sur 11
+dispo_p <- function(p) {
+  annees <- if (p == "2008-2018") 2008:2018 else as.integer(p)
+  kk$stock_a64 |>
+    filter(geo %in% pays, year(time) %in% annees, !is.na(k_net)) |>
+    summarise(n_ans = n(), .by = c(geo, nace_r2)) |>
+    mutate(dispo = n_ans >= if (p == "2008-2018") 6 else 1)
+}
+
+grille_k <- function(p) {
+  expand_grid(geo = pays, nace_r2 = nace$a64) |>
+    left_join(dispo_p(p), by = c("geo", "nace_r2")) |>
+    mutate(dispo = replace_na(dispo, FALSE), n_ans = replace_na(n_ans, 0L))
+}
+
+# pays classés par nombre de branches disponibles l'année de référence, dans les trois onglets
+ordre_k <- grille_k(periodes_k[1]) |>
+  mutate(geo = fct_reorder(geo, dispo, .fun = sum)) |>
+  pull(geo) |>
+  levels()
+
+gfunc_couv_k <- function(p) {
+  couv_k <- grille_k(p) |>
+    left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      geo = factor(geo, ordre_k),
+      nace_r2 = factor(nace_r2, nace$a64),
+      statut = case_when(
+        p == "2008-2018" ~ str_c("stock net publié ", n_ans, " année(s) sur 11"),
+        dispo ~ str_c("stock net publié en ", p),
+        .default = str_c("non publié en ", p)),
+      tooltip = glue(
+        "<b>{lbl(geo)}</b>
+        {nace_r2} {l64}
+        {statut}"))
+
+  (ggplot(couv_k) +
+      aes(x = nace_r2, y = geo, fill = dispo) +
+      geom_tile_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), color = "white") +
+      scale_fill_manual(values = c("TRUE" = "grey30", "FALSE" = "grey90"), guide = "none") +
+      scale_y_discrete(labels = lbl) +
+      scale_x_discrete(guide = guide_axis(angle = 90)) +
+      labs(x = "Branche (A64)", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un carré foncé indique que le stock de capital fixe net est publié pour la branche. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section. {if_else(p == '2008-2018', 'Moyenne 2008-2018 : branche publiée au moins 6 années sur les 11.', '')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_couv_k), active = 1)
+```
+
+## Taux de CCF en A64 : les pays à détail complet {#sec-taux-a64}
+
+
+```{r, results="asis"}
+#| label: fig-taux-a64
+#| fig-asp: 1.6
+#| fig-cap: Taux de CCF (en % du stock net) selon la branche (A64), pays à détail complet
+
+pays_a64 <- kk$couv_a64 |> filter(n_max >= 50, geo %in% pays) |> pull(geo)
+
+dat_taux64 <- function(p) {
+  kk$taux |>
+    filter(niveau == "a64", geo %in% pays_a64) |>
+    coupe_ratio(p, "taux_ccf") |>
+    left_join(nace |> select(a64, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      branche_l = str_c(nace_r2, " ", str_trunc(l64, 40)),
+      tooltip = glue(
+        "<b>{lbl(geo)}</b>
+        {l64}
+        CCF / stock net : {round(taux_ccf * 100, 1)} %"))
+}
+
+# branches classées par médiane internationale du taux de CCF, avec le même ordre dans les trois onglets
+niveaux_taux64 <- map(periodes_k, dat_taux64) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, taux_ccf, .fun = \(x) median(x, na.rm = TRUE))) |>
+  pull(branche) |>
+  levels()
+
+gfunc_taux64 <- function(p) {
+  taux64 <- dat_taux64(p) |>
+    mutate(branche = factor(branche_l, niveaux_taux64))
+
+  (ggplot(taux64) +
+      aes(x = taux_ccf, y = branche, color = geo) +
+      geom_point_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), size = 1.5) +
+      scale_x_continuous(labels = scales::label_percent(1)) +
+      scale_color_pays(format = "eurostat") +
+      labs(x = "% du stock net de capital fixe", y = NULL) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
+        champ = "{lib_periode(p)}, {length(pays_a64)} pays à détail A64 complet ou presque : {str_c(lbl(pays_a64), collapse = ', ')}.",
+        note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Les branches non publiées pour un pays n'y figurent pas. {note_periode_k(p, 'CCF / stock net')}"))
+}
+
+tabsetize(map(onglets_k, gfunc_taux64), active = 1)
+```
+
+TODO : commentaire. Étendre à l'A38 pour la Belgique, la France, l'Italie, les Pays-Bas et le Portugal en comparant sur les regroupements publiés, et vérifier que les écarts de taux ne reflètent pas des conventions de durée de vie différentes.
