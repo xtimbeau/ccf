@@ -1,6 +1,4 @@
----
-title: Historique des révisions
----
+# Historique des révisions {.unnumbered}
 
 ## Version v0
 

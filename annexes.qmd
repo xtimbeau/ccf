@@ -1,6 +1,4 @@
----
-title: Annexes
----
+# Annexes
 
 ## Annexe A
 

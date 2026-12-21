@@ -1,0 +1,249 @@
+# Comparer la CCF/VAB entre pays {#sec-comparaison}
+
+{{< include _setup.qmd >}}
+
+On compare d'abord le poids de la CCF dans la valeur ajoutée brute à l'échelle de l'économie, puis par branche, en A10 et en A64.
+
+## La CCF dans l'ensemble de l'économie {#sec-total}
+
+
+```{r, results="asis"}
+#| label: fig-total
+#| fig-asp: 0.85
+#| fig-cap: CCF en part de la valeur ajoutée brute, ensemble de l’économie
+
+ccf_tot <- source_data("R/ccf.r")$ccf_m |>
+  filter( 
+    geo %in% pays6,
+    time >= "1995-01-01") |>
+  mutate(
+    tooltip = glue(
+      "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
+      {year(time)}
+      CCF / VAB : {round(ccf_vab * 100, 1)} %"),
+    geo = factor(geo, pays))
+
+branches <- c(
+  "ens" = "Ensemble de l'économie",
+  "m" = "Branches marchandes",
+  "mhi" = "Branches marchandes hors immobilier",
+  "mhfi" = "Branches marchandes hors services financiers & assurances",
+  "mhifi" = "Brances marchandes hors immobilier&services financiers" )
+
+gfunc <- function(branche) (ggplot(ccf_tot |> filter(nace_r2 == !!branche)) +
+    aes(x = time, y = ccf_vab, group = geo, color = geo) +
+    geom_line(color = "grey80", layout = "fixed", linewidth = 0.2) +
+    geom_line(linewidth = 0.5) +
+    geom_point_interactive(
+      aes(tooltip = tooltip, data_id = time, fill = geo),
+      size = 1, stroke = 0.5, shape = 21, color = "white",
+      hover_nearest = TRUE, show.legend = FALSE) +
+    facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
+    scale_ofce_date(labels = date1) +
+    scale_color_pays(format = "eurostat") +
+    scale_y_continuous(
+      labels = scales::label_percent(1), 
+      limits = c(0.1, 0.25)) +
+    labs(x = NULL, y = "% de la VAB") +
+    guides(fill = "none", color = "none") +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+      champ = "{branches[[branche]]}",
+      note = "Consommation de capital fixe (P51C) rapportée à la valeur ajoutée brute (B1G), aux prix courants. Les traits fins gris rappellent les autres pays."))
+
+tabsetize(
+  list(
+    "Ensemble de l'économie" = gfunc("ens"),
+    "Branches marchandes" = gfunc("m"),
+    "hors immobilier" = gfunc("mhi")), active = 3)
+    # "hors finance" = gfunc("mhfi"),
+    # "hors immobilier&finance" = gfunc("mhifi")), active = 3 )
+```
+
+TODO : commentaire des niveaux et des évolutions (tendances de long terme, 2008-2009, 2020).
+
+## Par branche : le niveau A10 {#sec-a10}
+
+
+```{r, results="asis"}
+#| label: fig-a10
+#| fig-asp: 0.7
+#| fig-cap: Dispersion de la CCF en part de la VAB selon la branche (A10)
+
+dat_a10 <- function(p, branche = "ens") {
+  d <- ccf_src$ccf_a10 |>
+    filter(geo %in% c(pays, "EU27_2020"), niveau == "a10") |>
+    coupe(p)
+  if(branche == "m")
+    d <- d |> filter(m)
+  if(branche == "mhi")
+    d <- d |> filter(m&hi)
+  if(branche == "mhfi")
+    d <- d |> filter(m&hfi)
+  if(branche == "mhifi")
+    d <- d |> filter(m&hifi)
+
+  d |>
+    drop_na(ccf_vab) |>
+    left_join(nace10, by = c("nace_r2" = "a10")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      colored = geo %in% c("FR", "DE"),
+      branche_l = str_c(nace_r2, " ", str_trunc(l10, 40)))
+}
+
+# branches classées par médiane internationale de CCF/VAB, avec le même ordre dans les trois onglets
+niveaux_a10 <- map(periodes, dat_a10) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, ccf_vab, .fun = median)) |>
+  pull(branche) |>
+  levels()
+
+gfunc <- function(p, branche = "ens") {
+
+  ccf_a10 <- dat_a10(p, branche) |>
+    mutate(
+      branche = factor(branche_l, niveaux_a10),
+      tooltip = glue(
+        "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
+      {l10}
+      CCF/VAB : {round(ccf_vab * 100, 1)} %"))
+
+  mean_a10 <- ccf_a10 |>
+    filter_out(ue) |>
+    group_by(time, nace_r2, branche, l10) |>
+    mutate(ok = !is.na(vab) & !is.na(ccf)) |>
+    summarize(
+      n = length(ok),
+      vab = sum(vab[ok]),
+      ccf = sum(ccf[ok]),
+      .groups = "drop") |>
+    mutate(ccf_vab = ccf / vab,
+           geo = glue("EU{n}"),
+           ue = TRUE,
+           tooltip = glue(
+             "<b>{geo}</b>
+            {l10}
+            CCF/VAB : {round(ccf_vab * 100, 1)} %"))
+
+  (ggplot(ccf_a10 |> filter(!ue)) +
+      aes(x = ccf_vab, y = branche) +
+      geom_point_interactive(
+        data = ~filter(.x, !colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "gray",
+        alpha = 0.6, size = 1) +
+      geom_point_interactive(
+        data = ~filter(.x, colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
+        alpha = 1, size = 2) +
+      geom_point_interactive(
+        data = mean_a10,
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "darkblue", fill = "darkblue",
+        alpha = 1, size = 2, shape = 23) +
+      scale_x_continuous(
+        labels = scales::label_percent(1),
+        limits = c(0, 1)) +
+      scale_color_manual(
+        values = c("FR" = "blue", "DE" = "gold3")) +
+      labs(x = "% de la VAB", y = NULL) +
+      guides(color = "none") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gfunc), active = 1)
+```
+
+TODO : commentaire. Branche L (activités immobilières, dont les loyers imputés) à traiter à part : le capital immobilier y est très important et la CCF pèse beaucoup dans la VAB. Voir si les comparaisons doivent se faire hors L, ou hors branches non marchandes (O-Q).
+
+## Par branche : le niveau A64 {#sec-a64}
+
+
+```{r, results="asis"}
+#| label: fig-a64
+#| fig-asp: 1.6
+#| fig-cap: Dispersion de la CCF en part de la VAB selon la branche (A64)
+
+dat_a64 <- function(p) {
+  ccf_src$ccf_a64 |>
+    filter(geo %in% c(pays, "EU27_2020")) |>
+    coupe(p) |>
+    drop_na(ccf_vab) |>
+    left_join(nace |> select(a64, a10, l64), by = c("nace_r2" = "a64")) |>
+    mutate(
+      ue = geo == "EU27_2020",
+      colored = geo %in% c("FR", "DE"),
+      branche_l = str_c(nace_r2, " ", str_trunc(l64, 40)))
+}
+
+# branches classées par médiane internationale de CCF/VAB, avec le même ordre dans les trois onglets
+niveaux_a64 <- map(periodes, dat_a64) |>
+  list_rbind() |>
+  mutate(branche = fct_reorder(branche_l, ccf_vab, .fun = median)) |>
+  pull(branche) |>
+  levels()
+
+gfunc <- function(p) {
+
+  ccf_a64 <- dat_a64(p) |>
+    mutate(
+      branche = factor(branche_l, niveaux_a64),
+      tooltip = glue(
+        "<b>{get_flags(geo, tooltip=TRUE)} {lbl(geo)}</b>
+      {l64}
+      CCF/VAB : {round(ccf_vab * 100, 1)} %"))
+
+  moy <- ccf_a64 |>
+    filter_out(ue) |>
+    group_by(time, nace_r2, branche, l64) |>
+    mutate(ok = !is.na(vab) & !is.na(ccf)) |>
+    summarize(
+      n = length(ok),
+      vab = sum(vab[ok]),
+      ccf = sum(ccf[ok]),
+      .groups = "drop") |>
+    mutate(ccf_vab = ccf / vab,
+           geo = glue("EU{n}"),
+           ue = TRUE,
+           tooltip = glue(
+             "<b>{get_flags(geo, tooltip=TRUE)} {geo}</b>
+            {l64}
+            CCF/VAB : {round(ccf_vab * 100, 1)} %"))
+
+  (ggplot(ccf_a64 |> filter(!ue)) +
+      aes(x = ccf_vab, y = branche) +
+      geom_point_interactive(
+        data = ~filter(.x, !colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "gray",
+        alpha = 0.6, size = 1) +
+      geom_point_interactive(
+        data = ~filter(.x, colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
+        alpha = 1, size = 1.5) +
+      geom_point_interactive(
+        data = moy,
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "darkblue", fill = "darkblue",
+        alpha = 1, size = 2, shape = 23) +
+      scale_x_continuous(
+        labels = scales::label_percent(1),
+        limits = c(0, 1)) +
+      scale_color_manual(
+        values = c("FR" = "blue", "DE" = "gold3")) +
+      labs(x = "% de la VAB", y = NULL) +
+      guides(color = "none") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+        champ = "{lib_periode(p)}.",
+        note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
+}
+
+tabsetize(map(onglets, gfunc), active = 1)
+```
+
+TODO : commentaire. Quelles branches ont la dispersion internationale la plus forte ? Est-ce lié à des tailles de branche faibles (VAB petite, ratios instables) ? À regarder : pondérer par la VAB, ou ne garder que les branches de taille suffisante.

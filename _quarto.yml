@@ -1,19 +1,63 @@
 project:
-  type: ofce-website
+  type: book
+  output-dir: _site
 execute:
   freeze: auto
 
 lang: fr
 bibliography: references.bib
+editor: visual
 
-format:
-   wp-html: default
-draft: true
-stage-target: auto
-ofce_wp: true
-website:
-  draft-mode: visible
+# métadonnées du document (page de titre du PDF, manifest ofceweb)
+abstract: >
+  Squelette. On compare la consommation de capital fixe (CCF, ou amortissement
+  économique) des pays de l'Union européenne, rapportée à la valeur ajoutée brute et
+  au stock de capital, par branche (nomenclature A10 puis A64). On sépare ce qui tient
+  à la structure productive de ce qui tient à l'intensité capitalistique et à la durée
+  de vie du capital au sein de chaque branche.
+keywords: [consommation de capital fixe, amortissement, comptabilité nationale, comparaisons internationales, branches]
+jel: [E01, E22, O47]
+
+book:
+  title: La consommation de capital fixe par branche dans l'Union européenne
+  subtitle: Comparaisons internationales à partir des comptes nationaux d'Eurostat
+  output-file: ofce-draft-ccf
   repo-url: https://github.com/xtimbeau/ccf/
   site-url: https://xtimbeau.github.io/ccf/
+  favicon: _extensions/ofce/ofce-website/img/fofce.png
+  google-analytics: G-BRFB7DYR42
+  cookie-consent:
+    type: implied
+    style: simple
+    palette: light
+    language: fr
+    policy-url: https://www.ofce.fr/legal/cookies.html
+  search: true
+  chapters:
+    - index.qmd
+    - part: "La CCF et la valeur ajoutée"
+      chapters:
+        - ccf-donnees.qmd
+        - ccf-comparaison.qmd
+        - ccf-decomposition.qmd
+    - part: "La CCF et le stock de capital"
+      chapters:
+        - capital.qmd
+    - pistes.qmd
+    - references.qmd
+    - news.qmd
+  appendices:
+    - annexes.qmd
+
+format:
+  wp-html: default
+  wp-typst:
+    output-file: ofce-draft-ccf.pdf
+draft: true
+# les pages en brouillon restent dans la barre latérale du livre
+website:
+  draft-mode: visible
+stage-target: auto
+ofce_wp: true
 comments:
   hypothesis: true

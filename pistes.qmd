@@ -1,0 +1,6 @@
+# Pistes à explorer {.unnumbered}
+
+- Décomposition de la CCF par type d'actif (logement, TIC, machines, propriété intellectuelle) : non disponible dans les comptes annuels en libre accès d'Eurostat, à chercher dans les tableaux EU KLEMS ou les données OCDE.
+- Volumes ou prix : la CCF courante mélange évolution du prix des actifs et évolution du volume consommé. Les tableaux en volumes chaînés (`CLV`) permettent de séparer les deux.
+- Hors UE : OCDE, États-Unis (BEA), Royaume-Uni, Japon.
+- Sensibilité au choix de la période et aux révisions (changements de base).

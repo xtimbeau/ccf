@@ -1,0 +1,3 @@
+```{r, include=FALSE}
+kk <- source_data("R/capital.r")
+```

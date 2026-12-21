@@ -1,0 +1,113 @@
+# Concepts et données {#sec-donnees}
+
+{{< include _setup.qmd >}}
+
+La consommation de capital fixe (P51C en comptabilité nationale) mesure la perte de valeur, au cours de la période, du capital fixe détenu, du fait de l'usure normale, de l'obsolescence prévisible et des pertes accidentelles ordinaires [@eurostat2013]. Elle est évaluée au coût de remplacement courant, pas au coût historique, et non à partir d'un amortissement comptable ou fiscal. C'est une estimation de l'institut statistique, en général par la méthode de l'inventaire permanent, avec des durées de vie et des profils de déclassement qui diffèrent d'un pays à l'autre. TODO : documenter ce qui est harmonisé (règlement SEC 2010) et ce qui ne l'est pas.
+
+Les données viennent d'Eurostat :
+
+- `nama_10_a64` : valeur ajoutée brute (B1G) et CCF (P51C) aux prix courants, en A64, et agrégats A10 (script `R/ccf.r`) ;
+- `nama_10_nfa_st` : stocks de capital fixe, bruts et nets, en coût de remplacement courant (script `R/capital.r`).
+
+La nomenclature A64 est la plus fine disponible publiquement dans les comptes annuels. Certaines branches sont confidentielles ou non publiées pour certains pays (@tbl-couverture), ce qui impose de rester en A10 pour les comparaisons qui exigent une couverture complète.
+
+```{r}
+#| label: tbl-couverture
+#| tbl-cap: Couverture des données de CCF par pays, classés par nombre de branches A64 publiées
+
+source_data("R/ccf.r")$dom |>
+  filter(!geo %in% c("EU27_2020", "EA20")) |>
+  arrange(n_a64, geo) |>
+  mutate(
+    pays = lbl(geo), .before = 1,
+    geo = countrycode(geo, "eurostat", "iso2c"),
+    across(c(pct_a64, pct_a64_reg), ~pmin(.x, 1)),
+    a21_cmp = case_when(
+      sec_a21_ok != "" & sec_a21_perdue != "" 
+      ~ str_c(sec_a21_ok, " ; non comparables : ", sec_a21_perdue),
+      sec_a21_perdue != "" ~ str_c("non comparables : ", sec_a21_perdue),
+      .default = sec_a21_ok),
+    across(c(regroup, m_a64, m_a21, a21_cmp), ~if_else(.x == "", "–", .x)),
+    periode = str_c(deb, "-", fin)) |>
+  relocate(geo) |>
+  select(geo, pays, periode, n_a64, regroup, m_a64, pct_a64, pct_a64_reg, a21_cmp, n_a21, m_a21, n_a10) |>
+  gt() |>
+  gt::fmt_flag(geo) |>
+  fmt_percent(c(pct_a64, pct_a64_reg), decimals = 1) |>
+  tab_spanner("Part de la VAB couverte", c(pct_a64, pct_a64_reg)) |>
+  cols_label(
+    geo = "",
+    pays = "Pays", periode = "Période",
+    n_a64 = "Branches A64",
+    regroup = "Regroupements publiés (membres manquants)",
+    m_a64 = "Branches A64 non publiées",
+    pct_a64 = "Branches A64 seules", pct_a64_reg = "avec regroupements",
+    a21_cmp = "Sections incomplètes en A64, comparables en A21",
+    n_a21 = "Sections A21", m_a21 = "Sections A21 manquantes",
+    n_a10 = "Branches A10") |>
+  cols_width(
+    geo ~ pct(2.25),
+    pays ~ pct(9),
+    periode ~ pct(6),
+    regroup ~ pct(12),
+    m_a64 ~ pct(18),
+    a21_cmp ~ pct(10),
+    m_a21 ~ pct(6),
+    everything() ~ pct(6) ) |>
+  tab_style(
+    style = "vertical-align:top",
+    locations = cells_body()
+    ) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, code dans R/ccf.r.",
+    note = "Nombre de branches A64 (sur 64), de sections A21 (sur 21) et de branches A10 (sur 10) pour lesquelles la VAB et la CCF sont toutes deux disponibles en 2023. Quand certains membres d'un regroupement A38 manquent (par exemple C29 et C30), Eurostat publie parfois le regroupement (C29_C30) : la colonne « Regroupements publiés » l'indique, avec les membres manquants entre parenthèses, et ces branches sont alors retirées de la colonne « non publiées ». La part de la VAB couverte est celle du total de l'économie, soit par les branches A64 publiées isolément, soit en ajoutant les regroupements. Pour les sections dont l'A64 est incomplet, la colonne « comparables en A21 » liste celles dont l'agrégat de section (VAB et CCF) est publié : le taux de CCF/VAB de la section couvre alors toutes ses branches et reste comparable aux autres pays, mais sans le détail par branche.") |>
+  ofce::ofce_tab_options()
+```
+
+Les pays se répartissent en trois groupes. Pour vingt et un d'entre eux, l'A64 est complet ou n'omet que T et U (ménages employeurs et organisations extraterritoriales), de VAB nulle ou négligeable. Pour la Pologne, la Lituanie, la Suède et Malte, il manque de 4 à 8 branches, pour 2 à 9 % de la VAB. Deux pays se distinguent par l'ampleur des lacunes : le Luxembourg, où seules 35 branches sur 64 sont publiées (80 % de la VAB), et surtout l'Irlande, dont les branches publiées ne représentent que 55 % de la VAB. Dans tous ces pays à A64 incomplet sauf Malte, les sections concernées restent publiées en A21 : on peut les comparer au niveau de la section, mais pas branche par branche. À Malte, les sections B et D sont absentes même en A21 ; elles ne sont comparables qu'en A10. Les regroupements n'y changent presque rien : ils ne permettent de récupérer que C29_C30 (Irlande, Malte) et J58-J60 (Luxembourg), soit moins d'un demi-point de VAB.
+
+L'importance des lacunes dépend de ce qu'elles recouvrent. La @tbl-manquant décompose, pour ces pays, la VAB des branches non publiées par section : la section est publiée (A21), mais pas toutes ses branches, et la différence donne la VAB des branches manquantes.
+
+```{r}
+#| label: tbl-manquant
+#| tbl-cap: Part de la VAB des branches A64 non publiées, par section (2023, en % de la VAB totale)
+
+dom_ccf <- source_data("R/ccf.r")
+pays_lacunes <- dom_ccf$dom |>
+  filter(geo %in% pays, pct_a64_reg < 0.99) |>
+  arrange(pct_a64_reg) |>
+  pull(geo)
+
+sections <- nace |> distinct(section) |> pull(section)
+manquant <- dom_ccf$ccf_all |>
+  filter(time == "2023-01-01", geo %in% pays_lacunes) |>
+  left_join(nace |> select(a64, section), join_by(nace_r2 == a64)) |>
+  mutate(
+    sec = if_else(!is.na(section), section, nace_r2),
+    est_a64 = !is.na(section),
+    total = vab[nace_r2 == "TOTAL"], .by = geo) |>
+  filter(sec %in% sections) |>
+  summarize(
+    part = (sum(vab[!est_a64 & nace_r2 == sec]) - sum(vab[est_a64])) / first(total),
+    .by = c(geo, sec)) |>
+  filter(part > 0.001)
+
+manquant |>
+  mutate(pays = lbl(geo), geo = factor(geo, pays_lacunes), sec = factor(sec, sections)) |>
+  arrange(geo, sec) |>
+  mutate(pays = fct_inorder(pays)) |>
+  pivot_wider(id_cols = c(geo, pays), names_from = sec, values_from = part) |>
+  select(-geo) |>
+  gt() |>
+  fmt_percent(-pays, decimals = 1, scale_values = TRUE) |>
+  sub_missing(missing_text = "") |>
+  cols_label(pays = "Pays") |>
+  cols_align("left", pays) |> 
+  tab_spanner("Section NACE", -pays) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64), code dans R/ccf.r.",
+    note = "Pour chaque section (A21), VAB de la section moins la somme des VAB des branches A64 publiées dans cette section, en part de la VAB totale du pays. Seules les sections dont la part dépasse 0,1 % sont affichées. Les branches disponibles seulement sous forme de regroupement (C29_C30, J59_J60) sont comptées comme manquantes.") |>
+  ofce::ofce_tab_options()
+```
+
+TODO : commenter la @tbl-manquant (Irlande : industrie manufacturière et information-communication ; Luxembourg : commerce, information-communication, industrie ; Suède et Pologne : transports et entreposage, industrie).
