@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": null,
+  "translation_id": null,
+  "institution": "ofce",
+  "type": "working-paper",
+  "media": "html",
+  "lang": "fr",
+  "title": "",
+  "authors": [],
+  "abstract": "Squelette. On compare la consommation de capital fixe (CCF, ou amortissement économique) des pays de l'Union européenne, rapportée à la valeur ajoutée brute et au stock de capital, par branche (nomenclature A10 puis A64). On sépare ce qui tient à la structure productive de ce qui tient à l'intensité capitalistique et à la durée de vie du capital au sein de chaque branche.\n",
+  "categories": [],
+  "keywords": [
+    "consommation de capital fixe",
+    "amortissement",
+    "comptabilité nationale",
+    "comparaisons internationales",
+    "branches"
+  ],
+  "jel": [
+    "E01",
+    "E22",
+    "O47"
+  ],
+  "date_published": "2026-12-21",
+  "date_modified": "2026-12-21",
+  "url": null,
+  "pdf": null,
+  "repo": null,
+  "auto_update": true,
+  "wp": null,
+  "annee": null,
+  "version": null,
+  "stage": "staging",
+  "pdf-path": null,
+  "source-repo": "xtimbeau/ccf",
+  "ofceweb-version": "1.1.1"
+}

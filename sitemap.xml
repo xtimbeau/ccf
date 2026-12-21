@@ -2,14 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://xtimbeau.github.io/ccf/index.html</loc>
-    <lastmod>2026-12-16T09:56:28.097Z</lastmod>
+    <lastmod>2026-12-21T17:11:55.468Z</lastmod>
   </url>
   <url>
-    <loc>https://xtimbeau.github.io/ccf/annexes.html</loc>
-    <lastmod>2026-12-11T16:32:14.873Z</lastmod>
+    <loc>https://xtimbeau.github.io/ccf/ccf-donnees.html</loc>
+    <lastmod>2026-12-21T17:17:19.195Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/ccf-comparaison.html</loc>
+    <lastmod>2026-12-21T17:17:19.192Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/ccf-decomposition.html</loc>
+    <lastmod>2026-12-21T17:17:19.193Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/capital.html</loc>
+    <lastmod>2026-12-21T17:17:19.194Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/pistes.html</loc>
+    <lastmod>2026-12-21T17:16:07.062Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/references.html</loc>
+    <lastmod>2026-12-21T16:46:19.120Z</lastmod>
   </url>
   <url>
     <loc>https://xtimbeau.github.io/ccf/news.html</loc>
-    <lastmod>2026-12-11T16:32:14.878Z</lastmod>
+    <lastmod>2026-12-21T16:46:41.425Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/annexes.html</loc>
+    <lastmod>2026-12-21T16:46:41.412Z</lastmod>
+  </url>
+  <url>
+    <loc>https://xtimbeau.github.io/ccf/ofce-draft-ccf.pdf</loc>
+    <lastmod>2026-12-21T16:46:41.412Z</lastmod>
   </url>
 </urlset>
