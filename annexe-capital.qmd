@@ -1,7 +1,9 @@
 # Stocks de capital : le détail A64 {#sec-annexe-capital}
 
-{{< include _setup.qmd >}}
-{{< include _setup_capital.qmd >}}
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+```
 
 Cette annexe présente le détail par branche A64 des stocks de capital, disponible pour une minorité de pays. Le chapitre principal (@sec-capital) se limite à l'A10, où les 27 pays sont comparables.
 

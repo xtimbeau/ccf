@@ -1,7 +1,9 @@
 # Rapport au stock de capital {#sec-capital}
 
-{{< include _setup.qmd >}}
-{{< include _setup_capital.qmd >}}
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+```
 
 La CCF rapportée à la VAB mélange deux choses : l'intensité capitalistique (le stock de capital par unité de valeur ajoutée) et le taux de consommation du stock (qui dépend de la composition du capital et des durées de vie retenues). On les sépare à l'aide des stocks de capital fixe net (`nama_10_nfa_st`), en coût de remplacement courant et en fin d'année.
 
@@ -19,8 +21,17 @@ Les stocks de capital sont publiés avec un détail très variable selon les pay
 #| label: tbl-couv-actifs
 #| tbl-cap: Couverture des stocks de capital fixe net par classe d’actifs et grain de branche, 2022
 
+colonnes_couv <- intersect(c("A64", "A38", "A10", "partiel", "TOTAL"), names(au$couv_actif_grain))
+grain_fr <- au$matrice_grain |>
+  filter(geo == "FR") |>
+  pivot_longer(-geo, names_to = "asset10", values_to = "grain_fr")
+
 au$couv_actif_grain |>
-  select(actif, any_of(c("A64", "A38", "A10", "partiel", "TOTAL"))) |>
+  left_join(grain_fr, by = "asset10") |>
+  mutate(across(all_of(colonnes_couv), \(n) {
+    if_else(n == 0, "0", str_c(n, if_else(cur_column() == grain_fr, " (FR)", " (hors FR)")))
+  })) |>
+  select(actif, all_of(colonnes_couv)) |>
   gt() |>
   cols_label(
     actif = "Classe d’actifs", A64 = "A64", A38 = "A38", A10 = "A10",
@@ -28,7 +39,7 @@ au$couv_actif_grain |>
   tab_spanner("Détail par branche le plus fin publié (nombre de pays)", c(A64, A38, A10, partiel, TOTAL)) |>
   ofce_caption(
     source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_audit}, code dans R/capital_audit.r.",
-    note = "Stock net en coût de remplacement courant, 27 pays de l'UE, 2022. Le détail le plus fin publié pour la classe d'actifs : A64 (50 branches ou plus), A38 (25 branches ou plus, regroupements du type C16-C18), A10 complet, A10 partiel (certaines des dix branches manquent), ou total de l'économie seulement.") |>
+    note = "Stock net en coût de remplacement courant, 27 pays de l'UE, 2022. Le détail le plus fin publié pour la classe d'actifs : A64 (50 branches ou plus), A38 (25 branches ou plus, regroupements du type C16-C18), A10 complet, A10 partiel (certaines des dix branches manquent), ou total de l'économie seulement. Dans chaque cellule, « (FR) » indique que la France est comprise dans le nombre de pays, « (hors FR) » qu'elle n'y est pas ; la France se trouve donc dans une seule colonne non nulle par ligne.") |>
   ofce::ofce_tab_options()
 ```
 
@@ -37,7 +48,7 @@ au$couv_actif_grain |>
 
 ```{r, results="asis"}
 #| label: fig-taux
-#| fig-asp: 1
+#| fig-asp: 0.8
 #| fig-cap: Taux de CCF (en % du stock net) selon la branche (A10)
 
 dat_taux <- function(p) {
@@ -59,15 +70,28 @@ lim_taux <- map(periodes_k, dat_taux) |> list_rbind() |> pull(taux_ccf) |> range
 
 gfunc_taux <- function(p) {
   taux <- dat_taux(p)
-
-  (ggplot(taux |> filter(!ue)) +
+  colored <- c("FR", "DE")
+  (ggplot(taux) +
       aes(x = taux_ccf, y = nace_r2) +
       geom_point_interactive(
+        data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "grey50", alpha = 0.6, size = 1.5) +
-      geom_point(data = taux |> filter(ue), shape = 23, fill = "black", color = "white", size = 2.5) +
+      geom_point_interactive(
+        data  = ~.x |> filter(ue), 
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        shape = 23, 
+        fill = "darkblue", 
+        color = "white", size = 2.5) +
+      geom_point_interactive(
+        data = ~.x |> filter(geo %in% colored), 
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
+        shape = 21, 
+        color = "white", size = 2.5) +
+      scale_fill_manual(values = c(FR = "blue", DE = "gold2"))+
       scale_x_continuous(labels = scales::label_percent(1), limits = lim_taux) +
       labs(x = "% du stock net de capital fixe", y = NULL) +
+      guides(fill = "none") +
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE.",
@@ -79,7 +103,7 @@ tabsetize(map(onglets_k, gfunc_taux), active = 1)
 
 ```{r, results="asis"}
 #| label: fig-intensite
-#| fig-asp: 1
+#| fig-asp: 0.8
 #| fig-cap: Intensité capitalistique (stock net en pourcentage de la VAB) selon la branche (A10)
 
 # la branche L est écartée : le stock de logement écrase l'échelle
@@ -99,22 +123,35 @@ dat_intensite <- function(p) {
 
 # même échelle dans les trois onglets
 lim_intensite <- map(periodes_k, dat_intensite) |> list_rbind() |> pull(k_vab) |> range()
-
+lim_intensite <- c(0, 5)
 gfunc_intensite <- function(p) {
   k <- dat_intensite(p)
-
-  (ggplot(k |> filter(!ue)) +
+  colored <- c("FR", "DE")
+  (ggplot(k) +
       aes(x = k_vab, y = nace_r2) +
       geom_point_interactive(
+        data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "grey50", alpha = 0.6, size = 1.5) +
-      geom_point(data = k |> filter(ue), shape = 23, fill = "black", color = "white", size = 2.5) +
-      scale_x_continuous(labels = scales::label_percent(1), limits = lim_intensite) +
+      geom_point_interactive(
+        data  = ~.x |> filter(ue),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
+        color = "white", shape = 23, fill  = "darkblue",
+        alpha = 1, size = 2.5) +
+      geom_point_interactive(
+        data  = ~.x |> filter(geo%in%colored),
+        aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
+        color = "white", shape = 21, alpha = 1, size = 2.5) +
+      scale_fill_manual(values = c(FR = "blue", DE = "gold2")) +
+      guides(fill = "none") +
+      scale_x_continuous(
+        labels = scales::label_percent(1), 
+        limits = lim_intensite) +
       labs(x = "% de la VAB annuelle", y = NULL) +
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE, hors branche L.",
-        note = "Stock net de capital fixe en coût de remplacement courant rapporté à la valeur ajoutée brute annuelle de la branche. Un point gris par pays ; le losange noir représente l'UE27. {note_periode_k(p, 'stock net / VAB')}"))
+        note = "Stock net de capital fixe en coût de remplacement courant rapporté à la valeur ajoutée brute annuelle de la branche. Un point gris par pays ; le losange noir représente l'UE27. {note_periode_k(p, 'stock net / VAB')}. Sont hors graphique (K/VAB trop grands) DK, LU, HU, AT, SK, SE pour la branche A, HR pour B-E, BG (K/VAB=3470%), ES, HR pour F HU, RO pour O-Q et HU pour R-U"))
 }
 
 tabsetize(map(onglets_k, gfunc_intensite), active = 1)
@@ -179,11 +216,12 @@ gdecomp_k <- function(p) {
         labels = scales::label_percent(1),
         expand = expansion(mult = 0.05)) +
       cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
-      scale_y_discrete(labels = lbl) +
+      scale_y_discrete(labels = lbl_flags(ordre_geo_k)) +
       labs(x = "Écart de CCF/VAB avec l'UE27 (points de VAB)", y = NULL, fill = NULL) +
       theme(
         legend.position = "bottom",
-        legend.direction = "horizontal") +
+        legend.direction = "horizontal",
+        axis.text.y = marquee::element_marquee(vjust = 0.5)) +
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r et R/capital_decomp.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE, huit branches A10 hors L et O-Q.",
@@ -197,31 +235,81 @@ TODO : commentaire. Les écarts les plus larges viennent-ils du taux de CCF, de 
 
 ## Quels actifs dans le stock de capital ? {#sec-actifs}
 
-Le taux de CCF dépend de la nature des actifs : un logement se déprécie lentement, un logiciel ou une machine rapidement. Eurostat ne publie pas la CCF par type d'actif, mais ventile le stock net en classes additives : logements, autres bâtiments et ouvrages, machines et équipements, produits de propriété intellectuelle et, pour un reliquat, ressources biologiques cultivées. La somme des classes retrouve le total à l'arrondi près (écart relatif maximal de l'ordre de $10^{-3}$ dans les stocks par branche). @fig-actifs donne la composition du stock de l'ensemble de l'économie.
+Le taux de CCF dépend de la nature des actifs : un logement se déprécie lentement, un logiciel ou une machine rapidement. Eurostat ne publie pas la CCF par type d'actif, mais ventile le stock net en classes additives : logements, autres bâtiments et ouvrages, machines et équipements, produits de propriété intellectuelle et, pour un reliquat, ressources biologiques cultivées. La somme des classes retrouve le total à l'arrondi près (écart relatif maximal de l'ordre de $10^{-3}$ dans les stocks par branche). @fig-actifs donne la composition du stock de l'ensemble de l'économie hors branches L et O-Q ; @fig-intensite-actifs rapporte chaque classe à la VAB du même périmètre.
 
 ```{r, results="asis"}
 #| label: fig-actifs
 #| fig-asp: 1
-#| fig-cap: Composition du stock net de capital fixe par classe d’actifs, ensemble de l’économie
+#| fig-cap: Composition du stock net de capital fixe par classe d’actifs, ensemble de l’économie hors branches L et O-Q
 
 cl_lib <- c(
   logement = "Logements", batiment = "Autres bâtiments et ouvrages", machine = "Machines et équipements",
   pi = "Propriété intellectuelle", bio = "Ressources biologiques cultivées")
 
-part_actifs <- function(p) {
+note_zero_actifs <- "Une cellule non publiée dans L ou O-Q est mise à zéro lorsque les autres branches et cellules retrouvent le total publié à l'arrondi près ; les autres manques ne sont pas imputés."
+note_moyenne_actifs <- \(p) 
+  "Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont calculés."
+
+# Niveaux communs aux deux figures : TOTAL - L - O-Q, classe par classe et pour la VAB.
+niveaux_actifs <- function(p) {
+  classes <- c("k_net", str_c("k_", names(cl_lib)))
+  exclues <- c("L", "O-Q")
   d <- ca$base_a10 |>
-    filter(nace_r2 == "TOTAL", geo %in% c(pays, "EU27_2020")) |>
-    drop_na(k_net, all_of(str_c("k_", names(cl_lib))))
-  d <- if (p == "2008-2018") {
-    d |>
+    filter(geo %in% c(pays, "EU27_2020"), nace_r2 %in% c("TOTAL", nace10$a10)) |>
+    select(geo, time, nace_r2, vab, all_of(classes))
+
+  totaux <- d |>
+    filter(nace_r2 == "TOTAL") |>
+    select(-nace_r2, -vab) |>
+    pivot_longer(all_of(classes), names_to = "classe", values_to = "total")
+  zeros_structurels <- d |>
+    filter(nace_r2 %in% nace10$a10) |>
+    pivot_longer(all_of(classes), names_to = "classe", values_to = "k") |>
+    mutate(somme_publiee = sum(k, na.rm = TRUE), .by = c(geo, time, classe)) |>
+    inner_join(totaux, by = c("geo", "time", "classe")) |>
+    filter(nace_r2 %in% exclues, is.na(k), !is.na(total)) |>
+    # Les stocks étant positifs ou nuls, si les cellules publiées retrouvent le total
+    # à l'arrondi près, toutes les cellules non publiées de L et O-Q sont nulles.
+    filter(abs(total - somme_publiee) <= pmax(1, 1e-6 * abs(total))) |>
+    transmute(geo, time, nace_r2, classe, zero_structurel = TRUE)
+
+  stocks <- d |>
+    select(-vab) |>
+    pivot_longer(all_of(classes), names_to = "classe", values_to = "k") |>
+    left_join(zeros_structurels, by = c("geo", "time", "nace_r2", "classe")) |>
+    mutate(k = if_else(
+      nace_r2 %in% exclues & is.na(k) & coalesce(zero_structurel, FALSE), 0, k)) |>
+    select(-zero_structurel) |>
+    filter(nace_r2 %in% c("TOTAL", exclues)) |>
+    pivot_wider(names_from = nace_r2, values_from = k) |>
+    mutate(k = TOTAL - L - `O-Q`) |>
+    drop_na(k) |>
+    select(geo, time, classe, k) |>
+    pivot_wider(names_from = classe, values_from = k)
+  vab_hors <- d |>
+    filter(nace_r2 %in% c("TOTAL", exclues)) |>
+    select(geo, time, nace_r2, vab) |>
+    pivot_wider(names_from = nace_r2, values_from = vab) |>
+    mutate(vab = TOTAL - L - `O-Q`) |>
+    select(geo, time, vab)
+
+  d <- inner_join(vab_hors, stocks, by = c("geo", "time")) |>
+    drop_na(vab, all_of(classes))
+  if (p == "2008-2018") {
+    d <- d |>
       filter(year(time) %in% 2008:2018) |>
-      summarise(n_ans = n(), across(c(k_net, starts_with("k_")), mean), .by = geo) |>
+      summarise(n_ans = n(), across(c(vab, all_of(classes)), mean), .by = geo) |>
       filter(n_ans >= 6)
   } else {
-    d |> filter(year(time) == as.integer(p))
+    d <- d |> filter(year(time) == as.integer(p))
   }
-  d |>
-    pivot_longer(all_of(str_c("k_", names(cl_lib))), names_to = "classe", names_prefix = "k_", values_to = "k") |>
+  d
+}
+
+part_actifs <- function(p) {
+  classes <- str_c("k_", names(cl_lib))
+  niveaux_actifs(p) |>
+    pivot_longer(all_of(classes), names_to = "classe", names_prefix = "k_", values_to = "k") |>
     mutate(part = k / k_net, classe = factor(classe, names(cl_lib), cl_lib))
 }
 
@@ -247,21 +335,81 @@ gfunc_actifs <- function(p) {
         width = 0.7) +
       scale_x_continuous(labels = scales::label_percent(1), expand = expansion(mult = c(0, 0.02))) +
       cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
-      scale_y_discrete(labels = lbl) +
+      scale_y_discrete(labels = lbl_flags) +
       labs(x = "Part du stock net de capital fixe", y = NULL, fill = NULL) +
       theme(
+        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.line.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        axis.ticks.y = element_blank(),
         legend.position = "bottom",
         legend.direction = "horizontal") +
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r.",
-        champ = "{lib_periode(p)}, 27 pays de l'UE et UE27, ensemble de l'économie.",
-        note = "Stock net de fin d'année en coût de remplacement courant, par classe d'actifs. Les pays sont classés par part cumulée des machines et de la propriété intellectuelle de {an_k}, dans les trois onglets. {note_periode_k(p, 'stock net par classe')}"))
+        champ = "{lib_periode(p)}, 27 pays de l'UE et UE27, ensemble de l'économie hors branches L et O-Q.",
+        note = "Stock net de fin d'année en coût de remplacement courant, par classe d'actifs. Le stock hors L et O-Q est obtenu en retranchant ces deux branches au total de l'économie, pour le stock total et chaque classe. {note_zero_actifs} {note_moyenne_actifs(p)} Les pays sont classés par part cumulée des machines et de la propriété intellectuelle de {an_k}, dans les trois onglets."))
 }
 
 tabsetize(map(onglets_k, gfunc_actifs), active = 1)
 ```
 
-TODO : commentaire. Le logement domine partout, mais sa part varie. Quelle part des machines et de la propriété intellectuelle selon les pays ?
+```{r, results="asis"}
+#| label: fig-intensite-actifs
+#| fig-asp: 1
+#| fig-cap: Intensité capitalistique par classe d’actifs, ensemble de l’économie hors branches L et O-Q
+
+intensite_actifs <- function(p) {
+  classes <- str_c("k_", names(cl_lib))
+  niveaux_actifs(p) |>
+    pivot_longer(all_of(classes), names_to = "classe", names_prefix = "k_", values_to = "k") |>
+    mutate(kappa = k / vab, classe = factor(classe, names(cl_lib), cl_lib))
+}
+
+# même échelle dans les trois onglets : maximum du κ total par pays
+lim_kappa_actifs <- map(periodes_k, intensite_actifs) |>
+  map(\(d) d |> summarise(kappa = sum(kappa), .by = geo) |> pull(kappa) |> max()) |>
+  unlist() |>
+  max()
+
+gfunc_intensite_actifs <- function(p) {
+  d <- intensite_actifs(p) |>
+    mutate(kappa_total = sum(kappa), .by = geo) |>
+    mutate(
+      geo = factor(geo, ordre_actifs),
+      tooltip = glue(
+      "<b>{flag_tt(as.character(geo))} {lbl(geo)}</b>
+      {classe} : {round(kappa * 100)} % de la VAB
+      Intensité capitalistique totale : {round(kappa_total * 100)} % de la VAB"))
+
+  (ggplot(d) +
+      aes(x = kappa, y = geo) +
+      geom_col_interactive(
+        aes(fill = classe, tooltip = tooltip, data_id = str_c(geo, classe)),
+        width = 0.7) +
+      scale_x_continuous(
+        labels = scales::label_percent(1),
+        limits = c(0, lim_kappa_actifs),
+        expand = expansion(mult = c(0, 0.02))) +
+      cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
+      scale_y_discrete(labels = lbl_flags) +
+      labs(x = "Stock net en % de la VAB annuelle", y = NULL, fill = NULL) +
+      theme(
+        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.line.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        legend.position = "bottom",
+        legend.direction = "horizontal") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r.",
+        champ = "{lib_periode(p)}, 27 pays de l'UE et UE27, ensemble de l'économie hors branches L et O-Q.",
+        note = "L'intensité capitalistique κ est le stock net de fin d'année en coût de remplacement courant rapporté à la VAB annuelle. Chaque segment donne la contribution d'une classe d'actifs, stock de la classe rapporté à la VAB ; leur somme est le κ total. Stocks et VAB hors L et O-Q sont obtenus en retranchant ces deux branches au total de l'économie. {note_zero_actifs} {note_moyenne_actifs(p)} Les pays sont classés comme dans @fig-actifs."))
+}
+
+tabsetize(map(onglets_k, gfunc_intensite_actifs), active = 1)
+```
+
+TODO : commentaire. Hors branches L et O-Q, le logement ne domine plus : sa part varie. Quelle part des machines et de la propriété intellectuelle selon les pays ? 
 
 La composition du stock permet aussi de ventiler l'écart d'intensité capitalistique avec une référence : l'écart de stock net rapporté à la VAB se répartit exactement entre les classes d'actifs (@fig-actifs-k). On exclut les branches L et O-Q, comme dans @sec-decomp-k, où le logement pèse peu ; il est donc regroupé avec les ressources biologiques et les classes non publiées dans les « autres actifs ». La référence est le pool des pays dont les classes sont publiées dans toutes les branches (26 pays), car l'agrégat UE27 d'Eurostat n'a pas la ventilation pour les branches B-E et M-N.
 
@@ -306,9 +454,13 @@ gfunc_cl <- function(p) {
         labels = scales::label_percent(1),
         expand = expansion(mult = 0.05)) +
       cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
-      scale_y_discrete(labels = lbl) +
+      scale_y_discrete(labels = lbl_flags) +
       labs(x = "Écart de stock net / VAB avec la référence (points de VAB)", y = NULL, fill = NULL) +
       theme(
+        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.line.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        axis.ticks.y = element_blank(),
         legend.position = "bottom",
         legend.direction = "horizontal") +
       ofce_caption(
@@ -326,7 +478,7 @@ TODO : commentaire. Quelle classe d'actifs porte l'écart d'intensité : bâtime
 
 Les comptes de patrimoine de l'Insee, accessibles par la plateforme Mélodi, donnent pour la France la CCF par type d'actif, mais seulement pour l'ensemble de l'économie. On peut donc calculer un taux de CCF par classe d'actifs, c'est-à-dire la CCF de la classe rapportée à son stock net (@fig-taux-fr). Les stocks et la CCF de l'Insee coïncident avec ceux d'Eurostat à l'arrondi près depuis 1999 (avant, les millésimes diffèrent) : le total, les branches A10 et les classes retrouvent les mêmes valeurs.
 
-```{r, results="asis"}
+```{r}
 #| label: fig-taux-fr
 #| fig-asp: 0.7
 #| fig-cap: Taux de CCF par classe d’actifs, France, ensemble de l’économie
@@ -345,8 +497,10 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
       aes(tooltip = tooltip, data_id = str_c(classe, annee)),
       size = 0.8, hover_nearest = TRUE, show.legend = FALSE) +
     scale_linewidth_manual(values = c(`TRUE` = 1, `FALSE` = 0.5), guide = "none") +
-    scale_ofce_date(labels = date1) +
-    scale_y_continuous(labels = scales::label_percent(1)) +
+    scale_ofce_date(
+      labels = date1) +
+    scale_y_continuous(
+      labels = scales::label_percent(1)) +
     cols4all::scale_color_discrete_c4a_cat(palette = "tableau.20") +
     labs(x = NULL, y = "CCF / stock net", color = NULL) +
     theme(legend.position = "bottom", legend.direction = "horizontal") +
@@ -355,7 +509,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
       champ = "France, ensemble de l'économie, 1959-2025.",
       note = "CCF de chaque classe d'actifs rapportée à son stock net de fin d'année en coût de remplacement. Les machines regroupent les machines et équipements et les systèmes d'armes. Les ressources biologiques cultivées, de poids très faible, ne sont pas représentées."))
 
-tabsetize(list("France" = gfunc_tfr), active = 1)
+girafy(gfunc_tfr)
 ```
 
 Ces taux permettent un exercice illustratif : que serait l'écart de taux de CCF d'un pays à l'UE27, ensemble de l'économie, si chaque classe d'actifs s'y dépréciait au même taux qu'en France ? Cet écart « de composition » mesure ce qui, dans le taux de CCF, tient à la répartition du stock entre classes ; le reste regroupe tout ce qui ne dépend pas de cette répartition (durées de vie, prix relatifs, âge du capital) (@fig-compo-taux). L'hypothèse d'égalité des taux par classe entre pays est forte, et le résultat doit se lire comme une illustration plutôt qu'une mesure.
@@ -392,11 +546,19 @@ gfunc_compo <- function(p) {
         data = d |> mutate(tooltip = glue("<b>{geo_l}</b>\nÉcart total : {round(ecart * 100, 1)} pt")),
         aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, "ecart")),
         shape = 18, size = 2) +
-      scale_x_continuous(limits = lim_c, labels = scales::label_percent(1), expand = expansion(mult = 0.05)) +
+      scale_x_continuous(
+        limits = lim_c, 
+        labels = scales::label_percent(1), 
+        expand = expansion(mult = 0.05)) +
       cols4all::scale_fill_discrete_c4a_cat(palette = "tableau.20") +
-      scale_y_discrete(labels = lbl) +
+      scale_y_discrete(labels = lbl_flags) +
       labs(x = "Écart de CCF / stock net avec l'UE27 (points de stock)", y = NULL, fill = NULL) +
-      theme(legend.position = "bottom", legend.direction = "horizontal") +
+      theme(
+        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.line.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        legend.position = "bottom", legend.direction = "horizontal") +
       ofce_caption(
         source = "Eurostat (nama_10_a64, nama_10_nfa_st) et Insee (Mélodi), téléchargés les {date_a10} et {date_melodi}, code dans R/capital_decomp.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE, ensemble de l'économie.",
@@ -407,6 +569,146 @@ tabsetize(map(onglets_k, gfunc_compo), active = 1)
 ```
 
 TODO : commentaire. Dans quels pays la composition du capital explique-t-elle l'essentiel de l'écart de taux ?
+
+## Un effet propre aux branches ? {#sec-effet-branche}
+
+La composition du stock ne suffit-elle pas à expliquer les différences de taux de CCF entre branches ? Pour le tester, on régresse le taux de CCF du pays $c$ dans la branche $i$ sur les parts des actifs, avec des effets pays $\gamma_c$ et des effets de branche $\beta_i$ :
+
+$$
+\tau_{ci}=\alpha+\gamma_c+\beta_i+\delta_B s_{ci,B}+\delta_M s_{ci,M}+\delta_{PI}s_{ci,PI}+\varepsilon_{ci}.
+$$
+
+Les autres actifs servent de catégorie de référence pour la composition et la branche A de référence pour les effets de branche. Sous l'hypothèse que chaque classe d'actifs a le même taux de dépréciation dans toutes les branches, les $\beta_i$ sont nuls. Le test joint de cette hypothèse et les coefficients sont présentés dans @tbl-reg-k ; @fig-effets-branche donne les effets de branche et leurs intervalles de confiance à 95 %.
+
+```{r}
+#| label: tbl-reg-k
+#| tbl-cap: Régression du taux de CCF sur la composition du capital et les effets de branche
+
+branches_reg <- setdiff(nace10$a10, hors10_k)
+lib_reg <- c(
+  set_names(str_c("Effet de la branche ", str_replace(branches_reg, "M_N", "M-N")), branches_reg),
+  s_batiment = "Part des autres bâtiments et ouvrages (point de pourcentage)",
+  s_machine = "Part des machines et équipements (point de pourcentage)",
+  s_pi = "Part de la propriété intellectuelle (point de pourcentage)")
+stat_reg <- c(
+  "R² ajusté sans effets de branche", "R² ajusté avec effets de branche",
+  "Observations", "Pays", "Test joint des effets de branche", "p-value du test")
+
+fmt_reg <- function(x, digits = 2) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_p_reg <- function(p) {
+  if_else(
+    p < 0.001,
+    formatC(p, format = "e", digits = 1, decimal.mark = ",") |> str_replace("-", "−"),
+    fmt_reg(p, 3))
+}
+
+coef_reg_long <- map(periodes_k, \(p) {
+  reg_k[[p]]$coef |>
+    filter(grepl("^nace_r2", term) | term %in% c("s_batiment", "s_machine", "s_pi")) |>
+    mutate(
+      terme = if_else(grepl("^nace_r2", term), sub("^nace_r2", "", term), term),
+      variable = unname(lib_reg[terme]),
+      groupe = if_else(grepl("^nace_r2", term),
+        "Effets de branche (réf. : A)", "Composition du stock"),
+      periode = p,
+      valeur = str_c(
+        fmt_reg(100 * estimate), " (", fmt_reg(100 * es), ")"))
+}) |>
+  list_rbind() |>
+  select(variable, groupe, periode, valeur)
+
+stats_reg_long <- map(periodes_k, \(p) {
+  r <- reg_k[[p]]
+  tibble(
+    variable = stat_reg,
+    groupe = "Statistiques du modèle",
+    periode = p,
+    valeur = c(
+      fmt_reg(r$r2_ajuste_sans, 3), fmt_reg(r$r2_ajuste, 3),
+      as.character(r$nobs), as.character(r$npays),
+      str_c("F(", r$test$df1, ", ", r$test$df2, ") = ", fmt_reg(r$test$F)),
+      fmt_p_reg(r$test$p_value)))
+}) |>
+  list_rbind()
+
+tbl_reg_k <- bind_rows(coef_reg_long, stats_reg_long) |>
+  mutate(
+    variable = factor(variable, levels = c(unname(lib_reg), stat_reg)),
+    groupe = factor(groupe, levels = c(
+      "Effets de branche (réf. : A)", "Composition du stock", "Statistiques du modèle")),
+    periode = factor(periode, levels = periodes_k)) |>
+  pivot_wider(names_from = periode, values_from = valeur) |>
+  arrange(groupe, variable) |>
+  select(variable, groupe, all_of(periodes_k))
+
+tbl_reg_k |>
+  gt(rowname_col = "variable", groupname_col = "groupe") |>
+  cols_label(.list = set_names(names(onglets_k), periodes_k)) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+    champ = "Huit branches A10 hors L et O-Q ; cellules dont les classes principales d'actifs sont publiées.",
+    note = "Coefficients en points de taux de CCF, erreurs standards groupées par pays entre parenthèses. Pour les parts d'actifs, exprimées en points de pourcentage, un coefficient de 0,12 (0,03) signifie qu'une hausse d'un point de pourcentage de la part est associée à une hausse de 0,12 point du taux de CCF, avec une erreur standard de 0,03 point, à effets pays et de branche constants. Les autres actifs (logements hors L, ressources biologiques et classes non publiées) sont la référence pour la composition ; la branche A est la référence pour les effets de branche. Les effets pays sont inclus mais non affichés. Intervalles et tests utilisent une loi de Student ou de Fisher avec nombre de pays moins un degrés de liberté. Le test joint porte sur les sept effets de branche. Les cellules incomplètes sont exclues ; l'Irlande ne contribue que pour six branches et les séries trop courtes réduisent l'échantillon de la moyenne 2008-2018. {note_moyenne_actifs('2008-2018')}") |>
+  ofce::ofce_tab_options()
+```
+
+```{r, results="asis"}
+#| label: fig-effets-branche
+#| fig-asp: 0.65
+#| fig-cap: Effets de branche sur le taux de CCF, à composition du capital et effets pays constants
+
+effets_reg <- function(p) {
+  tibble(nace_r2 = branches_reg) |>
+    left_join(
+      reg_k[[p]]$coef |>
+        filter(grepl("^nace_r2", term)) |>
+        transmute(
+          nace_r2 = sub("^nace_r2", "", term), estimate, bas, haut),
+      by = "nace_r2") |>
+    mutate(
+      estimate = replace_na(estimate, 0),
+      reference = nace_r2 == "A",
+      nace_r2 = factor(nace_r2, levels = branches_reg, labels = str_replace(branches_reg, "M_N", "M-N")),
+      tooltip = if_else(
+        reference,
+        glue("<b>Branche {nace_r2}</b><br>Branche de référence"),
+        glue("<b>Branche {nace_r2}</b><br>Effet : {fmt_reg(100 * estimate)} points<br>IC à 95 % : [{fmt_reg(100 * bas)} ; {fmt_reg(100 * haut)}]")))
+}
+
+# Même échelle dans les trois onglets.
+lim_effets_reg <- 1.1 * 100 * max(unlist(map(reg_k, \(r) {
+  d <- r$coef |> filter(grepl("^nace_r2", term))
+  max(abs(c(d$bas, d$haut)), na.rm = TRUE)
+})))
+
+gfunc_effets_reg <- function(p) {
+  d <- effets_reg(p)
+  note_periode_reg <- if_else(p == "2008-2018", note_moyenne_actifs(p), "")
+  (ggplot(d) +
+      aes(x = nace_r2, y = 100 * estimate) +
+      geom_hline(yintercept = 0, linewidth = 0.3) +
+      geom_errorbar(
+        data = ~.x |> filter(!reference),
+        aes(ymin = 100 * bas, ymax = 100 * haut),
+        width = 0.18, linewidth = 0.5) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = nace_r2), size = 2) +
+      scale_y_continuous(
+        limits = c(-lim_effets_reg, lim_effets_reg),
+        labels = ~str_c(.x, " pt")) +
+      labs(x = NULL, y = "Effet sur CCF / stock net (points)") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+        champ = "{lib_periode(p)}, huit branches A10 hors L et O-Q.",
+        note = "Effets de branche de la régression de @tbl-reg-k, avec effets pays et parts des bâtiments, machines et propriété intellectuelle. Référence : branche A, dont l'effet est nul par construction. Barres : intervalles de confiance à 95 %, erreurs standards groupées par pays et loi de Student avec nombre de pays moins un degrés de liberté. Un intervalle qui contient zéro ne permet pas de distinguer l'effet de la branche de référence. {note_periode_reg}"))
+}
+
+tabsetize(map(onglets_k, gfunc_effets_reg), active = 1)
+```
+
+Les effets de branche sont conjointement significatifs sur les trois périodes. La composition observée du capital ne suffit donc pas à expliquer les différences de taux de CCF entre branches. Ce résultat n'identifie toutefois pas une cause technologique propre à chaque branche : l'âge du capital, le cycle d'investissement, les prix relatifs et les conventions comptables peuvent également varier selon les branches.
 
 ## Évolution du taux de CCF et de l'intensité capitalistique {#sec-ts-k}
 

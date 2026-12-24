@@ -1,5 +1,5 @@
 # Décomposition de l'écart de CCF/VAB en structure, taux de CCF et intensité capitalistique (A10).
-# Chargé avec source() depuis _setup_capital.qmd ; suppose que _setup.qmd a été exécuté
+# Chargé avec source() depuis R/setup_capital.r ; suppose que R/setup.r a été exécuté
 # (ccf_src, nace10, pays, periodes_k, an_k) et que `ca` contient le résultat de R/capital_a10.r.
 #
 # Pour une branche i, rho = CCF/VAB = tau x kappa avec tau = CCF/K (taux de CCF) et kappa = K/VAB
@@ -163,3 +163,56 @@ compo_taux <- function(p, ref = "EU27_2020", annees_min = 6) {
 }
 
 Ck <- map(periodes_k, compo_taux) |> set_names(periodes_k)
+
+# Effet propre aux branches après contrôle de la composition du stock.
+# tau_ci = alpha + gamma_c + beta_i + delta_B s_ci,B + delta_M s_ci,M
+#          + delta_PI s_ci,PI + epsilon_ci.
+# Les parts sont exprimées en points de pourcentage ; les autres actifs et la
+# branche A sont les catégories de référence. Les effets pays gamma_c sont inclus.
+# H0 : beta_i = 0 pour toutes les branches. Covariance groupée par pays et tests
+# de Student/Fisher avec G - 1 degrés de liberté, où G est le nombre de pays.
+regression_branches <- function(p) {
+  branches_reg <- setdiff(nace10$a10, hors10_k)
+  d <- Dk[[p]]$branches |>
+    filter(cl_ok == 1) |>
+    drop_na(ccf, k_net, k_batiment, k_machine, k_pi) |>
+    mutate(
+      taux = ccf / k_net,
+      s_batiment = 100 * k_batiment / k_net,
+      s_machine = 100 * k_machine / k_net,
+      s_pi = 100 * k_pi / k_net,
+      geo = factor(geo),
+      nace_r2 = factor(nace_r2, levels = branches_reg))
+
+  m0 <- lm(taux ~ geo + s_batiment + s_machine + s_pi, data = d)
+  m1 <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d)
+  V <- sandwich::vcovCL(m1, cluster = d$geo, type = "HC1")
+  b <- coef(m1)
+  es <- sqrt(diag(V))
+  df2 <- n_distinct(d$geo) - 1
+
+  coef_tab <- tibble(
+    term = names(b), estimate = unname(b), es = unname(es)) |>
+    mutate(
+      statistic = estimate / es,
+      p_value = 2 * pt(-abs(statistic), df = df2),
+      bas = estimate - qt(0.975, df2) * es,
+      haut = estimate + qt(0.975, df2) * es)
+
+  idx <- grep("^nace_r2", names(b))
+  q <- b[idx]
+  W <- V[idx, idx, drop = FALSE]
+  df1 <- length(idx)
+  f_stat <- drop(crossprod(q, solve(W, q))) / df1
+  test <- tibble(
+    F = f_stat, df1 = df1, df2 = df2,
+    p_value = pf(f_stat, df1, df2, lower.tail = FALSE))
+
+  list(
+    data = d, m0 = m0, m1 = m1, coef = coef_tab, test = test,
+    nobs = nobs(m1), npays = n_distinct(d$geo),
+    r2_ajuste_sans = summary(m0)$adj.r.squared,
+    r2_ajuste = summary(m1)$adj.r.squared)
+}
+
+reg_k <- map(periodes_k, regression_branches) |> set_names(periodes_k)

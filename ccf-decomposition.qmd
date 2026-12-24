@@ -1,6 +1,8 @@
 # Décomposer l'écart : structure productive et comportement de branche {#sec-decomposition}
 
-{{< include _setup.qmd >}}
+```{r, include=FALSE}
+source("R/setup.r")
+```
 {{< include _setup_decomp.qmd >}}
 
 Les écarts de CCF/VAB entre pays viennent en partie de la spécialisation productive et en partie du comportement des branches elles-mêmes. On sépare les deux, on cherche les branches responsables, puis on regarde les effets dans tous les pays et dans le temps.

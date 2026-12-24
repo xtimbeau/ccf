@@ -1,6 +1,8 @@
 # Concepts et données {#sec-donnees}
 
-{{< include _setup.qmd >}}
+```{r, include=FALSE}
+source("R/setup.r")
+```
 
 La consommation de capital fixe (P51C en comptabilité nationale) mesure la perte de valeur, au cours de la période, du capital fixe détenu, du fait de l'usure normale, de l'obsolescence prévisible et des pertes accidentelles ordinaires [@eurostat2013]. Elle est évaluée au coût de remplacement courant, pas au coût historique, et non à partir d'un amortissement comptable ou fiscal. C'est une estimation de l'institut statistique, en général par la méthode de l'inventaire permanent, avec des durées de vie et des profils de déclassement qui diffèrent d'un pays à l'autre. TODO : documenter ce qui est harmonisé (règlement SEC 2010) et ce qui ne l'est pas.
 

@@ -34,7 +34,7 @@ Les deux branches du `if_else()` renvoient actuellement le même texte. La note 
 Pour 2024, parmi les 18 pays autres que la France, les calculs donnent :
 
 | Branche | Constat calculé | Problème dans le texte actuel |
-|----|---:|----|
+|------------------------|-----------------------:|------------------------|
 | G47 — commerce de détail | 17 contributions positives, 1 négative | Le texte dit « 16 pays sur 18 » et « jamais négatif » |
 | C26 — électronique | 18 contributions négatives | Le texte regroupe cette branche dans une fourchette de 14 à 15 |
 | M71 — ingénierie | 18 contributions négatives | Même problème |

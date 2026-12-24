@@ -1,6 +1,8 @@
 # Comparer la CCF/VAB entre pays {#sec-comparaison}
 
-{{< include _setup.qmd >}}
+```{r, include=FALSE}
+source("R/setup.r")
+```
 
 On compare d'abord le poids de la CCF dans la valeur ajoutée brute à l'échelle de l'économie, puis par branche, en A10 et en A64.
 
@@ -146,7 +148,7 @@ gfunc <- function(p, branche = "ens") {
         labels = scales::label_percent(1),
         limits = c(0, 1)) +
       scale_color_manual(
-        values = c("FR" = "blue", "DE" = "gold3")) +
+        values = c("FR" = "blue", "DE" = "gold2")) +
       labs(x = "% de la VAB", y = NULL) +
       guides(color = "none") +
       ofce_caption(
