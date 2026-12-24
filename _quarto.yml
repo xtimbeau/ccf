@@ -42,6 +42,7 @@ book:
     - part: "La CCF et le stock de capital"
       chapters:
         - capital.qmd
+        - branches-capital.qmd
     - pistes.qmd
     - references.qmd
     - news.qmd

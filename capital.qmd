@@ -11,7 +11,7 @@ $$
 \frac{CCF}{VAB} = \underbrace{\frac{CCF}{K^{net}}}_{\text{taux de CCF}} \times \underbrace{\frac{K^{net}}{VAB}}_{\text{intensité capitalistique}}
 $$
 
-Ce chapitre sépare les deux termes de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). On suit enfin leur évolution (@sec-ts-k). Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital).
+Ce chapitre sépare les deux termes de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). L'analyse par régression des effets de branche et de pays est présentée dans @sec-effet-branche. On suit enfin leur évolution (@sec-ts-k). Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital).
 
 ## Quelle couverture des stocks ? {#sec-couv-k}
 
@@ -248,7 +248,7 @@ cl_lib <- c(
 
 note_zero_actifs <- "Une cellule non publiée dans L ou O-Q est mise à zéro lorsque les autres branches et cellules retrouvent le total publié à l'arrondi près ; les autres manques ne sont pas imputés."
 note_moyenne_actifs <- \(p) 
-  "Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont calculés."
+  "Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont&a calculés."
 
 # Niveaux communs aux deux figures : TOTAL - L - O-Q, classe par classe et pour la VAB.
 niveaux_actifs <- function(p) {
@@ -569,146 +569,6 @@ tabsetize(map(onglets_k, gfunc_compo), active = 1)
 ```
 
 TODO : commentaire. Dans quels pays la composition du capital explique-t-elle l'essentiel de l'écart de taux ?
-
-## Un effet propre aux branches ? {#sec-effet-branche}
-
-La composition du stock ne suffit-elle pas à expliquer les différences de taux de CCF entre branches ? Pour le tester, on régresse le taux de CCF du pays $c$ dans la branche $i$ sur les parts des actifs, avec des effets pays $\gamma_c$ et des effets de branche $\beta_i$ :
-
-$$
-\tau_{ci}=\alpha+\gamma_c+\beta_i+\delta_B s_{ci,B}+\delta_M s_{ci,M}+\delta_{PI}s_{ci,PI}+\varepsilon_{ci}.
-$$
-
-Les autres actifs servent de catégorie de référence pour la composition et la branche A de référence pour les effets de branche. Sous l'hypothèse que chaque classe d'actifs a le même taux de dépréciation dans toutes les branches, les $\beta_i$ sont nuls. Le test joint de cette hypothèse et les coefficients sont présentés dans @tbl-reg-k ; @fig-effets-branche donne les effets de branche et leurs intervalles de confiance à 95 %.
-
-```{r}
-#| label: tbl-reg-k
-#| tbl-cap: Régression du taux de CCF sur la composition du capital et les effets de branche
-
-branches_reg <- setdiff(nace10$a10, hors10_k)
-lib_reg <- c(
-  set_names(str_c("Effet de la branche ", str_replace(branches_reg, "M_N", "M-N")), branches_reg),
-  s_batiment = "Part des autres bâtiments et ouvrages (point de pourcentage)",
-  s_machine = "Part des machines et équipements (point de pourcentage)",
-  s_pi = "Part de la propriété intellectuelle (point de pourcentage)")
-stat_reg <- c(
-  "R² ajusté sans effets de branche", "R² ajusté avec effets de branche",
-  "Observations", "Pays", "Test joint des effets de branche", "p-value du test")
-
-fmt_reg <- function(x, digits = 2) {
-  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_p_reg <- function(p) {
-  if_else(
-    p < 0.001,
-    formatC(p, format = "e", digits = 1, decimal.mark = ",") |> str_replace("-", "−"),
-    fmt_reg(p, 3))
-}
-
-coef_reg_long <- map(periodes_k, \(p) {
-  reg_k[[p]]$coef |>
-    filter(grepl("^nace_r2", term) | term %in% c("s_batiment", "s_machine", "s_pi")) |>
-    mutate(
-      terme = if_else(grepl("^nace_r2", term), sub("^nace_r2", "", term), term),
-      variable = unname(lib_reg[terme]),
-      groupe = if_else(grepl("^nace_r2", term),
-        "Effets de branche (réf. : A)", "Composition du stock"),
-      periode = p,
-      valeur = str_c(
-        fmt_reg(100 * estimate), " (", fmt_reg(100 * es), ")"))
-}) |>
-  list_rbind() |>
-  select(variable, groupe, periode, valeur)
-
-stats_reg_long <- map(periodes_k, \(p) {
-  r <- reg_k[[p]]
-  tibble(
-    variable = stat_reg,
-    groupe = "Statistiques du modèle",
-    periode = p,
-    valeur = c(
-      fmt_reg(r$r2_ajuste_sans, 3), fmt_reg(r$r2_ajuste, 3),
-      as.character(r$nobs), as.character(r$npays),
-      str_c("F(", r$test$df1, ", ", r$test$df2, ") = ", fmt_reg(r$test$F)),
-      fmt_p_reg(r$test$p_value)))
-}) |>
-  list_rbind()
-
-tbl_reg_k <- bind_rows(coef_reg_long, stats_reg_long) |>
-  mutate(
-    variable = factor(variable, levels = c(unname(lib_reg), stat_reg)),
-    groupe = factor(groupe, levels = c(
-      "Effets de branche (réf. : A)", "Composition du stock", "Statistiques du modèle")),
-    periode = factor(periode, levels = periodes_k)) |>
-  pivot_wider(names_from = periode, values_from = valeur) |>
-  arrange(groupe, variable) |>
-  select(variable, groupe, all_of(periodes_k))
-
-tbl_reg_k |>
-  gt(rowname_col = "variable", groupname_col = "groupe") |>
-  cols_label(.list = set_names(names(onglets_k), periodes_k)) |>
-  ofce_caption(
-    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
-    champ = "Huit branches A10 hors L et O-Q ; cellules dont les classes principales d'actifs sont publiées.",
-    note = "Coefficients en points de taux de CCF, erreurs standards groupées par pays entre parenthèses. Pour les parts d'actifs, exprimées en points de pourcentage, un coefficient de 0,12 (0,03) signifie qu'une hausse d'un point de pourcentage de la part est associée à une hausse de 0,12 point du taux de CCF, avec une erreur standard de 0,03 point, à effets pays et de branche constants. Les autres actifs (logements hors L, ressources biologiques et classes non publiées) sont la référence pour la composition ; la branche A est la référence pour les effets de branche. Les effets pays sont inclus mais non affichés. Intervalles et tests utilisent une loi de Student ou de Fisher avec nombre de pays moins un degrés de liberté. Le test joint porte sur les sept effets de branche. Les cellules incomplètes sont exclues ; l'Irlande ne contribue que pour six branches et les séries trop courtes réduisent l'échantillon de la moyenne 2008-2018. {note_moyenne_actifs('2008-2018')}") |>
-  ofce::ofce_tab_options()
-```
-
-```{r, results="asis"}
-#| label: fig-effets-branche
-#| fig-asp: 0.65
-#| fig-cap: Effets de branche sur le taux de CCF, à composition du capital et effets pays constants
-
-effets_reg <- function(p) {
-  tibble(nace_r2 = branches_reg) |>
-    left_join(
-      reg_k[[p]]$coef |>
-        filter(grepl("^nace_r2", term)) |>
-        transmute(
-          nace_r2 = sub("^nace_r2", "", term), estimate, bas, haut),
-      by = "nace_r2") |>
-    mutate(
-      estimate = replace_na(estimate, 0),
-      reference = nace_r2 == "A",
-      nace_r2 = factor(nace_r2, levels = branches_reg, labels = str_replace(branches_reg, "M_N", "M-N")),
-      tooltip = if_else(
-        reference,
-        glue("<b>Branche {nace_r2}</b><br>Branche de référence"),
-        glue("<b>Branche {nace_r2}</b><br>Effet : {fmt_reg(100 * estimate)} points<br>IC à 95 % : [{fmt_reg(100 * bas)} ; {fmt_reg(100 * haut)}]")))
-}
-
-# Même échelle dans les trois onglets.
-lim_effets_reg <- 1.1 * 100 * max(unlist(map(reg_k, \(r) {
-  d <- r$coef |> filter(grepl("^nace_r2", term))
-  max(abs(c(d$bas, d$haut)), na.rm = TRUE)
-})))
-
-gfunc_effets_reg <- function(p) {
-  d <- effets_reg(p)
-  note_periode_reg <- if_else(p == "2008-2018", note_moyenne_actifs(p), "")
-  (ggplot(d) +
-      aes(x = nace_r2, y = 100 * estimate) +
-      geom_hline(yintercept = 0, linewidth = 0.3) +
-      geom_errorbar(
-        data = ~.x |> filter(!reference),
-        aes(ymin = 100 * bas, ymax = 100 * haut),
-        width = 0.18, linewidth = 0.5) +
-      geom_point_interactive(
-        aes(tooltip = tooltip, data_id = nace_r2), size = 2) +
-      scale_y_continuous(
-        limits = c(-lim_effets_reg, lim_effets_reg),
-        labels = ~str_c(.x, " pt")) +
-      labs(x = NULL, y = "Effet sur CCF / stock net (points)") +
-      ofce_caption(
-        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
-        champ = "{lib_periode(p)}, huit branches A10 hors L et O-Q.",
-        note = "Effets de branche de la régression de @tbl-reg-k, avec effets pays et parts des bâtiments, machines et propriété intellectuelle. Référence : branche A, dont l'effet est nul par construction. Barres : intervalles de confiance à 95 %, erreurs standards groupées par pays et loi de Student avec nombre de pays moins un degrés de liberté. Un intervalle qui contient zéro ne permet pas de distinguer l'effet de la branche de référence. {note_periode_reg}"))
-}
-
-tabsetize(map(onglets_k, gfunc_effets_reg), active = 1)
-```
-
-Les effets de branche sont conjointement significatifs sur les trois périodes. La composition observée du capital ne suffit donc pas à expliquer les différences de taux de CCF entre branches. Ce résultat n'identifie toutefois pas une cause technologique propre à chaque branche : l'âge du capital, le cycle d'investissement, les prix relatifs et les conventions comptables peuvent également varier selon les branches.
 
 ## Évolution du taux de CCF et de l'intensité capitalistique {#sec-ts-k}
 

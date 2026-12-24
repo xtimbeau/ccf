@@ -1,0 +1,316 @@
+# Un effet propre aux branches ? {#sec-effet-branche}
+
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+```
+
+La composition du stock ne suffit-elle pas à expliquer les différences de taux de CCF entre branches ? Pour le tester, on régresse le taux de CCF du pays $c$ dans la branche $i$ sur les parts des actifs, avec des effets pays $\gamma_c$ et des effets de branche $\beta_i$ :
+
+$$
+\tau_{ci}=\alpha+\gamma_c+\beta_i+\delta_B s_{ci,B}+\delta_M s_{ci,M}+\delta_{PI}s_{ci,PI}+\varepsilon_{ci}.
+$$
+
+Les autres actifs servent de catégorie de référence pour la composition et la branche A de référence pour les effets de branche. Pour limiter l'influence des valeurs extrêmes du taux de CCF, les observations situées sous le quantile 1 % ou au-dessus du quantile 99 % sont exclues de l'estimation, avec des seuils calculés séparément dans chaque période et chaque année. Sous l'hypothèse que chaque classe d'actifs a le même taux de dépréciation dans toutes les branches, les $\beta_i$ sont nuls. Le test joint de cette hypothèse et les coefficients sont présentés dans @tbl-reg-k ; @fig-effets-branche donne les effets de branche et leurs intervalles de confiance à 95 %.
+
+```{r}
+#| label: tbl-reg-k
+#| tbl-cap: Régression du taux de CCF sur la composition du capital et les effets de branche
+
+branches_reg <- setdiff(nace10$a10, hors10_k)
+lib_reg <- c(
+  set_names(str_c("Effet de la branche ", str_replace(branches_reg, "M_N", "M-N")), branches_reg),
+  s_batiment = "Part des autres bâtiments et ouvrages (point de pourcentage)",
+  s_machine = "Part des machines et équipements (point de pourcentage)",
+  s_pi = "Part de la propriété intellectuelle (point de pourcentage)")
+stat_reg <- c(
+  "R² ajusté sans effets de branche", "R² ajusté avec effets de branche",
+  "Observations", "Cellules exclues (1 % à chaque extrémité)", "Pays",
+  "Test joint des effets de branche", "p-value du test")
+
+fmt_reg <- function(x, digits = 2) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_p_reg <- function(p) {
+  if_else(
+    p < 0.001,
+    formatC(p, format = "e", digits = 1, decimal.mark = ",") |> str_replace("-", "−"),
+    fmt_reg(p, 3))
+}
+
+coef_reg_long <- map(periodes_k, \(p) {
+  reg_k[[p]]$coef |>
+    filter(grepl("^nace_r2", term) | term %in% c("s_batiment", "s_machine", "s_pi")) |>
+    mutate(
+      terme = if_else(grepl("^nace_r2", term), sub("^nace_r2", "", term), term),
+      variable = unname(lib_reg[terme]),
+      groupe = if_else(grepl("^nace_r2", term),
+        "Effets de branche (réf. : A)", "Composition du stock"),
+      periode = p,
+      valeur = str_c(
+        fmt_reg(100 * estimate), " (", fmt_reg(100 * es), ")"))
+}) |>
+  list_rbind() |>
+  select(variable, groupe, periode, valeur)
+
+stats_reg_long <- map(periodes_k, \(p) {
+  r <- reg_k[[p]]
+  tibble(
+    variable = stat_reg,
+    groupe = "Statistiques du modèle",
+    periode = p,
+    valeur = c(
+      fmt_reg(r$r2_ajuste_sans, 3), fmt_reg(r$r2_ajuste, 3),
+      as.character(r$nobs), as.character(nrow(r$exclus)), as.character(r$npays),
+      str_c("F(", r$test$df1, ", ", r$test$df2, ") = ", fmt_reg(r$test$F)),
+      fmt_p_reg(r$test$p_value)))
+}) |>
+  list_rbind()
+
+tbl_reg_k <- bind_rows(coef_reg_long, stats_reg_long) |>
+  mutate(
+    variable = factor(variable, levels = c(unname(lib_reg), stat_reg)),
+    groupe = factor(groupe, levels = c(
+      "Effets de branche (réf. : A)", "Composition du stock", "Statistiques du modèle")),
+    periode = factor(periode, levels = periodes_k)) |>
+  pivot_wider(names_from = periode, values_from = valeur) |>
+  arrange(groupe, variable) |>
+  select(variable, groupe, all_of(periodes_k))
+
+tbl_reg_k |>
+  gt(rowname_col = "variable", groupname_col = "groupe") |>
+  cols_label(.list = set_names(names(onglets_k), periodes_k)) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+    champ = "Huit branches A10 hors L et O-Q ; cellules dont les classes principales d'actifs sont publiées.",
+    note = "Coefficients en points de taux de CCF, erreurs standards groupées par pays entre parenthèses. Pour les parts d'actifs, exprimées en points de pourcentage, un coefficient de 0,12 (0,03) signifie qu'une hausse d'un point de pourcentage de la part est associée à une hausse de 0,12 point du taux de CCF, avec une erreur standard de 0,03 point, à effets pays et de branche constants. Les autres actifs (logements hors L, ressources biologiques et classes non publiées) sont la référence pour la composition ; la branche A est la référence pour les effets de branche. Les effets pays sont inclus et représentés dans @fig-effets-pays. Pour limiter l'influence des valeurs extrêmes, les taux de CCF / stock net inférieurs au quantile 1 % ou supérieurs au quantile 99 % de chaque période sont exclus de l'estimation : six cellules par période. Les seuils sont de 2,48 % et 23,20 % en 2022, de 2,90 % et 21,90 % en 2019, et de 2,20 % et 19,70 % sur 2008-2018. Les quantiles sont calculés après exclusion des cellules incomplètes et avant estimation. Intervalles et tests utilisent une loi de Student ou de Fisher avec nombre de pays moins un degrés de liberté. Le test joint porte sur les sept effets de branche. L'Irlande ne contribue que pour six branches et les séries trop courtes réduisent l'échantillon de la moyenne 2008-2018. {note_moyenne_actifs('2008-2018')}") |>
+  ofce::ofce_tab_options()
+```
+
+```{r, results="asis"}
+#| label: fig-effets-branche
+#| fig-asp: 0.65
+#| fig-cap: Effets de branche sur le taux de CCF, à composition du capital et effets pays constants
+
+effets_reg <- function(p) {
+  tibble(nace_r2 = branches_reg) |>
+    left_join(
+      reg_k[[p]]$coef |>
+        filter(grepl("^nace_r2", term)) |>
+        transmute(
+          nace_r2 = sub("^nace_r2", "", term), estimate, bas, haut),
+      by = "nace_r2") |>
+    mutate(
+      estimate = replace_na(estimate, 0),
+      reference = nace_r2 == "A",
+      nace_r2 = factor(nace_r2, levels = branches_reg, labels = str_replace(branches_reg, "M_N", "M-N")),
+      tooltip = if_else(
+        reference,
+        glue("<b>Branche {nace_r2}</b><br>Branche de référence"),
+        glue("<b>Branche {nace_r2}</b><br>Effet : {fmt_reg(100 * estimate)} points<br>IC à 95 % : [{fmt_reg(100 * bas)} ; {fmt_reg(100 * haut)}]")))
+}
+
+# Même échelle dans les trois onglets.
+lim_effets_reg <- 1.1 * 100 * max(unlist(map(reg_k, \(r) {
+  d <- r$coef |> filter(grepl("^nace_r2", term))
+  max(abs(c(d$bas, d$haut)), na.rm = TRUE)
+})))
+
+gfunc_effets_reg <- function(p) {
+  d <- effets_reg(p)
+  note_periode_reg <- if_else(p == "2008-2018", note_moyenne_actifs(p), "")
+  (ggplot(d) +
+      aes(x = nace_r2, y = 100 * estimate) +
+      geom_hline(yintercept = 0, linewidth = 0.3) +
+      geom_errorbar(
+        data = ~.x |> filter(!reference),
+        aes(ymin = 100 * bas, ymax = 100 * haut),
+        width = 0.18, linewidth = 0.5) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = nace_r2), size = 2) +
+      scale_y_continuous(
+        limits = c(-lim_effets_reg, lim_effets_reg),
+        labels = ~str_c(.x, " pt")) +
+      labs(x = NULL, y = "Effet sur CCF / stock net (points)") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+        champ = "{lib_periode(p)}, huit branches A10 hors L et O-Q.",
+        note = "Effets de branche de la régression de @tbl-reg-k, avec effets pays et parts des bâtiments, machines et propriété intellectuelle. Les 1 % de taux de CCF les plus faibles et les plus élevés de chaque période sont exclus de l'estimation. Référence : branche A, dont l'effet est nul par construction. Barres : intervalles de confiance à 95 %, erreurs standards groupées par pays et loi de Student avec nombre de pays moins un degrés de liberté. Un intervalle qui contient zéro ne permet pas de distinguer l'effet de la branche de référence. {note_periode_reg}"))
+}
+
+tabsetize(map(onglets_k, gfunc_effets_reg), active = 1)
+```
+
+Les effets pays mesurent les différences de taux de CCF qui demeurent après contrôle de la composition du capital et des effets de branche. Ils sont centrés sur leur moyenne non pondérée dans chaque échantillon : un effet positif indique un taux supérieur à cette moyenne, toutes choses égales par ailleurs (@fig-effets-pays).
+
+```{r, results="asis"}
+#| label: fig-effets-pays
+#| fig-asp: 1.25
+#| fig-cap: Effets pays sur le taux de CCF, à composition du capital et effets de branche constants
+
+# Même ordre dans les trois onglets : effets croissants en 2022.
+ordre_effets_pays <- effets_pays_reg[[as.character(an_k)]] |>
+  arrange(estimate) |>
+  pull(geo) |>
+  as.character()
+
+donnees_effets_pays <- function(p) {
+  effets_pays_reg[[p]] |>
+    mutate(
+      geo = factor(geo, levels = ordre_effets_pays),
+      geo_l = lbl(geo),
+      tooltip = glue(
+        "<b>{flag_tt(as.character(geo))} {geo_l}</b><br>",
+        "Effet centré : {fmt_reg(100 * estimate)} points"))
+}
+
+# Même échelle dans les trois onglets.
+lim_effets_pays <- 1.1 * 100 * max(abs(unlist(map(
+  effets_pays_reg, ~.x$estimate))))
+
+gfunc_effets_pays <- function(p) {
+  d <- donnees_effets_pays(p)
+  note_periode_pays <- if_else(p == "2008-2018", note_moyenne_actifs(p), "")
+  (ggplot(d) +
+      aes(x = 100 * estimate, y = geo) +
+      geom_vline(xintercept = 0, linewidth = 0.3) +
+      geom_segment(
+        aes(xend = 0, yend = geo), linewidth = 0.35, color = "grey75") +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = geo), size = 2) +
+      scale_x_continuous(
+        limits = c(-lim_effets_pays, lim_effets_pays),
+        labels = ~str_c(fmt_reg(.x, 1), " pt")) +
+      scale_y_discrete(labels = lbl_flags(ordre_effets_pays), drop = FALSE) +
+      labs(x = "Écart à la moyenne des pays (points de taux de CCF)", y = NULL) +
+      theme(
+        axis.text.y = marquee::element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.line.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        axis.ticks.y = element_blank()) +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+        champ = "{lib_periode(p)}, pays de l'échantillon de @tbl-reg-k, huit branches A10 hors L et O-Q.",
+        note = "Effets pays de la régression de @tbl-reg-k, avec effets de branche et parts des bâtiments, machines et propriété intellectuelle. Les effets sont centrés sur leur moyenne non pondérée dans chaque échantillon, qui vaut donc zéro ; ils ne sont pas des écarts à un pays de référence. Les 1 % de taux de CCF les plus faibles et les plus élevés de chaque période sont exclus de l'estimation. Pays classés par effet croissant de {an_k} dans les trois onglets ; Chypre est absente de l'échantillon 2008-2018. Aucun intervalle de confiance n'est affiché : avec un effet fixe par pays, la covariance groupée par pays n'identifie pas la variance de ces effets. {note_periode_pays}"))
+}
+
+tabsetize(map(onglets_k, gfunc_effets_pays), active = 1)
+```
+
+La France présente l'effet pays le plus élevé sur les trois périodes, devant la Pologne. À l'autre extrémité, la Croatie, la Roumanie et Malte ont des effets négatifs marqués. Ces effets résiduels peuvent refléter des différences d'âge du capital, de cycles d'investissement, de prix relatifs ou de conventions comptables, et pas seulement des taux de dépréciation technologiques.
+
+Les résidus français ont un profil stable entre les périodes, mais leurs signes se compensent partiellement une fois pondérés par les stocks. Pour mesurer l'ajustement global, on agrège les huit branches en rapportant les sommes de CCF aux sommes de stocks nets. Le taux ajusté utilise le CCF prédit branche par branche, $\widehat{\tau}_{FR,i}K_{FR,i}$ (@tbl-ajustement-fr).
+
+```{r}
+#| label: tbl-ajustement-fr
+#| tbl-cap: Taux de CCF observé et ajusté pour la France, en %
+
+ajustement_fr <- map(periodes_k, \(p) {
+  d <- reg_k[[p]]$data_source |>
+    filter(geo == "FR")
+  m <- reg_k[[p]]$m1
+  X <- matrice_prediction(
+    m, d |> mutate(geo = factor("FR", levels = levels(reg_k[[p]]$data$geo))))
+  taux_ajuste <- drop(X %*% coef(m))
+
+  observe <- 100 * sum(d$ccf) / sum(d$k_net)
+  ajuste <- 100 * sum(d$k_net * taux_ajuste) / sum(d$k_net)
+
+  tibble(
+    periode = p,
+    observe = observe,
+    ajuste = ajuste,
+    ecart = ajuste - observe)
+}) |>
+  list_rbind() |>
+  pivot_longer(-periode, names_to = "mesure", values_to = "valeur") |>
+  mutate(
+    mesure = factor(mesure, levels = c("observe", "ajuste", "ecart"),
+      labels = c("Taux observé", "Taux ajusté", "Écart ajusté − observé")),
+    periode = factor(periode, levels = periodes_k)) |>
+  pivot_wider(names_from = periode, values_from = valeur)
+
+ajustement_fr |>
+  gt(rowname_col = "mesure") |>
+  cols_label(.list = set_names(names(onglets_k), periodes_k)) |>
+  ofce_fmt_decimal(columns = all_of(periodes_k), decimals = 2) |>
+  cols_align(align = "right", columns = all_of(periodes_k)) |>
+  ofce_row_bold(row = mesure %in% c("Taux observé", "Taux ajusté")) |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+    champ = "France, huit branches A10 hors L et O-Q, dont les cellules publiées dans les trois principales classes d'actifs.",
+    note = "Taux calculés comme les rapports des sommes de CCF et de stocks nets sur les huit branches. Pour le taux ajusté, le CCF de chaque branche est remplacé par son taux prédit par @tbl-reg-k multiplié par son stock net : le taux ajusté est donc une moyenne des prédictions pondérée par les stocks. Les huit branches françaises sont prédites et agrégées, y compris lorsqu'une cellule française est exclue de l'estimation par le filtre des 1 % de taux extrêmes ; ici, J est exclu en 2019 et sur 2008-2018. Les écarts sont en points de pourcentage. {note_moyenne_actifs('2008-2018')}") |>
+  ofce::ofce_tab_options()
+```
+
+Après exclusion des taux extrêmes, le modèle surestime le taux agrégé français de 0,36 point en 2022, de 0,04 point en 2019 et de 0,32 point sur 2008–2018. L'écart est donc surtout réduit en 2019 et sur la moyenne 2008–2018, où la forte valeur de la branche J est retirée de l'estimation tout en restant prédite dans l'agrégat.
+
+En réestimant la même régression chaque année, on peut suivre l'ajustement depuis 1995 (@fig-ajustement-fr-annuel).
+
+```{r}
+#| label: fig-ajustement-fr-annuel
+#| fig-asp: 1
+#| fig-cap: Taux de CCF observé et estimé pour la France, 1995–2024
+
+annualite_fr <- reg_annuel_fr |>
+  filter(annee >= 1995, pays >= 10, !is.na(taux_ajuste))
+
+serie_ajustement_fr <- annualite_fr |>
+  select(time, annee, pays, pays_hors_fr, observe = taux_observe,
+    ajuste = taux_ajuste, hors_fr = taux_hors_fr) |>
+  pivot_longer(c(observe, ajuste, hors_fr), names_to = "serie", values_to = "taux") |>
+  mutate(
+    serie = factor(serie, levels = c("observe", "ajuste", "hors_fr"),
+      labels = c("Observé", "Ajusté, France incluse", "Estimé, France exclue")),
+    pays_serie = if_else(serie == "Estimé, France exclue", pays_hors_fr, pays),
+    tooltip = glue(
+      "<b>{serie} — {annee}</b><br>Taux de CCF : {fmt_val(taux, 2)} %",
+      "<br>{pays_serie} pays dans la régression"))
+
+intervalles_ajustement_fr <- annualite_fr |>
+  select(time, annee, ajuste_bas = bas_ajuste, ajuste_haut = haut_ajuste,
+    hors_fr_bas = bas_hors_fr, hors_fr_haut = haut_hors_fr) |>
+  pivot_longer(-c(time, annee), names_to = c("serie", "borne"),
+    names_pattern = "(.*)_(bas|haut)", values_to = "taux") |>
+  pivot_wider(names_from = borne, values_from = taux) |>
+  mutate(
+    serie = factor(serie, levels = c("ajuste", "hors_fr"),
+      labels = c("Ajusté, France incluse", "Estimé, France exclue")))
+
+pal_ajustement_fr <- set_names(
+  ofce_palette(3), levels(serie_ajustement_fr$serie))
+
+(ggplot(serie_ajustement_fr) +
+    aes(x = time, color = serie, fill = serie, group = serie) +
+    geom_ribbon(
+      data = intervalles_ajustement_fr,
+      aes(ymin = bas, ymax = haut),
+      alpha = 0.12, color = NA, show.legend = FALSE) +
+    geom_line(aes(y = taux), linewidth = 0.65) +
+    geom_point_interactive(
+      aes(y = taux, tooltip = tooltip, data_id = str_c(serie, annee)),
+      shape = 21, size = 1.2, stroke = 0.4, color = "white",
+      hover_nearest = TRUE) +
+    scale_color_manual(
+      aesthetics = c("color", "fill"), values = pal_ajustement_fr, name = NULL) +
+    scale_ofce_date() +
+    scale_y_continuous(
+      labels = ~str_c(fmt_val(.x, 0), " %"),
+      limits = range(c(intervalles_ajustement_fr$bas,
+        intervalles_ajustement_fr$haut, serie_ajustement_fr$taux)) + c(-0.4, 0.4)) +
+    labs(x = NULL, y = "CCF / stock net") +
+    theme(
+      legend.position = "bottom",
+      legend.direction = "horizontal") +
+    guides(color = guide_legend(
+      nrow = 2, override.aes = list(shape = 21, color = "white"))) +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+      champ = "France, huit branches A10 hors L et O-Q ; régression annuelle sur les pays disposant des huit branches et des trois principales classes d'actifs.",
+      note = "Le taux observé est le rapport des sommes de CCF et de stocks nets sur les huit branches. Pour chaque année, la régression de @tbl-reg-k est réestimée après exclusion des taux inférieurs au quantile 1 % ou supérieurs au quantile 99 % de l'échantillon. Les taux estimés agrègent les CCF prédits pour les huit branches françaises avec les stocks comme poids, y compris pour une branche exclue de l'estimation. Pour la courbe France exclue, les quantiles sont recalculés sans la France et, l'effet pays français n'étant pas identifiable, la prédiction moyenne non pondérée sur les effets pays des pays d'estimation est utilisée. Bandes : intervalles de confiance à 95 % des taux agrégés, erreurs standards groupées par pays et loi de Student avec nombre de pays moins un degrés de liberté, conditionnellement aux stocks et à la composition observés. Composition de l'échantillon avec France, qui perd ensuite la France pour la courbe France exclue : 1995–1999, AT, BE, CY, CZ, DE, EL, ES, FI, FR, HR, HU, IE, IT, LT, LU, LV, NL et SE (18 pays) ; 2000–2010 et 2014–2022, ces pays auxquels s'ajoutent BG, DK, EE, MT, PL, PT, RO, SI et SK (27 pays) ; 2011–2013, ces 27 pays hors CY (26 pays) ; 2023, les 27 pays hors BG (26 pays) ; 2024, AT, BE, CZ, DE, DK, ES, FI, FR, HU, IE, IT, MT, NL, SI et SK (15 pays). Ces effectifs sont inchangés par le filtre des taux extrêmes sur les années affichées. Les codes pays sont ceux d'Eurostat : EL pour la Grèce et UK absent du périmètre. Les pays doivent disposer des huit branches pour la VAB, le CCF et le stock ; seules les cellules avec les trois principales classes d'actifs publiées entrent dans la régression, puis le filtre des taux extrêmes retire quatre à six cellules par an sur la période affichée.")) |>
+  girafy(r = 1.5)
+```
+
+Les effets de branche sont conjointement significatifs sur les trois périodes. La composition observée du capital ne suffit donc pas à expliquer les différences de taux de CCF entre branches. Ce résultat n'identifie toutefois pas une cause technologique propre à chaque branche : l'âge du capital, le cycle d'investissement, les prix relatifs et les conventions comptables peuvent également varier selon les branches.
+

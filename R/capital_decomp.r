@@ -171,9 +171,21 @@ Ck <- map(periodes_k, compo_taux) |> set_names(periodes_k)
 # branche A sont les catégories de référence. Les effets pays gamma_c sont inclus.
 # H0 : beta_i = 0 pour toutes les branches. Covariance groupée par pays et tests
 # de Student/Fisher avec G - 1 degrés de liberté, où G est le nombre de pays.
+# Les 1 % de taux les plus faibles et les plus élevés sont exclus de chaque
+# échantillon d'estimation, avec des quantiles propres à chaque période ou année.
+# Les cellules exclues restent dans les données sources pour les prédictions
+# agrégeant les huit branches françaises.
+filtrer_taux_extremes <- function(d, probabilites = c(0.01, 0.99)) {
+  bornes <- quantile(d$taux, probabilites, names = FALSE, na.rm = TRUE)
+  list(
+    data = d |> filter(taux >= bornes[1], taux <= bornes[2]),
+    bornes = bornes,
+    exclus = d |> filter(taux < bornes[1] | taux > bornes[2]))
+}
+
 regression_branches <- function(p) {
   branches_reg <- setdiff(nace10$a10, hors10_k)
-  d <- Dk[[p]]$branches |>
+  d_source <- Dk[[p]]$branches |>
     filter(cl_ok == 1) |>
     drop_na(ccf, k_net, k_batiment, k_machine, k_pi) |>
     mutate(
@@ -183,6 +195,8 @@ regression_branches <- function(p) {
       s_pi = 100 * k_pi / k_net,
       geo = factor(geo),
       nace_r2 = factor(nace_r2, levels = branches_reg))
+  filtre <- filtrer_taux_extremes(d_source)
+  d <- filtre$data
 
   m0 <- lm(taux ~ geo + s_batiment + s_machine + s_pi, data = d)
   m1 <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d)
@@ -209,10 +223,161 @@ regression_branches <- function(p) {
     p_value = pf(f_stat, df1, df2, lower.tail = FALSE))
 
   list(
-    data = d, m0 = m0, m1 = m1, coef = coef_tab, test = test,
+    data = d, data_source = d_source, exclus = filtre$exclus,
+    bornes_taux = filtre$bornes,
+    m0 = m0, m1 = m1, coef = coef_tab, test = test,
     nobs = nobs(m1), npays = n_distinct(d$geo),
     r2_ajuste_sans = summary(m0)$adj.r.squared,
     r2_ajuste = summary(m1)$adj.r.squared)
 }
 
 reg_k <- map(periodes_k, regression_branches) |> set_names(periodes_k)
+
+# Effets pays centrés sur leur moyenne non pondérée dans chaque échantillon.
+# Le centrage ne change pas les prédictions ; il rend les effets comparables
+# entre périodes malgré le changement de pays de référence ou de composition.
+# Pas d'intervalles de confiance : avec un effet fixe par pays, la covariance
+# groupée par pays n'identifie pas la variance de ces effets.
+effets_pays <- function(r) {
+  pays_reg <- levels(r$data$geo)
+  b <- coef(r$m1)
+  effets_bruts <- set_names(c(0, b[str_c("geo", pays_reg[-1])]), pays_reg)
+  tibble(
+    geo = factor(pays_reg, levels = pays_reg),
+    estimate = unname(effets_bruts - mean(effets_bruts)))
+}
+
+effets_pays_reg <- map(reg_k, effets_pays) |> set_names(periodes_k)
+
+# Même régression réestimée chaque année pour obtenir le taux ajusté français.
+# Le périmètre complet est déterminé avant de retenir les cellules dont les trois
+# principales classes d'actifs sont publiées, comme dans regression_branches().
+# Les données non filtrées sont conservées pour prédire les huit branches françaises.
+donnees_regression_annuelle <- function(annee, filtrer_extremes = TRUE) {
+  branches_reg <- setdiff(nace10$a10, hors10_k)
+  d <- ca$base_a10 |>
+    filter(
+      nace_r2 %in% branches_reg, geo %in% pays,
+      year(time) == annee) |>
+    drop_na(vab, ccf, k_net) |>
+    filter(vab > 0, k_net > 0) |>
+    mutate(cl_ok = as.numeric(
+      !is.na(k_batiment) & !is.na(k_machine) & !is.na(k_pi)))
+  complets <- d |>
+    summarise(n = n_distinct(nace_r2), .by = geo) |>
+    filter(n == length(branches_reg)) |>
+    pull(geo)
+
+  d <- d |>
+    filter(geo %in% complets, cl_ok == 1) |>
+    drop_na(k_batiment, k_machine, k_pi) |>
+    mutate(
+      taux = ccf / k_net,
+      s_batiment = 100 * k_batiment / k_net,
+      s_machine = 100 * k_machine / k_net,
+      s_pi = 100 * k_pi / k_net,
+      geo = factor(geo),
+      nace_r2 = factor(nace_r2, levels = branches_reg))
+  if (filtrer_extremes) filtrer_taux_extremes(d)$data else d
+}
+
+matrice_prediction <- function(m, newdata) {
+  model.matrix(
+    delete.response(terms(m)), newdata,
+    contrasts.arg = m$contrasts, xlev = m$xlevels)
+}
+
+# Estimation et erreur standard groupée par pays d'une moyenne de prédictions.
+# X contient une ligne par branche française et poids les parts des stocks.
+# Les intervalles mesurent l'incertitude des coefficients, conditionnellement
+# aux stocks et à la composition observés, pas celle des résidus individuels.
+prediction_agregee <- function(m, X, poids, cluster) {
+  if (m$rank < length(coef(m)) || n_distinct(cluster) < 2) {
+    return(tibble(taux = NA_real_, es = NA_real_, bas = NA_real_, haut = NA_real_))
+  }
+  a <- as.vector(crossprod(X, poids))
+  V <- sandwich::vcovCL(m, cluster = cluster, type = "HC1")
+  est <- drop(crossprod(a, coef(m)))
+  es <- sqrt(max(0, drop(crossprod(a, V %*% a))))
+  ddl <- n_distinct(cluster) - 1
+  ic_bas <- 100 * (est - qt(0.975, ddl) * es)
+  ic_haut <- 100 * (est + qt(0.975, ddl) * es)
+  tibble(
+    taux = 100 * est, es = 100 * es,
+    bas = ic_bas, haut = ic_haut)
+}
+
+regression_annuelle_fr <- function(annee) {
+  d_source <- donnees_regression_annuelle(annee, filtrer_extremes = FALSE)
+  filtre <- filtrer_taux_extremes(d_source)
+  d <- filtre$data
+  fr <- d_source |> filter(geo == "FR")
+  resultat <- tibble(
+    annee = annee, time = as.Date(str_c(annee, "-01-01")),
+    observations = nrow(d), pays = n_distinct(d$geo),
+    exclus = nrow(filtre$exclus),
+    borne_basse = 100 * filtre$bornes[1], borne_haute = 100 * filtre$bornes[2],
+    taux_observe = 100 * sum(fr$ccf) / sum(fr$k_net),
+    taux_ajuste = NA_real_, es_ajuste = NA_real_,
+    bas_ajuste = NA_real_, haut_ajuste = NA_real_,
+    pays_hors_fr = NA_integer_,
+    observations_hors_fr = NA_integer_, exclus_hors_fr = NA_integer_,
+    borne_basse_hors_fr = NA_real_, borne_haute_hors_fr = NA_real_,
+    taux_hors_fr = NA_real_, es_hors_fr = NA_real_,
+    bas_hors_fr = NA_real_, haut_hors_fr = NA_real_)
+  if (nrow(fr) == 0 || n_distinct(d$geo) < 2) return(resultat)
+
+  poids <- fr$k_net / sum(fr$k_net)
+
+  # Ajustement dans l'échantillon, avec l'effet pays français estimé. La matrice
+  # de prédiction reprend les huit branches sources, y compris celles exclues
+  # de l'estimation par le filtre sur les taux extrêmes.
+  m <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d)
+  X <- matrice_prediction(
+    m, fr |> mutate(geo = factor("FR", levels = levels(d$geo))))
+  dans <- prediction_agregee(m, X, poids, d$geo)
+  resultat <- resultat |>
+    mutate(
+      taux_ajuste = dans$taux, es_ajuste = dans$es,
+      bas_ajuste = dans$bas, haut_ajuste = dans$haut)
+
+  # Estimation sans la France, avec ses propres quantiles. Son effet pays
+  # n'étant pas identifiable, on moyenne les prédictions obtenues en attribuant
+  # successivement à la France chacun des effets pays estimés (poids égaux).
+  filtre0 <- d_source |>
+    filter(geo != "FR") |>
+    mutate(geo = droplevels(geo)) |>
+    filtrer_taux_extremes()
+  d0 <- filtre0$data
+  if (n_distinct(d0$geo) >= 2) {
+    resultat <- resultat |>
+      mutate(
+        pays_hors_fr = n_distinct(d0$geo),
+        observations_hors_fr = nrow(d0), exclus_hors_fr = nrow(filtre0$exclus),
+        borne_basse_hors_fr = 100 * filtre0$bornes[1],
+        borne_haute_hors_fr = 100 * filtre0$bornes[2])
+    m0 <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d0)
+    X_pays <- map(levels(d0$geo), function(g) {
+      newdata <- fr |>
+        mutate(geo = factor(g, levels = levels(d0$geo)))
+      matrice_prediction(m0, newdata)
+    })
+    X0 <- Reduce(`+`, X_pays) / length(X_pays)
+    hors <- prediction_agregee(m0, X0, poids, d0$geo)
+    resultat <- resultat |>
+      mutate(
+        taux_hors_fr = hors$taux, es_hors_fr = hors$es,
+        bas_hors_fr = hors$bas, haut_hors_fr = hors$haut)
+  }
+  resultat
+}
+
+annees_reg <- ca$base_a10 |>
+  filter(geo == "FR", nace_r2 %in% setdiff(nace10$a10, hors10_k)) |>
+  distinct(annee = year(time)) |>
+  arrange(annee) |>
+  pull(annee)
+reg_annuel_fr <- map_dfr(annees_reg, regression_annuelle_fr) |>
+  mutate(
+    ecart = taux_ajuste - taux_observe,
+    ecart_hors_fr = taux_hors_fr - taux_observe)
