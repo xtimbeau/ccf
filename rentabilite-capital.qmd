@@ -1,0 +1,390 @@
+# Du stock de capital au revenu du capital {#sec-rentabilite}
+
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+
+fmt_n <- function(x, digits = 0) {
+  formatC(x, format = "f", digits = digits, big.mark = " ", decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_r <- function(x, digits = 1) {
+  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_point <- function(x, digits = 1) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+
+src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
+champ_huit <- "Huit branches A10 hors L et O-Q : A, B-E, F, G-I, J, K, M_N et R-U."
+note_stock <- "Stock net moyen, moyenne du stock de fin d'année précédente et de fin d'année courante, en coût de remplacement courant. Les agrégats sont des rapports de sommes après conversion en euros ; ils ne sont pas des moyennes de taux. Les gains de détention sont calculés en monnaie nationale avant conversion."
+
+ue22 <- rc$ue_ensemble_panel |> filter(year(time) == 2022)
+ue19 <- rc$ue_ensemble_panel |> filter(year(time) == 2019)
+ue08 <- rc$ue_ensemble_panel |> filter(year(time) == 2008)
+prix_total <- rc$prix_controle
+controle_b2 <- rc$controles |> filter(str_detect(controle, "Identité B2A3N"))
+
+n_pays_couv <- function(variable, annee) {
+  rc$couverture |>
+    filter(variable == !!variable, year(time) == annee) |>
+    pull(n_pays_complets)
+}
+n_pays_ratio <- function(mesure, annee) {
+  rc$couverture_ratios |>
+    filter(mesure == !!mesure, year(time) == annee) |>
+    pull(n_pays)
+}
+libelle_pays_ratio <- function(mesure, annee) {
+  rc$base |>
+    filter(year(time) == annee, !is.na(r_vnn)) |>
+    distinct(geo) |>
+    arrange(geo) |>
+    pull(geo) |>
+    lbl() |>
+    str_c(collapse = ", ")
+}
+
+couv_crc_1995 <- n_pays_couv("N11N_CRC_MNAC", 1995)
+couv_crc_2000 <- n_pays_couv("N11N_CRC_MNAC", 2000)
+couv_pyr_1995 <- n_pays_couv("N11N_PYR_MNAC", 1995)
+couv_pyr_1996 <- n_pays_couv("N11N_PYR_MNAC", 1996)
+couv_pyr_2000 <- n_pays_couv("N11N_PYR_MNAC", 2000)
+couv_moyen_1995 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 1995)
+couv_moyen_1996 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 1996)
+couv_moyen_2001 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 2001)
+pays_moyen_1995 <- libelle_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 1995)
+
+branche_k_2022 <- rc$ue_branches_periodes |>
+  filter(periode == "2022", nace_r2 == "K") |>
+  pull(r_b2a3n)
+classement_b2_2022 <- rc$ue_branches_periodes |>
+  filter(periode == "2022") |>
+  arrange(desc(r_b2a3n))
+```
+
+Le taux de CCF mesuré dans @sec-capital rapporte une charge de renouvellement du capital au stock. Il ne mesure pas le revenu que ce capital génère. Ce chapitre rapproche donc les flux de revenu des comptes nationaux du stock net, distingue la valeur ajoutée nette de l'excédent net d'exploitation et du revenu mixte, puis ajoute les gains ou pertes de détention. Il s'agit de ratios comptables **ex post**, non de rendements attendus **ex ante** ni d'effets causaux [@ocde2009].
+
+## Deux numérateurs, deux questions différentes {#sec-deux-numerateurs}
+
+Pour le pays $c$, la branche $i$ et l'année $t$, la valeur ajoutée nette recalculée et le revenu large du capital sont :
+
+$$
+VNN_{cit}=B1G_{cit}-P51C_{cit},\qquad
+r^{VNN}_{cit}=\frac{VNN_{cit}}{\overline K_{cit}},
+$$
+$$
+r^{B2A3N}_{cit}=\frac{B2A3N_{cit}}{\overline K_{cit}}.
+$$
+
+Le premier ratio inclut la rémunération des salariés : il mesure le revenu net généré par unité de capital, **pas le seul rendement du capital**. Le second exclut cette rémunération, mais `B2A3N` additionne l'excédent net d'exploitation et le revenu mixte. Il conserve donc la part travail du revenu des indépendants et surestime le revenu du capital lorsque ceux-ci sont nombreux [@eurostat2013].
+
+L'identité comptable attendue est $B2A3N=B1G-D1-D29X39-P51C$. Sur les `r fmt_n(controle_b2$n, 0)` cellules des huit branches, l'écart médian absolu est inférieur à `r fmt_point(controle_b2$mediane_abs, 6)` million de monnaie nationale et le maximum est de `r fmt_point(controle_b2$max_abs, 0)` million : les écarts sont documentés, non corrigés. `D29X39` n'est pas ajouté au numérateur `B2A3N`, car il contient des impôts et subventions qui ne sont pas tous liés au capital.
+
+Le manuel de l'OCDE retient, pour une approche plus stricte, une ventilation du revenu mixte entre travail et capital, certains impôts liés au capital et le **stock productif** au dénominateur [@ocde2009]. Or `nama_10_a64_e` fournit emplois, heures, salariés et indépendants, mais pas le revenu mixte seul ni les impôts sur le capital. Sur les `r fmt_n(nrow(rc$diagnostic_mixte), 0)` cellules, les salariés et les indépendants en personnes sont publiés respectivement dans `r fmt_n(sum(rc$diagnostic_mixte$n_salaries), 0)` et `r fmt_n(sum(rc$diagnostic_mixte$n_independants), 0)` cas. Cette couverture ne suffit pas à identifier la rémunération à imputer aux indépendants. Nous ne revendiquons donc pas ici la formule OCDE stricte et ne substituons pas silencieusement le stock net publié au stock productif.
+
+## Données et couverture {#sec-couv-rentabilite}
+
+Les revenus sont extraits de `nama_10_a64`, les stocks nets par actif de `nama_10_nfa_st`, l'investissement et ses prix de `nama_10_a64_p5`, et les emplois de `nama_10_a64_e`. Les drapeaux Eurostat sont conservés dans `rc$missingness` ; un zéro publié demeure un zéro, tandis qu'une valeur absente reste manquante. La table `nama_10_nfa_fl` n'est pas diffusée par l'API : aucune série explicite de gains de détention n'y est téléchargée.
+
+```{r}
+#| label: tbl-couv-rentabilite
+#| tbl-cap: Couverture des variables sur les huit branches A10
+
+couv_variables <- tribble(
+  ~mesure, ~variable, ~table, ~monnaie,
+  "VAB brute, CCF, B2A3N, D1, D29X39", "B1G, P51C, B2A3N, D1, D29X39", "nama_10_a64", "MNAC et EUR",
+  "Stock net total", "N11N, CRC", "nama_10_nfa_st", "MNAC et EUR",
+  "Prix du stock total", "N11N, PYR", "nama_10_nfa_st", "MNAC",
+  "Investissement total", "N11G, P51G, CP et PYP", "nama_10_a64_p5", "MNAC",
+  "Déflateur de l'investissement", "N11G, PD_PCH_PRE_NAC", "nama_10_a64_p5", "Indice",
+  "Emplois et heures", "EMP_DC, SAL_DC, SELF_DC", "nama_10_a64_e", "Milliers")
+
+annees_couv <- c(1995, 2000, 2001, 2022)
+code_couv <- c(
+  "VAB brute, CCF, B2A3N, D1, D29X39" = "B1G",
+  "Stock net total" = "N11N_CRC_MNAC",
+  "Prix du stock total" = "N11N_PYR_MNAC",
+  "Investissement total" = "N11G_CP_MNAC",
+  "Déflateur de l'investissement" = "N11G_PD_PCH_PRE_NAC",
+  "Emplois et heures" = "THS_PER_EMP_DC")
+
+couv_table <- couv_variables |>
+  mutate(code = code_couv[mesure]) |>
+  left_join(
+    rc$couverture |>
+      filter(year(time) %in% annees_couv) |>
+      mutate(annee = as.character(year(time))) |>
+      select(code = variable, annee, n_pays_complets),
+    by = "code") |>
+  pivot_wider(names_from = annee, values_from = n_pays_complets) |>
+  select(mesure, table, monnaie, all_of(as.character(annees_couv)))
+
+couv_table |>
+  gt(rowname_col = "mesure") |>
+  cols_label(table = "Table Eurostat", monnaie = "Monnaie") |>
+  fmt_number(columns = all_of(as.character(annees_couv)), decimals = 0,
+             dec_mark = ",", sep_mark = " ") |>
+  sub_missing(missing_text = "n.d.") |>
+  ofce_caption(
+    source = src_rentabilite,
+    champ = champ_huit,
+    note = "Nombre de pays disposant des huit branches pour la variable indiquée. Les autres composantes de revenus ont la même couverture que B1G sur la période. Pour le stock moyen, il faut en outre le stock de l'année précédente : {couv_moyen_1995} pays ({pays_moyen_1995}) ont cette information en 1995, {couv_moyen_1996} en 1996-2000 et {couv_moyen_2001} à partir de 2001. Les colonnes décrivent la couverture brute, pas le panel équilibré utilisé pour les comparaisons de rendement total.") |>
+  ofce::ofce_tab_options()
+```
+
+Le stock total `N11N` couvre les huit branches pour `r couv_crc_1995` pays en 1995-1999 et pour les `r couv_crc_2000` pays à partir de 2000. Le couple `CRC_MNAC`/`PYR_MNAC` nécessaire aux prix et aux gains est complet pour les 27 pays sur 2001-2022. En monnaie nationale, `r couv_pyr_1995` pays ont les huit branches en 1995, `r couv_pyr_1996` en 1996-1999 et `r couv_pyr_2000` en 2000 pour `PYR_MNAC`. Le stock moyen réduit encore l'échantillon initial : `r couv_moyen_1995` pays (`r pays_moyen_1995`) en 1995, faute de stock 1994 publié pour les autres, puis `r couv_moyen_1996` en 1996-2000. **Le panel de référence est donc équilibré sur 2001-2022**, avec `r rc$panel_controle$n_pays` pays, huit branches et `r fmt_n(rc$panel_controle$n_cellules, 0)` observations ; les années antérieures sont seulement un échantillon disponible.
+
+```{r}
+#| label: tbl-couv-actifs-rentabilite
+#| tbl-cap: Couverture des prix par actif en 2022
+
+couv_actifs_2022 <- rc$couverture |>
+  filter(year(time) == 2022,
+         variable %in% str_c(rep(rc$actifs$asset10, each = 2),
+                             rep(c("_CRC_MNAC", "_PYR_MNAC"), times = nrow(rc$actifs)))) |>
+  mutate(unit = if_else(str_ends(variable, "CRC_MNAC"), "CRC", "PYR"),
+         asset10 = str_remove(variable, "_(CRC|PYR)_MNAC")) |>
+  select(asset10, unit, n_pays_complets) |>
+  pivot_wider(names_from = unit, values_from = n_pays_complets) |>
+  left_join(rc$actifs |> select(asset10, libelle), by = "asset10") |>
+  select(actif = libelle, CRC = CRC, PYR = PYR)
+
+couv_actifs_2022 |>
+  gt(rowname_col = "actif") |>
+  fmt_number(columns = c(CRC, PYR), decimals = 0, dec_mark = ",", sep_mark = " ") |>
+  cols_label(CRC = "CRC_MNAC", PYR = "PYR_MNAC") |>
+  ofce_caption(
+    source = src_rentabilite,
+    champ = "Année 2022, huit branches A10 hors L et O-Q.",
+    note = "Nombre de pays disposant des huit branches. Le calcul principal utilise le total N11N, qui a la meilleure couverture. La ventilation par actif n'est produite que pour les cellules publiées : les logements et ressources biologiques ne sont pas imputés.") |>
+  ofce::ofce_tab_options()
+```
+
+## Valeur ajoutée nette et revenu du capital rapportés au stock {#sec-rentabilite-simple}
+
+La mesure principale utilise le stock net **moyen de l'année**, car les numérateurs sont des flux annuels. Le stock de fin d'année est conservé en sensibilité pour assurer la continuité avec @sec-capital. Les taux négatifs ou élevés sont conservés : aucune winsorisation n'est appliquée à ces statistiques descriptives.
+
+```{r}
+#| label: fig-rentabilite-simple
+#| fig-cap: Revenu net et revenu large du capital rapportés au stock net moyen
+#| fig-asp: 0.72
+#| fig-alt: Deux panneaux comparent VNN/K et B2A3N/K pour l'agrégat des huit branches et pour la France, l'Allemagne, l'Italie et l'Espagne.
+
+series_simples <- c(
+  r_vnn = "VAB nette / stock moyen",
+  r_b2a3n = "B2A3N / stock moyen")
+pays_fig <- c("FR", "DE", "IT", "ES")
+
+simple_ue <- rc$ue_ensemble |>
+  filter(year(time) >= 1996) |>
+  select(time, n_pays, all_of(names(series_simples))) |>
+  pivot_longer(all_of(names(series_simples)), names_to = "mesure", values_to = "taux") |>
+  mutate(groupe = "UE, échantillon disponible", geo = "UE")
+
+simple_pays <- rc$pays_ensemble |>
+  filter(geo %in% pays_fig, year(time) >= 1996) |>
+  select(geo, time, all_of(names(series_simples))) |>
+  pivot_longer(all_of(names(series_simples)), names_to = "mesure", values_to = "taux") |>
+  mutate(groupe = lbl(geo))
+
+simple_graph <- bind_rows(simple_ue, simple_pays) |>
+  mutate(
+    mesure = factor(mesure, names(series_simples), series_simples),
+    groupe = factor(groupe, c("UE, échantillon disponible", lbl(pays_fig))),
+    tooltip = glue("<b>{groupe}</b><br>{year(time)}<br>{mesure} : {fmt_r(taux)} %"))
+
+(ggplot(simple_graph) +
+    aes(x = time, y = taux, color = groupe, group = groupe) +
+    geom_line(linewidth = 0.6) +
+    geom_point_interactive(
+      aes(tooltip = tooltip, data_id = str_c(groupe, mesure, time)),
+      size = 1.1, hover_nearest = TRUE, show.legend = FALSE) +
+    facet_wrap(vars(mesure), ncol = 1, scales = "free_y") +
+    scale_ofce_date() +
+    scale_color_manual(
+      values = c("UE, échantillon disponible" = "grey35",
+                 set_names(ofce_palette(4), lbl(pays_fig))),
+      name = NULL) +
+    scale_y_continuous(labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
+    labs(x = NULL, y = "% du stock net moyen") +
+    theme(legend.position = "bottom") +
+    guides(color = guide_legend(nrow = 2)) +
+    ofce_caption(
+      source = src_rentabilite,
+      champ = "Agrégat des huit branches pour l'UE et chacun des quatre pays ; 1996-2022.",
+      note = "{note_stock} La VAB nette inclut la rémunération du travail ; B2A3N l'exclut mais inclut tout le revenu mixte. Pour l'UE, l'agrégat est calculé sur les pays et branches publiés chaque année : {couv_moyen_1996} pays en 1996-2000, {couv_moyen_2001} ensuite. Il ne s'agit donc pas d'un panel UE27 constant avant 2001. Les deux panneaux ont des échelles verticales libres. Le stock de fin d'année donne, sur le panel 2001-2022 en 2022, {fmt_r(ue22$r_vnn_fin)} % pour VNN/K et {fmt_r(ue22$r_b2a3n_fin)} % pour B2A3N/K, contre {fmt_r(ue22$r_vnn)} % et {fmt_r(ue22$r_b2a3n)} % avec le stock moyen.")) |>
+  girafy(r = 1.5)
+```
+
+Sur le panel équilibré, le ratio VNN/K de l'agrégat des huit branches passe de `r fmt_r(ue08$r_vnn)` % en 2008 à `r fmt_r(ue19$r_vnn)` % en 2019 et `r fmt_r(ue22$r_vnn)` % en 2022. Sur le même périmètre, B2A3N/K vaut respectivement `r fmt_r(ue08$r_b2a3n)` %, `r fmt_r(ue19$r_b2a3n)` % et `r fmt_r(ue22$r_b2a3n)` %. L'écart entre les deux numérateurs rappelle surtout que la VAB nette rémunère aussi le travail ; elle ne doit pas être interprétée comme un surplus revenant aux seuls propriétaires du capital.
+
+## Gains de détention et rendement total {#sec-rentabilite-total}
+
+Pour chaque actif $a$, le stock de clôture au coût de remplacement courant est $K^{CRC}_{a,t}$ et le même stock aux prix de l'année précédente est $K^{PYR}_{a,t}$. Le prix relatif implicite et le gain approximé sont :
+
+$$
+p_{a,t}=\frac{K^{CRC}_{a,t}}{K^{PYR}_{a,t}},\qquad
+\overline K^{B}_{a,t}=\frac{K^{CRC}_{a,t-1}+K^{PYR}_{a,t}}{2},\qquad
+Z_{a,t}=(p_{a,t}-1)\overline K^{B}_{a,t}.
+$$
+
+Le calcul n'est effectué que si le stock courant, le stock précédent et la valorisation `PYR` sont disponibles et si les dénominateurs sont strictement positifs. Au total `N11N`, le rendement incluant les gains s'écrit :
+
+$$
+r^{total}_{cit}=\frac{RevenuCapital_{cit}+Z_{cit}}{\overline K_{cit}}.
+$$
+
+Cette mesure reste une approximation sur **stock net moyen**, et non le rendement total sur stock productif du manuel OCDE. Les gains sont des variations nominales de prix des actifs, calculées en monnaie nationale pour ne pas incorporer les variations de change [@ocde2009].
+
+```{r}
+#| label: fig-rentabilite-total
+#| fig-cap: Revenu du capital, gains de détention et rendement total, panel UE27 2001-2022
+#| fig-asp: 0.9
+#| fig-alt: Trois panneaux montrent B2A3N/K, la contribution des gains de détention et leur somme pour les huit branches agrégées dans l'UE27.
+
+total_graph <- rc$ue_ensemble_panel |>
+  select(time, r_b2a3n, contribution_gains, r_b2a3n_total) |>
+  pivot_longer(-time, names_to = "mesure", values_to = "taux") |>
+  mutate(
+    mesure = factor(mesure,
+      levels = c("r_b2a3n", "contribution_gains", "r_b2a3n_total"),
+      labels = c("B2A3N / stock moyen", "Gains de détention / stock moyen", "Rendement incluant les gains")),
+    tooltip = glue("<b>UE27, huit branches</b><br>{year(time)}<br>{mesure} : {fmt_r(taux)} %"))
+
+(ggplot(total_graph) +
+    aes(x = time, y = taux) +
+    geom_hline(yintercept = 0, linewidth = 0.3, color = "grey70") +
+    geom_line(linewidth = 0.7, color = ofce_palette(2)[1]) +
+    geom_point_interactive(
+      aes(tooltip = tooltip, data_id = str_c(mesure, time)),
+      size = 1.2, color = ofce_palette(2)[1], hover_nearest = TRUE) +
+    facet_wrap(vars(mesure), ncol = 1, scales = "free_y") +
+    scale_ofce_date() +
+    scale_y_continuous(labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
+    labs(x = NULL, y = "% du stock net moyen") +
+    ofce_caption(
+      source = src_rentabilite,
+      champ = "UE27, huit branches A10 hors L et O-Q, panel équilibré 2001-2022.",
+      note = "{note_stock} Le rendement total est la somme du revenu B2A3N et des gains de détention divisée par le même stock moyen. Les trois panneaux ont des échelles verticales libres pour lisibilité ; ils ne partagent pas un double axe. Le numérateur B2A3N inclut encore le revenu mixte. En 2022, le revenu simple est de {fmt_r(ue22$r_b2a3n)} %, les gains contribuent pour {fmt_r(ue22$contribution_gains)} points et le total atteint {fmt_r(ue22$r_b2a3n_total)} %.")) |>
+  girafy(r = 1.5)
+```
+
+La contribution des gains est particulièrement élevée en 2022 : `r fmt_r(ue22$contribution_gains)` points, contre `r fmt_r(ue19$contribution_gains)` en 2019. Le rendement total atteint alors `r fmt_r(ue22$r_b2a3n_total)` %, contre `r fmt_r(ue19$r_b2a3n_total)` % en 2019. Cette hausse ne doit pas être lue comme une amélioration durable du rendement opérationnel : elle dépend des prix d'actifs à une date donnée et peut se renverser lorsque les gains deviennent des pertes.
+
+## Comparaison des branches {#sec-rentabilite-branches}
+
+```{r, results="asis"}
+#| label: fig-rentabilite-branches
+#| fig-cap: Revenu du capital et gains de détention par branche
+#| fig-asp: 0.8
+
+periodes_r <- c("2022", "2019", "2008-2018")
+labels_r <- c("2022" = "Année 2022", "2019" = "Année 2019",
+              "2008-2018" = "Agrégat 2008-2018")
+ordre_branches <- rc$branches
+
+branches_graph <- rc$ue_branches_periodes |>
+  select(nace_r2, periode, r_vnn, r_b2a3n, contribution_gains, r_b2a3n_total) |>
+  pivot_longer(c(r_vnn, r_b2a3n, contribution_gains, r_b2a3n_total),
+               names_to = "mesure", values_to = "taux") |>
+  mutate(
+    nace_r2 = factor(nace_r2, ordre_branches),
+    periode = factor(periode, periodes_r),
+    mesure = factor(mesure,
+      levels = c("r_vnn", "r_b2a3n", "contribution_gains", "r_b2a3n_total"),
+      labels = c("VNN / K", "B2A3N / K", "Gains / K", "Total B2A3N + gains / K")),
+    tooltip = glue("<b>{nace_r2}</b><br>{mesure}<br>{fmt_r(taux)} %"))
+
+gfunc_rentabilite_branches <- function(p) {
+  d <- branches_graph |> filter(periode == p)
+  (ggplot(d) +
+      aes(x = taux, y = nace_r2, color = mesure, group = mesure) +
+      geom_vline(xintercept = 0, linewidth = 0.3, color = "grey70") +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = str_c(nace_r2, mesure)), size = 2) +
+      facet_wrap(vars(mesure), ncol = 2, scales = "free_x") +
+      scale_x_continuous(labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
+      scale_y_discrete(limits = rev(levels(d$nace_r2))) +
+      scale_color_manual(values = set_names(ofce_palette(4), levels(d$mesure))) +
+      labs(x = "% du stock net moyen", y = NULL) +
+      guides(color = "none") +
+      ofce_caption(
+        source = src_rentabilite,
+        champ = "{labels_r[p]}, UE27, huit branches A10 hors L et O-Q.",
+        note = "{note_stock} Pour 2008-2018, les flux et stocks sont d'abord sommés sur les onze années et les 27 pays dans chaque branche, puis les ratios sont calculés : il s'agit d'un agrégat de période, pas de la moyenne des taux annuels. Les panneaux ont des échelles horizontales libres. VNN/K inclut le travail salarié ; B2A3N/K inclut le revenu mixte."))
+}
+
+tabsetize(set_names(map(periodes_r, gfunc_rentabilite_branches), labels_r), active = 1)
+```
+
+En 2022, B2A3N/K est le plus élevé dans K (`r fmt_r(branche_k_2022)` %), devant `r classement_b2_2022$nace_r2[2]` et `r classement_b2_2022$nace_r2[3]`. Les gains de détention modifient le classement du rendement total : ils sont positifs dans les huit branches cette année-là, mais leur amplitude varie. Ces comparaisons décrivent des ratios agrégés ; elles ne corrigent ni les différences de revenu mixte, ni les conventions de dépréciation, ni le passage du stock net au stock productif.
+
+## Robustesse et limites {#sec-robustesse-rentabilite}
+
+### Stock de fin d'année et résidence du calcul en monnaie nationale
+
+Sur le panel 2001-2022, le dénominateur de fin d'année donne en 2022 `r fmt_r(ue22$r_vnn_fin)` % pour VNN/K et `r fmt_r(ue22$r_b2a3n_fin)` % pour B2A3N/K, contre `r fmt_r(ue22$r_vnn)` % et `r fmt_r(ue22$r_b2a3n)` % avec le stock moyen. L'écart vient du dénominateur, pas d'un changement de revenu. Les calculs de prix et de gains précèdent toute conversion en euros ; seul le taux de conversion implicite de la VAB est utilisé ensuite pour agréger les niveaux.
+
+```{r}
+#| label: tbl-controle-prix
+#| tbl-cap: Écarts entre prix implicites des stocks et déflateurs de l'investissement
+
+prix_table <- bind_rows(
+  rc$prix_controle |> mutate(actif = "Total N11N", .before = 1),
+  rc$prix_controle_actifs |>
+    left_join(rc$actifs |> select(asset10, libelle), by = "asset10") |>
+    transmute(actif = libelle, n, mediane_ecart, q1_ecart, q3_ecart,
+              max_abs_ecart, mediane_abs_ecart)) |>
+  mutate(across(c(mediane_ecart, q1_ecart, q3_ecart, max_abs_ecart, mediane_abs_ecart), ~100 * .x))
+
+prix_table |>
+  gt(rowname_col = "actif") |>
+  fmt_number(columns = -c(actif, n), decimals = 2, dec_mark = ",", sep_mark = " ") |>
+  fmt_integer(n, sep_mark = " ") |>
+  cols_label(
+    n = "Cellules", mediane_ecart = "Médiane",
+    q1_ecart = "Q1", q3_ecart = "Q3",
+    max_abs_ecart = "Écart absolu maximal",
+    mediane_abs_ecart = "Médiane des écarts absolus") |>
+  ofce_caption(
+    source = src_rentabilite,
+    champ = "Prix du stock moins déflateur implicite CP_MNAC/PYP_MNAC de la FBCF, en points de pourcentage.",
+    note = "Comparaison sur les cellules où les deux prix sont publiés. Au total, la médiane est de {fmt_point(100 * prix_total$mediane_ecart, 2)} point et la médiane des écarts absolus de {fmt_point(100 * prix_total$mediane_abs_ecart, 2)} point sur {fmt_n(prix_total$n, 0)} cellules. Les deux prix ne mesurent pas exactement le même objet : le premier valorise le stock existant, le second le flux d'investissement. Les écarts sont analysés, non corrigés. La ventilation par actif est limitée par la couverture, notamment pour les logements et les ressources biologiques.") |>
+  ofce::ofce_tab_options()
+```
+
+### Le résidu stock-flux n'est pas une mesure des gains
+
+Le contrôle $K_t-K_{t-1}-I_t+CCF_t$ mélange revalorisation, autres changements de volume, reclassements, catastrophes et écarts statistiques [@ocde2009]. Sur le panel agrégé en 2022, ce résidu représente `r fmt_r(ue22$residu_taux)` % du stock moyen, tandis que le gain CRC/PYR en représente `r fmt_r(ue22$contribution_gains)` % ; le solde `r fmt_r(ue22$autres_variations_taux)` % regroupe toutes les autres variations et les écarts de mesure. Le résidu est donc seulement un contrôle, jamais substitué aux gains de détention.
+
+```{r}
+#| label: tbl-controles-rentabilite
+#| tbl-cap: Contrôles comptables et effectifs des figures
+
+controles_table <- rc$controles |>
+  transmute(
+    controle,
+    n = fmt_n(n, 0),
+    mediane = if_else(is.na(mediane_abs), "—", fmt_point(mediane_abs, 3)),
+    maximum = if_else(is.na(max_abs), "—", fmt_point(max_abs, 3)))
+
+controles_table |>
+  gt(rowname_col = "controle") |>
+  cols_label(n = "Cellules", mediane = "Écart absolu médian", maximum = "Écart absolu maximal") |>
+  ofce_caption(
+    source = src_rentabilite,
+    champ = champ_huit,
+    note = "Les identités et sommes sont testées sur les agrégats Eurostat publiés, sans duplication A10/A64. Les écarts monétaires sont exprimés dans l'unité native de chaque contrôle ; les valeurs nulles publiées ne sont pas transformées en manquants. Les effectifs par année et par figure sont conservés dans rc$effectifs ; le panel total compte {fmt_n(rc$panel_controle$n_cellules, 0)} cellules.") |>
+  ofce::ofce_tab_options()
+```
+
+Les limites principales sont donc de mesure, pas seulement de couverture : revenu mixte non ventilé, impôts sur le capital non isolés, stock productif non publié et prix des stocks différents des déflateurs de FBCF. Les résultats décrivent la comptabilisation du revenu et des prix du capital ; ils n'identifient pas une rentabilité technologique ou causale.
+
+## Interface avec le contrefactuel PIM {#sec-interface-pim}
+
+Le chapitre suivant devra distinguer une récursion comptable avec CCF alternatif d'un véritable inventaire permanent calibré. Dans les deux cas, remplacer la CCF impose de recalculer le revenu net : $VNN^{alt}=B1G-CCF^{alt}$ et $B2A3N^{alt}=B2A3N+CCF^{obs}-CCF^{alt}$. Le stock, les gains et le dénominateur devront également être recalculés.
+
+Les objets `predictions_annuelles_branches_fr` et `reg_panel_branches_fr` conservent désormais les taux prédits de chaque branche française et de chaque année, sans modifier les graphiques agrégés existants. Ils enregistrent aussi `k_net` et `ccf_predit` calculés avec les **stocks observés**. Ces objets préparent les prédictions, mais ne résolvent pas la circularité : appliquer un taux dépendant du stock observé à un nouveau stock contrefactuel exigerait soit une récursion explicite des stocks et de leur composition, soit une composition figée et documentée. Les colonnes `stock_observe` et `composition_observee` rendent cette hypothèse explicite dans les tables.

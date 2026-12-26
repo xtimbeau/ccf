@@ -5,13 +5,23 @@ source("R/setup.r")
 source("R/setup_capital.r")
 ```
 
-La composition du stock ne suffit-elle pas à expliquer les différences de taux de CCF entre branches ? Pour le tester, on régresse le taux de CCF du pays $c$ dans la branche $i$ sur les parts des actifs, avec des effets pays $\gamma_c$ et des effets de branche $\beta_i$ :
+La composition du stock ne suffit-elle pas à expliquer les différences de taux de CCF entre branches ? Pour le tester, on estime d'abord une régression sans effets de branche :
+
+$$
+\tau_{ci}=\alpha+\gamma_c+\delta_B s_{ci,B}+\delta_M s_{ci,M}+\delta_{PI}s_{ci,PI}+\varepsilon_{ci},
+$$
+
+puis on ajoute les effets de branche $\beta_i$ :
 
 $$
 \tau_{ci}=\alpha+\gamma_c+\beta_i+\delta_B s_{ci,B}+\delta_M s_{ci,M}+\delta_{PI}s_{ci,PI}+\varepsilon_{ci}.
 $$
 
-Les autres actifs servent de catégorie de référence pour la composition et la branche A de référence pour les effets de branche. Pour limiter l'influence des valeurs extrêmes du taux de CCF, les observations situées sous le quantile 1 % ou au-dessus du quantile 99 % sont exclues de l'estimation, avec des seuils calculés séparément dans chaque période et chaque année. Sous l'hypothèse que chaque classe d'actifs a le même taux de dépréciation dans toutes les branches, les $\beta_i$ sont nuls. Le test joint de cette hypothèse et les coefficients sont présentés dans @tbl-reg-k ; @fig-effets-branche donne les effets de branche et leurs intervalles de confiance à 95 %.
+Dans ces équations, $c$ indexe le pays et $i$ l'une des huit branches retenues : A, B-E, F, G-I, J, K, M-N et R-U. Dans les modèles annuels, $t$ indexe en outre l'année. La variable expliquée est le taux de CCF, $\tau_{ci}=\mathrm{CCF}_{ci}/K^{net}_{ci}$, où $\mathrm{CCF}_{ci}$ est la consommation de capital fixe et $K^{net}_{ci}$ le stock de capital fixe net du pays $c$ dans la branche $i$.
+
+Les variables $s_{ci,B}=100K_{ci,B}/K^{net}_{ci}$, $s_{ci,M}=100K_{ci,M}/K^{net}_{ci}$ et $s_{ci,PI}=100K_{ci,PI}/K^{net}_{ci}$ sont les parts des autres bâtiments et ouvrages, des machines et équipements et de la propriété intellectuelle dans le stock net, exprimées en points de pourcentage ; $K_{ci,B}$, $K_{ci,M}$ et $K_{ci,PI}$ désignent les stocks nets de ces trois classes d'actifs. $\alpha$ est la constante, $\gamma_c$ un effet fixe pays et $\beta_i$ un effet fixe de branche. Les coefficients $\delta_B$, $\delta_M$ et $\delta_{PI}$ mesurent l'association entre chacune de ces parts et le taux de CCF, à effets pays et de branche constants dans le modèle complet. $\varepsilon_{ci}$ est le terme d'erreur.
+
+Les autres actifs servent de catégorie de référence pour la composition et la branche A de référence pour les effets de branche. Les trois périodes sont estimées séparément ; pour 2008–2018, les niveaux de CCF et de stock sont moyennés sur les années disponibles, avec au moins six années sur onze, avant de calculer les ratios. Pour limiter l'influence des valeurs extrêmes du taux de CCF, les observations situées sous le quantile 1 % ou au-dessus du quantile 99 % sont exclues de l'estimation, avec des seuils calculés séparément dans chaque période et chaque année. Sous l'hypothèse que chaque classe d'actifs a le même taux de dépréciation dans toutes les branches, les $\beta_i$ sont nuls. Le test joint de cette hypothèse et les coefficients sont présentés dans @tbl-reg-k ; @fig-effets-branche donne les effets de branche et leurs intervalles de confiance à 95 %.
 
 ```{r}
 #| label: tbl-reg-k
@@ -246,7 +256,13 @@ ajustement_fr |>
 
 Après exclusion des taux extrêmes, le modèle surestime le taux agrégé français de 0,36 point en 2022, de 0,04 point en 2019 et de 0,32 point sur 2008–2018. L'écart est donc surtout réduit en 2019 et sur la moyenne 2008–2018, où la forte valeur de la branche J est retirée de l'estimation tout en restant prédite dans l'agrégat.
 
-En réestimant la même régression chaque année, on peut suivre l'ajustement depuis 1995 (@fig-ajustement-fr-annuel).
+Pour prolonger l'analyse de l'ajustement français au-delà des trois périodes, on réestime la même régression chaque année depuis 1995 (@fig-ajustement-fr-annuel). Ces coupes annuelles laissent les effets pays et de branche ainsi que les coefficients de composition varier librement dans le temps : elles servent à suivre le niveau de l'ajustement français, non à estimer une tendance. Pour chaque année $t$, le modèle avec la France incluse est :
+
+$$
+\tau_{cit}=\alpha_t+\gamma_{ct}+\beta_{it}+\delta_{B,t}s_{ci,B,t}+\delta_{M,t}s_{ci,M,t}+\delta_{PI,t}s_{ci,PI,t}+\varepsilon_{cit}.
+$$
+
+Tous les coefficients sont donc réestimés année par année, ce qui explique l'indice $t$ porté par l'ensemble des paramètres. Cette souplesse permet de suivre l'évolution de l'ajustement global sans imposer que les relations estimées restent stables, mais chaque estimation repose sur une seule coupe transversale : les variations annuelles sont moins précises et peuvent refléter les changements de couverture des données ou de composition de l'échantillon. Pour la courbe « France exclue », on estime le même modèle sur les autres pays ; l'effet pays français n'étant pas identifiable, les prédictions sont moyennées avec des poids égaux sur les effets pays estimés des autres pays.
 
 ```{r}
 #| label: fig-ajustement-fr-annuel
@@ -312,5 +328,224 @@ pal_ajustement_fr <- set_names(
   girafy(r = 1.5)
 ```
 
-Les effets de branche sont conjointement significatifs sur les trois périodes. La composition observée du capital ne suffit donc pas à expliquer les différences de taux de CCF entre branches. Ce résultat n'identifie toutefois pas une cause technologique propre à chaque branche : l'âge du capital, le cycle d'investissement, les prix relatifs et les conventions comptables peuvent également varier selon les branches.
+Les effets de branche sont conjointement significatifs sur les trois périodes. La composition observée du capital ne suffit donc pas à expliquer les différences de taux de CCF entre branches. Ce résultat n'identifie toutefois pas une cause technologique propre à chaque branche : l'âge du capital, le cycle d'investissement, les prix relatifs et les conventions comptables peuvent également varier selon les branches. Le taux de CCF ne mesure pas non plus le revenu généré par le capital ; les ratios de revenu et les gains de détention sont examinés dans @sec-rentabilite.
 
+## Un panel avec effets fixes pays, branche et année {#sec-tendance-ccf}
+
+Les régressions annuelles précédentes décrivent l'ajustement français avec des coefficients libres d'une année à l'autre, mais ne permettent pas, à elles seules, de tester une tendance : elles produisent une succession de coupes transversales plutôt qu'un coefficient de pente. On empile donc les observations annuelles de 1995 à 2022 dans un panel groupé. Le modèle principal reprend la régression par branche, à laquelle s'ajoutent des effets fixes année :
+
+$$
+\tau_{cit}=\alpha+\gamma_c+\beta_i+\mu_t+\delta_B s_{ci,B,t}+\delta_M s_{ci,M,t}+\delta_{PI}s_{ci,PI,t}+\varepsilon_{cit}.
+$$
+
+Les paramètres $\gamma_c$, $\beta_i$ et $\mu_t$ sont respectivement des effets fixes pays, branche et année. Les coefficients de composition sont communs à tous les pays, toutes les branches et toutes les années. Les effets année capturent les variations communes à toutes les cellules dans une année donnée, y compris une éventuelle tendance commune : celle-ci n'est donc pas estimée séparément. Le filtre des 1 % de taux extrêmes est recalculé séparément chaque année, comme dans @fig-ajustement-fr-annuel.
+
+Pour tester des tendances différenciées entre branches, on ajoute sept interactions entre le temps et les branches autres que A :
+
+$$
+\tau_{cit}=\alpha+\gamma_c+\beta_i+\mu_t+\delta_B s_{ci,B,t}+\delta_M s_{ci,M,t}+\delta_{PI}s_{ci,PI,t}+\sum_{i\neq A}\theta_i\mathbf{1}_{i}(t-1995)+\varepsilon_{cit}.
+$$
+
+Ici, $\mathbf{1}_{i}$ vaut 1 pour la branche $i$ et 0 sinon, et $(t-1995)$ vaut 0 en 1995 et 27 en 2022. Le coefficient $\theta_i=\lambda_i-\lambda_A$ mesure la **différence de pente annuelle entre la branche $i$ et la branche A**, en points de taux de CCF par an. Les effets année absorbent la tendance commune : les pentes absolues $\lambda_i$ ne sont pas identifiées séparément. La nullité conjointe des sept coefficients $\theta_i$ équivaut à l'égalité des huit pentes de branche.
+
+Les erreurs standards sont groupées par pays et les intervalles utilisent une loi de Student avec 26 degrés de liberté. La composition de l'échantillon varie avec les publications disponibles : ces régressions décrivent le panel observé, sans corriger les changements de couverture.
+
+Pour mesurer le taux qui résulterait de la structure productive et des relations estimées dans les autres pays, on réestime les deux modèles **sans la France**. Son effet pays n'étant alors pas identifiable, on retient pour sa prédiction la moyenne non pondérée des effets pays estimés, plutôt que zéro : fixer le coefficient de l'indicatrice française à zéro reviendrait sinon à prendre arbitrairement le pays de référence comme comparaison. Les quantiles utilisés pour exclure les taux extrêmes sont également recalculés sans la France. On prédit ensuite le CCF de chacune des huit branches françaises, puis on agrège les prédictions avec les stocks nets comme poids (@fig-ajustement-fr-panel). Il s'agit d'une prédiction contrefactuelle de la France à partir des autres pays, et non d'un ajustement dans l'échantillon.
+
+```{r}
+#| label: fig-ajustement-fr-panel
+#| fig-asp: 1
+#| fig-cap: Taux de CCF observé et prédit hors France pour la France, panel et modèles annuels, 1995–2022
+
+comparaison_fr <- annualite_fr |>
+  filter(annee %in% annees_tendance) |>
+  select(time, annee, observe = taux_observe, annuel = taux_hors_fr,
+    annuel_bas = bas_hors_fr, annuel_haut = haut_hors_fr) |>
+  left_join(reg_panel_fr, by = c("annee", "time"))
+
+serie_comparaison_fr <- comparaison_fr |>
+  select(time, annee, observe, annuel, panel) |>
+  pivot_longer(c(observe, annuel, panel), names_to = "serie", values_to = "taux") |>
+  mutate(
+    serie = factor(serie, levels = c("observe", "annuel", "panel"),
+      labels = c("Observé", "Modèle annuel", "Panel à effets fixes")),
+    tooltip = glue(
+      "<b>{serie} — {annee}</b><br>Taux de CCF : {fmt_val(taux, 2)} %"))
+
+intervalles_comparaison_fr <- comparaison_fr |>
+  select(time, annee, annuel_bas, annuel_haut, panel_bas, panel_haut) |>
+  pivot_longer(-c(time, annee), names_to = c("serie", "borne"),
+    names_pattern = "(.*)_(bas|haut)", values_to = "taux") |>
+  pivot_wider(names_from = borne, values_from = taux) |>
+  mutate(
+    serie = factor(serie, levels = c("annuel", "panel"),
+      labels = c("Modèle annuel", "Panel à effets fixes")))
+
+pal_comparaison_fr <- set_names(
+  ofce_palette(3), levels(serie_comparaison_fr$serie))
+
+(ggplot(serie_comparaison_fr) +
+    aes(x = time, color = serie, fill = serie, group = serie) +
+    geom_ribbon(
+      data = intervalles_comparaison_fr,
+      aes(ymin = bas, ymax = haut),
+      alpha = 0.12, color = NA, show.legend = FALSE) +
+    geom_line(aes(y = taux), linewidth = 0.65) +
+    geom_point_interactive(
+      aes(y = taux, tooltip = tooltip, data_id = str_c(serie, annee)),
+      shape = 21, size = 1.2, stroke = 0.4, color = "white",
+      hover_nearest = TRUE) +
+    scale_color_manual(
+      aesthetics = c("color", "fill"), values = pal_comparaison_fr, name = NULL) +
+    scale_ofce_date() +
+    scale_y_continuous(
+      labels = ~str_c(fmt_val(.x, 0), " %"),
+      limits = range(c(intervalles_comparaison_fr$bas,
+        intervalles_comparaison_fr$haut, serie_comparaison_fr$taux)) + c(-0.4, 0.4)) +
+    labs(x = NULL, y = "CCF / stock net") +
+    theme(
+      legend.position = "bottom",
+      legend.direction = "horizontal") +
+    guides(color = guide_legend(
+      nrow = 1, override.aes = list(shape = 21, color = "white"))) +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+      champ = "France, huit branches A10 hors L et O-Q, 1995-2022 ; modèles estimés sans la France.",
+      note = "Le taux observé est le rapport des sommes de CCF et de stocks nets sur les huit branches. Les taux prédits sont des moyennes des prédictions des huit branches françaises pondérées par les stocks. Le modèle annuel est réestimé séparément chaque année avec effets pays et branche ; le panel est estimé une seule fois sur 1995-2022 avec effets fixes pays, branche et année et coefficients de composition constants. Dans les deux cas, la France est exclue avant le calcul des quantiles et de l'estimation. Son effet pays n'étant pas identifiable, la prédiction utilise la moyenne non pondérée des effets pays estimés : elle est obtenue en moyennant les prédictions associées à chacun des pays d'estimation, ce qui est invariant au choix du pays de référence. Il s'agit donc d'une prédiction contrefactuelle à effet pays moyen, et non d'un ajustement avec l'effet fixe français. Les huit branches françaises restent prédites, y compris lorsqu'elles sont exclues de l'estimation par le filtre des taux extrêmes. Bandes : intervalles de confiance à 95 % des taux agrégés, erreurs standards HC1 groupées par pays et loi de Student avec nombre de pays d'estimation moins un degrés de liberté, conditionnellement aux stocks et à la composition observés. Elles ne mesurent pas l'incertitude liée au choix d'un effet pays moyen pour la France. Les effets année du panel ne sont pas identifiés après 2022 : aucune prolongation hors de la période d'estimation n'est affichée.")) |>
+  girafy(r = 1.5)
+```
+
+Avec un effet pays moyen, les deux modèles sous-estiment nettement le taux français : sur 1995–2022, l'écart moyen prédiction − observation est de `r fmt_reg(mean(comparaison_fr$panel - comparaison_fr$observe), 2)` point pour le panel et de `r fmt_reg(mean(comparaison_fr$annuel - comparaison_fr$observe), 2)` point pour les modèles annuels. Le panel produit une trajectoire plus stable, avec une variation absolue moyenne d'une année à l'autre de `r fmt_reg(mean(abs(diff(comparaison_fr$panel))), 2)` point, contre `r fmt_reg(mean(abs(diff(comparaison_fr$annuel))), 2)` point pour les coupes annuelles. Les deux prédictions restent toutefois proches : leur écart va de `r fmt_reg(min(comparaison_fr$panel - comparaison_fr$annuel), 2)` à `r fmt_reg(max(comparaison_fr$panel - comparaison_fr$annuel), 2)` point. L'essentiel de l'écart français ne peut donc pas être expliqué par la composition du capital et les effets de branche communs ; il demeure dans un effet propre à la France, que ces prédictions neutralisent volontairement.
+
+```{r}
+#| label: tbl-tendance-k
+#| tbl-cap: Tendances annuelles du taux de CCF dans le panel 1995–2022
+
+r_tendance <- reg_tendance
+fmt_tendance <- function(x) fmt_reg(100 * x, 3)
+fmt_ic_tendance <- function(d) {
+  str_c("[", fmt_tendance(d$bas), " ; ", fmt_tendance(d$haut), "]")
+}
+fmt_test_tendance <- function(d) {
+  str_c("F(", d$df1, ", ", d$df2, ") = ", fmt_reg(d$F, 2),
+    " ; p = ", fmt_p_reg(d$p_value))
+}
+
+pentes_tendance <- r_tendance$pentes |>
+  transmute(
+    variable = str_c("Branche ", str_replace(branche, "M_N", "M-N"), " moins A"),
+    groupe = "Différence de pente par rapport à A",
+    valeur = str_c(fmt_tendance(estimate), " (", fmt_tendance(es), ")"),
+    ic = fmt_ic_tendance(pick(everything())))
+
+tbl_tendance_k <- bind_rows(
+  pentes_tendance,
+  tibble(
+    variable = c(
+      "Test : les huit pentes de branche sont égales",
+      "Test : effets de branche nuls dans le modèle principal"),
+    groupe = "Tests conjoints",
+    valeur = c(
+      fmt_test_tendance(r_tendance$test_egalite),
+      fmt_test_tendance(r_tendance$test_branche)),
+    ic = NA_character_),
+  tibble(
+    variable = c("Observations", "Pays", "Branches", "Années"),
+    groupe = "Échantillon",
+    valeur = as.character(c(r_tendance$nobs, r_tendance$npays, nlevels(r_tendance$data$nace_r2), r_tendance$nannees)),
+    ic = NA_character_)) |>
+  mutate(groupe = factor(groupe, levels = c(
+    "Différence de pente par rapport à A", "Tests conjoints", "Échantillon")))
+
+tbl_tendance_k |>
+  gt(rowname_col = "variable", groupname_col = "groupe") |>
+  cols_label(valeur = "Coefficient (erreur standard) ou test", ic = "IC à 95 %") |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+    champ = "Panel annuel 1995-2022, huit branches A10 hors L et O-Q ; cellules dont les trois principales classes d'actifs sont publiées.",
+    note = "Coefficients et bornes en points de taux de CCF par an ; erreurs standards HC1 groupées par pays entre parenthèses. Le modèle principal inclut des effets fixes pays, branche et année et les parts des bâtiments, machines et propriété intellectuelle. Le modèle de tendances ajoute sept interactions temps × branche : les coefficients mesurent la pente de chaque branche moins celle de A. Les effets année absorbent la tendance commune, qui n'est donc pas estimée séparément. Le test conjoint porte sur les sept différences de pente et équivaut à tester l'égalité des huit pentes. Le second test porte sur les sept effets de branche du modèle principal, avec effets pays et année. Les 1 % de taux extrêmes sont exclus séparément chaque année. Intervalles de Student avec 26 degrés de liberté, conditionnellement aux régresseurs observés.") |>
+  ofce::ofce_tab_options()
+```
+
+```{r}
+#| label: fig-tendance-k
+#| fig-asp: 0.65
+#| fig-cap: Différence de pente annuelle par rapport à la branche A, 1995–2022
+
+d_tendance <- r_tendance$pentes |>
+  mutate(
+    branche = factor(branche, levels = rev(branches_reg[-1]),
+      labels = rev(str_replace(branches_reg[-1], "M_N", "M-N"))),
+    tooltip = glue(
+      "<b>Branche {branche} moins A</b><br>Différence de pente : {fmt_tendance(estimate)} point par an",
+      "<br>IC à 95 % : {fmt_ic_tendance(pick(everything()))}"))
+
+(ggplot(d_tendance) +
+    aes(x = 100 * estimate, y = branche) +
+    geom_vline(xintercept = 0, linewidth = 0.3) +
+    geom_errorbar(
+      aes(xmin = 100 * bas, xmax = 100 * haut),
+      width = 0.18, linewidth = 0.5) +
+    geom_point_interactive(
+      aes(tooltip = tooltip, data_id = branche), size = 2) +
+    scale_x_continuous(labels = ~str_c(fmt_reg(.x, 2), " pt")) +
+    labs(x = "Différence de variation annuelle du taux de CCF (points par an)", y = NULL) +
+    ofce_caption(
+      source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+      champ = "Panel annuel 1995-2022, huit branches A10 hors L et O-Q.",
+      note = "Différences de pente de @tbl-tendance-k par rapport à la branche A, à effets fixes pays, branche et année et composition du capital constants. Une valeur positive indique une pente plus élevée que dans A, sans donner la pente absolue de la branche. Barres : intervalles de confiance à 95 %, erreurs standards HC1 groupées par pays et loi de Student avec 26 degrés de liberté. Les 1 % de taux extrêmes sont exclus séparément chaque année.")) |>
+  girafy(r = 1.5)
+```
+
+Aucune différence de pente par rapport à A n'est significative et le test conjoint ne rejette pas l'égalité des huit pentes : *p* = `r fmt_p_reg(r_tendance$test_egalite$p_value)`. Dans le modèle principal, les effets de branche demeurent conjointement significatifs après introduction des effets pays et année (*p* = `r fmt_p_reg(r_tendance$test_branche$p_value)`). On ne détecte donc pas de tendance différenciée entre branches, sans que cela démontre leur absence : les intervalles restent larges et les effets année absorbent toute tendance commune.
+
+### Robustesse : effets fixes pays × branche et année
+
+Le panel principal contrôle des différences permanentes propres à chaque pays et à chaque branche séparément, mais pas celles propres à chaque couple pays–branche. On remplace donc les effets pays et branche additifs par un effet fixe pour chaque couple, tout en conservant les effets année et la composition du capital (@tbl-tendance-fe-k). Comme précédemment, les effets année absorbent la tendance commune : les coefficients sont les **écarts de pente par rapport à la branche A** et leur nullité conjointe équivaut à l'égalité des huit pentes.
+
+$$
+\tau_{cit}=\alpha_{ci}+\mu_t+\delta_B s_{ci,B,t}+\delta_M s_{ci,M,t}+\delta_{PI}s_{ci,PI,t}+\sum_{i\neq A}\theta_i\,\mathbf{1}_{i}(t-1995)+\varepsilon_{cit},
+$$
+
+où $\theta_i=\lambda_i-\lambda_A$ et $\mathbf{1}_{i}$ vaut 1 si l'observation appartient à la branche $i$, et 0 sinon. Le paramètre $\alpha_{ci}$ est un effet fixe propre au couple pays $c$–branche $i$ et $\mu_t$ un effet fixe année, commun à tous les pays et toutes les branches. Les parts d'actifs et le temps sont définis comme dans les modèles précédents. Cette spécification identifie les tendances à partir des variations temporelles *au sein* de chaque pays–branche, nettes des effets année communs.
+
+```{r}
+#| label: tbl-tendance-fe-k
+#| tbl-cap: Robustesse des tendances avec effets fixes pays × branche et année
+
+r_tendance_fe <- reg_tendance_fe
+contrastes_fe <- r_tendance_fe$contrastes |>
+  transmute(
+    variable = str_c("Branche ", str_replace(branche, "M_N", "M-N"), " moins A"),
+    groupe = "Différence de pente par rapport à A",
+    valeur = str_c(fmt_tendance(estimate), " (", fmt_tendance(es), ")"),
+    ic = fmt_ic_tendance(pick(everything())))
+
+tbl_tendance_fe_k <- bind_rows(
+  contrastes_fe,
+  tibble(
+    variable = "Test conjoint : les huit pentes sont égales",
+    groupe = "Test et échantillon",
+    valeur = fmt_test_tendance(r_tendance_fe$test_egalite),
+    ic = NA_character_),
+  tibble(
+    variable = c("Observations", "Cellules pays × branche", "Pays", "Années"),
+    groupe = "Test et échantillon",
+    valeur = as.character(c(
+      r_tendance_fe$nobs, r_tendance_fe$ncellules,
+      r_tendance_fe$npays, r_tendance_fe$nannees)),
+    ic = NA_character_)) |>
+  mutate(groupe = factor(groupe, levels = c(
+    "Différence de pente par rapport à A", "Test et échantillon")))
+
+tbl_tendance_fe_k |>
+  gt(rowname_col = "variable", groupname_col = "groupe") |>
+  cols_label(valeur = "Différence de pente (erreur standard) ou test", ic = "IC à 95 %") |>
+  ofce_caption(
+    source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_decomp.r.",
+    champ = "Panel annuel 1995-2022, huit branches A10 hors L et O-Q ; cellules dont les trois principales classes d'actifs sont publiées.",
+    note = "Coefficients et bornes en points de taux de CCF par an ; erreurs standards groupées par pays entre parenthèses. La régression inclut 215 effets fixes pays × branche, 28 effets fixes année et les parts des trois principales classes d'actifs. Les coefficients mesurent la pente de chaque branche moins celle de A ; les effets année absorbent la tendance commune, qui n'est donc pas estimée séparément. Le test conjoint porte sur les sept différences de pente. Les 1 % de taux extrêmes sont exclus séparément chaque année. Erreurs standards HC1 groupées par pays avec les corrections de petits échantillons de sandwich::vcovCL, calculées sur le modèle complet à variables indicatrices ; intervalles de Student avec 26 degrés de liberté. Les cellules sont observées entre 7 et 28 années.") |>
+  ofce::ofce_tab_options()
+```
+
+Aucune différence de pente par rapport à A n'est significative. Le test conjoint ne rejette pas l'égalité des pentes : $F(7,26)=$ `r fmt_reg(r_tendance_fe$test_egalite$F, 2)`, *p* = `r fmt_p_reg(r_tendance_fe$test_egalite$p_value)`. On ne détecte donc pas de tendance différenciée après ces contrôles plus stricts, sans que cela démontre leur absence : les intervalles restent larges. Ce test ne porte plus sur les niveaux de branche : ceux-ci sont absorbés par les effets fixes pays × branche et ne peuvent pas être comparés à @tbl-reg-k.

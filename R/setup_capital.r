@@ -5,6 +5,9 @@ kk <- source_data("R/capital.r")
 ca <- source_data("R/capital_a10.r")
 au <- source_data("R/capital_audit.r")
 me <- source_data("R/melodi_patrimoine.r")
+# Rentabilité comptable A10 : revenus, stocks moyens et gains de détention.
+rc <- source_data("R/rentabilite_capital.r")
+date_rentabilite <- date_dl("R/rentabilite_capital.r")
 date_a10 <- date_dl("R/capital_a10.r")
 date_audit <- date_dl("R/capital_audit.r")
 date_melodi <- date_dl("R/melodi_patrimoine.r")
@@ -36,3 +39,6 @@ lbl_flags <- function(geo, dir = "images/flags") {
   }
   set_names( str_c(lbl(geo), " ![](", paths, ")"), geo)
 }
+
+note_moyenne_actifs <- \(p)
+"Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont&a calculés."

@@ -43,6 +43,7 @@ book:
       chapters:
         - capital.qmd
         - branches-capital.qmd
+        - rentabilite-capital.qmd
     - pistes.qmd
     - references.qmd
     - news.qmd

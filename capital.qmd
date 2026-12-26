@@ -11,7 +11,57 @@ $$
 \frac{CCF}{VAB} = \underbrace{\frac{CCF}{K^{net}}}_{\text{taux de CCF}} \times \underbrace{\frac{K^{net}}{VAB}}_{\text{intensité capitalistique}}
 $$
 
-Ce chapitre sépare les deux termes de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). L'analyse par régression des effets de branche et de pays est présentée dans @sec-effet-branche. On suit enfin leur évolution (@sec-ts-k). Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital).
+On commence par suivre l'évolution des deux termes (@sec-ts-k). Ce chapitre les sépare ensuite de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). L'analyse par régression des effets de branche et de pays est présentée dans @sec-effet-branche. Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital). Le passage du taux de CCF au revenu du capital et aux gains de détention est traité dans @sec-rentabilite.
+
+## Évolution du taux de CCF et de l'intensité capitalistique {#sec-ts-k}
+
+Le ratio CCF/VAB, le taux de CCF et l'intensité capitalistique évoluent différemment dans le temps selon les pays (@fig-ts-k). Le périmètre est celui de @sec-decomp-k : huit branches A10, hors L et O-Q, avec les ratios formés sur les sommes des branches.
+
+```{r, results="asis"}
+#| label: fig-ts-k
+#| fig-asp: 0.85
+#| fig-cap: CCF/VAB, taux de CCF et intensité capitalistique (A10, hors L et O-Q)
+
+mesures_k <- c(
+  ccf_vab = "CCF / VAB", taux = "CCF / stock net", intensite = "Stock net / VAB")
+
+ts_pays <- ts_k |>
+  filter(geo %in% pays6, time >= "1995-01-01") |>
+  mutate(geo = factor(geo, pays))
+
+gfunc_ts <- function(m) {
+  d <- ts_pays |>
+    mutate(
+      valeur = .data[[m]],
+      tooltip = glue(
+        "<b>{flag_tt(as.character(geo))} {lbl(geo)}</b>
+        {year(time)}
+        {mesures_k[[m]]} : {round(valeur * 100, 1)} %"))
+
+  (ggplot(d) +
+      aes(x = time, y = valeur, group = geo, color = geo) +
+      geom_line(color = "grey80", layout = "fixed", linewidth = 0.2) +
+      geom_line(linewidth = 0.5) +
+      geom_point_interactive(
+        aes(tooltip = tooltip, data_id = time, fill = geo),
+        size = 1, stroke = 0.5, shape = 21, color = "white",
+        hover_nearest = TRUE, show.legend = FALSE) +
+      facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
+      scale_ofce_date(labels = date1) +
+      scale_color_pays(format = "eurostat") +
+      scale_y_continuous(labels = scales::label_percent(1)) +
+      labs(x = NULL, y = if_else(m == "intensite", "% de la VAB", "%")) +
+      guides(fill = "none", color = "none") +
+      ofce_caption(
+        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r.",
+        champ = "{mesures_k[[m]]}, huit branches A10 hors L et O-Q.",
+        note = "Rapports de sommes sur les huit branches, pour les années où toutes sont publiées. Stock net de fin d'année en coût de remplacement courant. Les traits fins gris rappellent les autres pays."))
+}
+
+tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), active = 2)
+```
+
+TODO : commentaire. Quelles trajectoires de taux et d'intensité derrière l'évolution du ratio CCF/VAB ?
 
 ## Quelle couverture des stocks ? {#sec-couv-k}
 
@@ -247,8 +297,6 @@ cl_lib <- c(
   pi = "Propriété intellectuelle", bio = "Ressources biologiques cultivées")
 
 note_zero_actifs <- "Une cellule non publiée dans L ou O-Q est mise à zéro lorsque les autres branches et cellules retrouvent le total publié à l'arrondi près ; les autres manques ne sont pas imputés."
-note_moyenne_actifs <- \(p) 
-  "Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont&a calculés."
 
 # Niveaux communs aux deux figures : TOTAL - L - O-Q, classe par classe et pour la VAB.
 niveaux_actifs <- function(p) {
@@ -569,54 +617,3 @@ tabsetize(map(onglets_k, gfunc_compo), active = 1)
 ```
 
 TODO : commentaire. Dans quels pays la composition du capital explique-t-elle l'essentiel de l'écart de taux ?
-
-## Évolution du taux de CCF et de l'intensité capitalistique {#sec-ts-k}
-
-Le ratio CCF/VAB, le taux de CCF et l'intensité capitalistique évoluent différemment dans le temps selon les pays (@fig-ts-k). Le périmètre est celui de @sec-decomp-k : huit branches A10, hors L et O-Q, avec les ratios formés sur les sommes des branches.
-
-```{r, results="asis"}
-#| label: fig-ts-k
-#| fig-asp: 0.85
-#| fig-cap: CCF/VAB, taux de CCF et intensité capitalistique (A10, hors L et O-Q)
-
-mesures_k <- c(
-  ccf_vab = "CCF / VAB", taux = "CCF / stock net", intensite = "Stock net / VAB")
-
-ts_pays <- ts_k |>
-  filter(geo %in% pays6, time >= "1995-01-01") |>
-  mutate(geo = factor(geo, pays))
-
-gfunc_ts <- function(m) {
-  d <- ts_pays |>
-    mutate(
-      valeur = .data[[m]],
-      tooltip = glue(
-        "<b>{flag_tt(as.character(geo))} {lbl(geo)}</b>
-        {year(time)}
-        {mesures_k[[m]]} : {round(valeur * 100, 1)} %"))
-
-  (ggplot(d) +
-      aes(x = time, y = valeur, group = geo, color = geo) +
-      geom_line(color = "grey80", layout = "fixed", linewidth = 0.2) +
-      geom_line(linewidth = 0.5) +
-      geom_point_interactive(
-        aes(tooltip = tooltip, data_id = time, fill = geo),
-        size = 1, stroke = 0.5, shape = 21, color = "white",
-        hover_nearest = TRUE, show.legend = FALSE) +
-      facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
-      scale_ofce_date(labels = date1) +
-      scale_color_pays(format = "eurostat") +
-      scale_y_continuous(labels = scales::label_percent(1)) +
-      labs(x = NULL, y = if_else(m == "intensite", "% de la VAB", "%")) +
-      guides(fill = "none", color = "none") +
-      ofce_caption(
-        source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r.",
-        champ = "{mesures_k[[m]]}, huit branches A10 hors L et O-Q.",
-        note = "Rapports de sommes sur les huit branches, pour les années où toutes sont publiées. Stock net de fin d'année en coût de remplacement courant. Les traits fins gris rappellent les autres pays."))
-}
-
-tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), active = 2)
-```
-
-TODO : commentaire. Quelles trajectoires de taux et d'intensité derrière l'évolution du ratio CCF/VAB ?
-

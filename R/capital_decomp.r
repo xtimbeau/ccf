@@ -287,6 +287,20 @@ matrice_prediction <- function(m, newdata) {
     contrasts.arg = m$contrasts, xlev = m$xlevels)
 }
 
+# Prédiction avec l'effet pays moyen des pays d'estimation. Comme le modèle est
+# linéaire, moyenner les matrices de prédiction revient à moyenner les prédictions.
+# Cette convention est invariante au choix du pays de référence des indicatrices.
+matrice_prediction_pays_moyen <- function(m, newdata) {
+  pays_reg <- m$xlevels$geo
+  stopifnot(!is.null(pays_reg), length(pays_reg) >= 2)
+  X_pays <- map(pays_reg, \(g) {
+    matrice_prediction(
+      m,
+      newdata |> mutate(geo = factor(g, levels = pays_reg)))
+  })
+  Reduce(`+`, X_pays) / length(X_pays)
+}
+
 # Estimation et erreur standard groupée par pays d'une moyenne de prédictions.
 # X contient une ligne par branche française et poids les parts des stocks.
 # Les intervalles mesurent l'incertitude des coefficients, conditionnellement
@@ -305,6 +319,32 @@ prediction_agregee <- function(m, X, poids, cluster) {
   tibble(
     taux = 100 * est, es = 100 * es,
     bas = ic_bas, haut = ic_haut)
+}
+
+# Prédictions par branche française, conservées pour le futur contrefactuel PIM.
+# Les taux sont en pourcentage, comme les taux agrégés existants. k_net et les
+# parts de composition restent observés : ces prédictions ne recalculent pas le
+# stock et ne doivent donc pas être appliquées récursivement sans nouvelle hypothèse.
+prediction_branches_fr <- function(m, X, fr, annee, modele, echantillon) {
+  if (nrow(fr) == 0) {
+    return(tibble(
+      annee = annee, time = as.Date(str_c(annee, "-01-01")),
+      modele = modele, echantillon = echantillon,
+      nace_r2 = character(), k_net = double(),
+      taux_predit = double(), ccf_predit = double()))
+  }
+  taux <- if (m$rank < length(coef(m))) {
+    rep(NA_real_, nrow(fr))
+  } else {
+    100 * drop(X %*% coef(m))
+  }
+  tibble(
+    annee = annee, time = as.Date(str_c(annee, "-01-01")),
+    modele = modele, echantillon = echantillon,
+    geo = "FR", nace_r2 = as.character(fr$nace_r2), k_net = fr$k_net,
+    stock_observe = TRUE, composition_observee = TRUE,
+    taux_predit = taux) |>
+    mutate(ccf_predit = k_net * taux_predit / 100)
 }
 
 regression_annuelle_fr <- function(annee) {
@@ -357,12 +397,7 @@ regression_annuelle_fr <- function(annee) {
         borne_basse_hors_fr = 100 * filtre0$bornes[1],
         borne_haute_hors_fr = 100 * filtre0$bornes[2])
     m0 <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d0)
-    X_pays <- map(levels(d0$geo), function(g) {
-      newdata <- fr |>
-        mutate(geo = factor(g, levels = levels(d0$geo)))
-      matrice_prediction(m0, newdata)
-    })
-    X0 <- Reduce(`+`, X_pays) / length(X_pays)
+    X0 <- matrice_prediction_pays_moyen(m0, fr)
     hors <- prediction_agregee(m0, X0, poids, d0$geo)
     resultat <- resultat |>
       mutate(
@@ -381,3 +416,252 @@ reg_annuel_fr <- map_dfr(annees_reg, regression_annuelle_fr) |>
   mutate(
     ecart = taux_ajuste - taux_observe,
     ecart_hors_fr = taux_hors_fr - taux_observe)
+
+# Rejouer les prédictions sans modifier les objets agrégés utilisés par les
+# graphiques existants. Les deux échantillons sont distingués explicitement.
+predictions_annuelles_branches_fr <- map_dfr(annees_reg, \(annee) {
+  d_source <- donnees_regression_annuelle(annee, filtrer_extremes = FALSE)
+  fr <- d_source |> filter(geo == "FR")
+  if (nrow(fr) == 0) return(tibble())
+
+  d <- filtrer_taux_extremes(d_source)$data
+  bind_rows(
+    if (n_distinct(d$geo) >= 2) {
+      m <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d)
+      X <- matrice_prediction(
+        m, fr |> mutate(geo = factor("FR", levels = levels(d$geo))))
+      prediction_branches_fr(m, X, fr, annee, "annuel", "france_incluse")
+    },
+    {
+      d0 <- d_source |>
+        filter(geo != "FR") |>
+        mutate(geo = droplevels(geo)) |>
+        filtrer_taux_extremes() |>
+        pluck("data")
+      if (n_distinct(d0$geo) >= 2) {
+        m0 <- lm(taux ~ geo + nace_r2 + s_batiment + s_machine + s_pi, data = d0)
+        X0 <- matrice_prediction_pays_moyen(m0, fr)
+        prediction_branches_fr(m0, X0, fr, annee, "annuel", "france_exclue")
+      }
+    })
+})
+
+# Extension sur panel annuel : une tendance ne peut pas être identifiée dans les
+# coupes transversales de regression_branches(), ni dans la moyenne 2008-2018.
+# On empile donc les estimations annuelles, en conservant le filtre des taux
+# extrêmes calculé séparément pour chaque année. La période s'arrête en an_k
+# pour rester comparable aux coupes transversales et éviter les années incomplètes.
+annees_tendance <- annees_reg[annees_reg >= 1995 & annees_reg <= an_k]
+annee_debut_tendance <- min(annees_tendance)
+
+donnees_tendance <- map_dfr(annees_tendance, \(a) {
+  donnees_regression_annuelle(a) |>
+    mutate(annee = a, temps = a - annee_debut_tendance)
+}) |>
+  mutate(
+    geo = factor(geo),
+    nace_r2 = factor(nace_r2, levels = setdiff(nace10$a10, hors10_k)))
+
+# Test de Wald avec covariance groupée par pays et loi de Fisher à G - 1 ddl.
+wald_tendance <- function(q, W, df2) {
+  df1 <- length(q)
+  f_stat <- drop(crossprod(q, solve(W, q))) / df1
+  tibble(
+    F = f_stat, df1 = df1, df2 = df2,
+    p_value = pf(f_stat, df1, df2, lower.tail = FALSE))
+}
+
+regression_tendance <- function(d) {
+  branches_reg <- levels(d$nace_r2)
+  annee_debut <- min(d$annee)
+  annee_fin <- max(d$annee)
+  d <- d |>
+    mutate(
+      annee_f = factor(annee),
+      geo = relevel(geo, ref = "FR"))
+  code_branche <- function(x) str_replace_all(x, "[^A-Za-z0-9]", "_")
+  for (i in branches_reg[-1]) {
+    d[[str_c("pente_", code_branche(i))]] <- if_else(
+      d$nace_r2 == i, d$temps, 0)
+  }
+  termes_pentes <- str_c("pente_", code_branche(branches_reg[-1]))
+  controles <- c(
+    "geo", "nace_r2", "annee_f", "s_batiment", "s_machine", "s_pi")
+  m_base <- lm(reformulate(controles, response = "taux"), data = d)
+  # Les effets année absorbent la tendance commune : les sept coefficients sont
+  # les écarts de pente par rapport à la branche A, pas des pentes absolues.
+  m_branches <- lm(
+    reformulate(c(controles, termes_pentes), response = "taux"), data = d)
+  stopifnot(
+    m_base$rank == length(coef(m_base)),
+    m_branches$rank == length(coef(m_branches)),
+    !anyNA(coef(m_base)), !anyNA(coef(m_branches)))
+
+  df2 <- n_distinct(d$geo) - 1
+  crit <- qt(0.975, df2)
+  V_base <- sandwich::vcovCL(m_base, cluster = d$geo, type = "HC1")
+  V_branches <- sandwich::vcovCL(m_branches, cluster = d$geo, type = "HC1")
+  b <- unname(coef(m_branches)[termes_pentes])
+  es <- unname(sqrt(diag(V_branches)[termes_pentes]))
+  pentes <- tibble(
+    branche = branches_reg[-1],
+    term = termes_pentes,
+    estimate = b,
+    es = es) |>
+    mutate(
+      statistic = estimate / es,
+      p_value = 2 * pt(-abs(statistic), df = df2),
+      bas = estimate - crit * es,
+      haut = estimate + crit * es)
+  test_egalite <- wald_tendance(
+    b, V_branches[termes_pentes, termes_pentes, drop = FALSE], df2)
+
+  # Les effets de branche du modèle principal sont testés avec les effets pays
+  # et année. La covariance groupée par pays n'identifie pas la variance des
+  # effets pays eux-mêmes, dont les scores somment à zéro dans chaque pays.
+  idx_branche <- match(str_c("nace_r2", branches_reg[-1]), names(coef(m_base)))
+  test_branche <- wald_tendance(
+    unname(coef(m_base)[idx_branche]),
+    V_base[idx_branche, idx_branche, drop = FALSE], df2)
+
+  list(
+    data = d, m_base = m_base, m_branches = m_branches,
+    pentes = pentes, test_egalite = test_egalite, test_branche = test_branche,
+    nobs = nobs(m_branches), npays = n_distinct(d$geo),
+    nannees = n_distinct(d$annee),
+    annee_debut = annee_debut, annee_fin = annee_fin,
+    r2_ajuste_base = summary(m_base)$adj.r.squared,
+    r2_ajuste_branches = summary(m_branches)$adj.r.squared)
+}
+
+reg_tendance <- regression_tendance(donnees_tendance)
+
+# Prédiction contrefactuelle de la France avec le modèle de panel principal,
+# estimé sans elle. La France est retirée avant le filtre annuel des taux
+# extrêmes, comme dans regression_annuelle_fr(). Son effet pays n'étant pas
+# identifiable, on retient la moyenne non pondérée des effets pays estimés.
+# Les huit branches françaises sources sont prédites, y compris celles exclues
+# de l'estimation, puis agrégées avec les stocks nets comme poids.
+donnees_panel_hors_fr <- map_dfr(annees_tendance, \(a) {
+  d <- donnees_regression_annuelle(a, filtrer_extremes = FALSE) |>
+    filter(geo != "FR") |>
+    mutate(geo = droplevels(geo))
+  filtrer_taux_extremes(d)$data |>
+    mutate(annee = a)
+}) |>
+  mutate(
+    geo = factor(geo),
+    nace_r2 = factor(nace_r2, levels = setdiff(nace10$a10, hors10_k)),
+    annee_f = factor(annee))
+
+reg_panel_hors_fr <- lm(
+  taux ~ geo + nace_r2 + annee_f + s_batiment + s_machine + s_pi,
+  data = donnees_panel_hors_fr)
+stopifnot(
+  reg_panel_hors_fr$rank == length(coef(reg_panel_hors_fr)),
+  !anyNA(coef(reg_panel_hors_fr)),
+  !"FR" %in% levels(donnees_panel_hors_fr$geo))
+
+prediction_panel_hors_fr <- function(m, d, annees, par_branche = FALSE) {
+  predictions <- map(annees, \(a) {
+    fr <- donnees_regression_annuelle(a, filtrer_extremes = FALSE) |>
+      filter(geo == "FR") |>
+      mutate(
+        nace_r2 = factor(nace_r2, levels = levels(d$nace_r2)),
+        annee_f = factor(a, levels = levels(d$annee_f)))
+    if (nrow(fr) == 0) {
+      if (par_branche) return(tibble())
+      return(tibble(
+        annee = a, time = as.Date(str_c(a, "-01-01")),
+        panel = NA_real_, panel_bas = NA_real_, panel_haut = NA_real_))
+    }
+    X <- matrice_prediction_pays_moyen(m, fr)
+    if (par_branche) {
+      return(prediction_branches_fr(
+        m, X, fr, a, "panel_effets_fixes", "france_exclue"))
+    }
+    pred <- prediction_agregee(m, X, fr$k_net / sum(fr$k_net), d$geo)
+    tibble(
+      annee = a, time = as.Date(str_c(a, "-01-01")),
+      panel = pred$taux, panel_bas = pred$bas, panel_haut = pred$haut)
+  })
+  list_rbind(predictions)
+}
+
+reg_panel_fr <- prediction_panel_hors_fr(
+  reg_panel_hors_fr, donnees_panel_hors_fr, annees_tendance)
+reg_panel_branches_fr <- prediction_panel_hors_fr(
+  reg_panel_hors_fr, donnees_panel_hors_fr, annees_tendance, par_branche = TRUE)
+
+# Contrôle : les agrégations branche par branche retrouvent les taux déjà
+# affichés, à l'arrondi numérique près. Les stocks observés restent les poids.
+controle_prediction_annuelle <- predictions_annuelles_branches_fr |>
+  filter(!is.na(taux_predit)) |>
+  summarise(taux = sum(ccf_predit) / sum(k_net) * 100,
+            .by = c(annee, modele, echantillon)) |>
+  inner_join(
+    reg_annuel_fr |>
+      select(annee, france_incluse = taux_ajuste, france_exclue = taux_hors_fr) |>
+      pivot_longer(-annee, names_to = "echantillon", values_to = "aggregate"),
+    by = c("annee", "echantillon")) |>
+  mutate(ecart = taux - aggregate)
+stopifnot(all(abs(controle_prediction_annuelle$ecart) < 1e-8, na.rm = TRUE))
+
+controle_prediction_panel <- reg_panel_branches_fr |>
+  filter(!is.na(taux_predit)) |>
+  summarise(taux = sum(ccf_predit) / sum(k_net) * 100, .by = annee) |>
+  inner_join(reg_panel_fr |> select(annee, aggregate = panel), by = "annee") |>
+  mutate(ecart = taux - aggregate)
+stopifnot(all(abs(controle_prediction_panel$ecart) < 1e-8, na.rm = TRUE))
+
+# Robustesse : effets fixes pays x branche et année. Les effets année absorbent
+# la tendance commune ; seules les différences de pente par rapport à la branche
+# A sont identifiées. Les indicateurs de tendance évitent les noms de coefficients
+# contenant les tirets des branches B-E, G-I et R-U.
+regression_tendance_effets_fixes <- function(d) {
+  branches_reg <- levels(d$nace_r2)
+  code_branche <- function(x) str_replace_all(x, "[^A-Za-z0-9]", "_")
+  d <- d |>
+    mutate(
+      cellule = interaction(geo, nace_r2, drop = TRUE, sep = " / "),
+      annee_f = factor(annee))
+  for (i in branches_reg[-1]) {
+    d[[str_c("pente_", code_branche(i))]] <- if_else(
+      d$nace_r2 == i, d$temps, 0)
+  }
+  termes_pentes <- str_c("pente_", code_branche(branches_reg[-1]))
+  m <- lm(
+    reformulate(
+      c("cellule", "annee_f", "s_batiment", "s_machine", "s_pi", termes_pentes),
+      response = "taux"),
+    data = d)
+  stopifnot(
+    m$rank == length(coef(m)), !anyNA(coef(m)), nobs(m) == nrow(d))
+
+  V <- sandwich::vcovCL(m, cluster = d$geo, type = "HC1")
+  df2 <- n_distinct(d$geo) - 1
+  crit <- qt(0.975, df2)
+  b <- coef(m)
+  contrastes <- tibble(
+    branche = branches_reg[-1],
+    term = termes_pentes,
+    estimate = unname(b[termes_pentes]),
+    es = unname(sqrt(diag(V)[termes_pentes]))) |>
+    mutate(
+      statistic = estimate / es,
+      p_value = 2 * pt(-abs(statistic), df = df2),
+      bas = estimate - crit * es,
+      haut = estimate + crit * es)
+  test_egalite <- wald_tendance(
+    unname(b[termes_pentes]),
+    V[termes_pentes, termes_pentes, drop = FALSE], df2)
+
+  list(
+    data = d, m = m, contrastes = contrastes, test_egalite = test_egalite,
+    nobs = nobs(m), npays = n_distinct(d$geo),
+    ncellules = n_distinct(d$cellule), nannees = n_distinct(d$annee),
+    annee_debut = min(d$annee), annee_fin = max(d$annee),
+    r2_ajuste = summary(m)$adj.r.squared)
+}
+
+reg_tendance_fe <- regression_tendance_effets_fixes(donnees_tendance)
