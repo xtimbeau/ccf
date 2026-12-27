@@ -1,0 +1,20 @@
+{
+  "timing": [9.5715],
+  "date": ["2026-12-27 18:45:42.328238"],
+  "size": [31893440],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/rentabilite_capital.r"],
+  "src_hash": ["1f0201f7651b8e6ea9050ea3001dd7c2c51fb1f1"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["383b03b5c31d9cdfb4f846510868b489"],
+  "priority": [10],
+  "file_size": [5163850],
+  "data_date": ["2026-12-27 18:45:42.602966"],
+  "data_file": ["rentabilite_capital-4262323b_383b03b5c31d9cdfb4f846510868b489.qs2"]
+}

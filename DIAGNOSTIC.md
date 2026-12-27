@@ -1,21 +1,61 @@
 # Diagnostic et suivi des corrections — consommation de capital fixe
 
 **Date du diagnostic :** 18 décembre 2026\
+**Dernière mise à jour :** 27 décembre 2026\
 **Document principal :** `index.qmd`\
 **Scripts de données :** `R/ccf.r`, `R/nace.r`, `R/capital.r`
 
 Les cases non cochées correspondent aux corrections encore à faire. Les numéros de ligne renvoient à l'état actuel des fichiers et pourront bouger après édition. Les constats chiffrés reprennent les calculs déjà effectués sur les données chargées ; ils doivent être revérifiés si le périmètre ou les données changent.
 
+## Suivi du 27 décembre 2026 — figures des effets et tendances
+
+**Fichiers concernés :** `branches-capital.qmd` et `R/capital_decomp.r`. Le suivi opérationnel détaillé est dans `status.md`.
+
+### Corrections effectuées
+
+- [x] `fig-effets-pays` et `fig-effets-branche` conservent leurs deux onglets : **Trois périodes** et **Panel 1995-2022**. Les effets pays des trois coupes restent sans IC ; les effets de branche conservent leurs IC HC1 groupés par pays.
+- [x] La section « Tendances » est alignée sur `regression_tendance()` (`R/capital_decomp.r:489-549`) : un modèle estime la tendance commune sans effets année et le second estime les huit pentes absolues des branches, y compris A.
+- [x] `reg_tendance$coef_commune` et `reg_tendance$test_nullite` existent désormais. Le test d'égalité utilise les sept contrastes $\lambda_i-\lambda_A$ avec leur covariance transformée ; le test des effets de branche est calculé dans le modèle à tendance commune.
+- [x] Le tableau `tbl-tendance-k`, la figure `fig-tendance-k`, le commentaire et le tableau de robustesse `tbl-tendance-fe-k` sont cohérents avec ces objets.
+- [x] Un panel distinct `reg_panel` avec effets fixes pays, branche et année (`R/capital_decomp.r:555-564`) alimente les figures d'effets. `effets_fixes_contrastes()` et les objets `V_panel`, `effets_pays_panel` et `effets_branche_panel` (`R/capital_decomp.r:572-600`) n'utilisent plus l'ancien `reg_tendance$m_base`.
+- [x] Les notes du QMD distinguent ce panel avec effets année des modèles de tendance sans effets année. Les modifications concurrentes préexistantes ont été préservées.
+
+### Validation et points encore ouverts
+
+- [x] Les contrôles de rang, de coefficients finis, de dimensions et de degrés de liberté passent : une tendance commune, huit pentes et des tests avec 8, 7 et 7 restrictions.
+- [x] Une paramétrisation indépendante « tendance commune + sept contrastes » reproduit les valeurs ajustées, les huit pentes et le test d'égalité.
+- [x] Les chunks des tendances s'évaluent : 15 lignes dans le tableau principal, 8 branches dans la figure et 12 lignes dans le tableau de robustesse.
+- [x] `quarto render branches-capital.qmd --to html` aboutit avec le code 0. Aucune erreur R, `cell-output-error`, référence `?@...` ou `Div ... unclosed` n'a été détectée dans les artefacts contrôlés.
+- [x] Le HTML affiche une tendance commune de −0,014 point par an (IC à 95 % [−0,053 ; 0,026]), *p* = 0,793 pour la nullité des pentes et *p* = 0,741 pour leur égalité. La robustesse donne *F*(7,26) = 0,73 et *p* = 0,650.
+- [ ] **Arbitrage statistique toujours ouvert :** les IC pays du panel utilisent `vcov(reg_panel)`, donc les hypothèses usuelles des MCO (homoscédasticité et indépendance), et non une covariance groupée par pays. Ce choix reste à valider ; il ne faut pas le remplacer mécaniquement par `vcovCL()` sur les indicatrices pays.
+- [ ] **Contrôle visuel et PDF toujours ouverts :** inspecter les graphiques HTML et produire/relire le PDF, y compris les deux onglets des tabsets. Le contrôle HTML porte sur la version rendue le 27 décembre ; toute modification ultérieure du QMD impose un nouveau rendu.
+
+Ces points s'ajoutent aux corrections plus anciennes ci-dessous ; ils ne les résolvent pas.
+
+## Audit monétaire du 27 décembre 2026 — euros partout
+
+**Fichiers principaux :** `R/rentabilite_capital.r`, `rentabilite-capital.qmd`, `R/melodi_patrimoine.r`, `R/capital_a10.r`. Le détail opérationnel est dans `status.md`.
+
+- [x] Les imports économiques principaux étaient déjà en `CP_MEUR`/`CRC_MEUR`. Le chapitre de rentabilité utilisait toutefois des séries `MNAC`/`NAC` et une conversion implicite déduite de la VAB. Ils sont remplacés par les séries publiées en euros `CP_MEUR`, `CRC_MEUR`, `PYR_MEUR`, `PYP_MEUR` et `PD_PCH_PRE_EUR`, avec des assertions contre tout retour de colonnes en monnaie nationale.
+- [x] Tous les montants monétaires conservés ou affichés sont en **millions d'euros**. Les ratios, parts et variations de prix restent sans dimension ; les écarts de déflateurs sont en points de pourcentage. Les prédictions françaises `k_net` et `ccf_predit` sont explicitement documentées en millions d'euros.
+- [x] Mélodi n'est plus supposé être en euros sur la seule foi d'un commentaire : `UNIT_MEASURE = "XDC"` et `UNIT_MULT = 6` sont importés et validés. Les valeurs de `fr_actif` sont inchangées.
+- [x] La réconciliation Mélodi/Eurostat est maintenant testée dans `R/capital_a10.r` : 297 comparaisons de stocks et de CCF du total/des branches A10 et 135 comparaisons de stocks par actif, exactement égales à partir de 1999 dans les millésimes communs. Le texte de `capital.qmd` ne revendique pas de réconciliation de la CCF par actif, qui n'est pas testée.
+- [x] La note erronée de `annexe-capital.qmd` qui mentionnait une moyenne de stocks de début et fin d'année est corrigée : le code utilise le stock net de fin d'année.
+- [x] Le pipeline de rentabilité et les rendus HTML des sept chapitres affectés aboutissent avec le code 0, sans erreur R, référence non résolue, ancien code `MNAC/NAC` ou libellé de contrôle obsolète : `capital.qmd`, `annexe-capital.qmd`, `branches-capital.qmd`, `rentabilite-capital.qmd`, `ccf-donnees.qmd`, `ccf-comparaison.qmd` et `ccf-decomposition.qmd`. Le panel reste de 27 pays, huit branches et 4 752 observations sur 2001-2022. Les résultats UE 2022 restent à l'arrondi affiché près : VNN/K 46,6 %, B2A3N/K 16,7 %, gains 8,7 points, total 25,4 %. Des ratios pays/années changent en raison des conversions annuelles publiées en euros.
+- [x] Le contrôle du déflateur implicite `CP_MEUR/PYP_MEUR` contre `PD_PCH_PRE_EUR` porte sur 5 811 cellules : écart absolu médian 0,027 point, maximal 2,922 points. Ne pas attribuer tous les écarts aux arrondis.
+- [ ] **Réserve méthodologique à conserver :** les séries en euros des pays hors zone euro incorporent des taux de change historiques. Les moyennes de stocks entre deux publications annuelles, les gains, les résidus stock-flux et les comparaisons de prix peuvent donc inclure des effets de change et mêler des bases de conversion. Le chapitre le documente ; il ne faut pas les présenter comme des mesures à taux de change constant. Le rendu HTML final est validé techniquement ; l'inspection visuelle et le contrôle du PDF restent ouverts et sont consignés dans `status.md`.
+
 ## Synthèse
 
-Le dernier rendu HTML et PDF aboutit. Les cinq ancres du chapitre sur le capital sont présentes et aucun renvoi croisé non résolu n'a été détecté. La convention « stock net de capital de fin d'année » est maintenant appliquée partout et l'identité annuelle entre les trois ratios est vérifiée à la précision machine.
+Le rendu HTML de `branches-capital.qmd` du 27 décembre 2026 aboutit, sans erreur R ni renvoi croisé non résolu dans les artefacts contrôlés. Les constats antérieurs sur les rendus HTML et PDF d'`index.qmd` sont conservés ci-dessous ; le PDF de `branches-capital.qmd` reste à produire et inspecter. La convention « stock net de capital de fin d'année » est maintenant appliquée partout et l'identité annuelle entre les trois ratios est vérifiée à la précision machine.
 
 Les priorités sont maintenant :
 
-1.  corriger une note de période erronée et plusieurs affirmations chiffrées dans le commentaire ;
-2.  clarifier les références, périmètres et années utilisés dans les comparaisons ;
-3.  terminer les commentaires, la bibliographie et les mentions provisoires ;
-4.  traiter les avertissements techniques puis refaire un rendu complet.
+1.  valider le choix d'inférence pour les IC pays et contrôler visuellement le HTML et le PDF de `branches-capital.qmd` ;
+2.  corriger une note de période erronée et plusieurs affirmations chiffrées dans le commentaire ;
+3.  clarifier les références, périmètres et années utilisés dans les comparaisons ;
+4.  terminer les commentaires, la bibliographie et les mentions provisoires ;
+5.  traiter les avertissements techniques puis refaire un rendu complet.
 
 ## 1. Corrections prioritaires avant publication
 

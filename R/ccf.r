@@ -17,7 +17,8 @@ a10 <- nace |> pull(a10)
 a10_m <- nace |> filter(m) |> pull(a10)
 a10_mhi <- nace |> filter(m, hi) |> pull(a10)
 
-# CCF (P51C) et valeur ajoutée brute (B1G), aux prix courants, toutes branches publiées.
+# CCF (P51C) et valeur ajoutée brute (B1G), aux prix courants, en millions d'euros
+# (CP_MEUR), toutes branches publiées. Aucune série en monnaie nationale n'est mélangée.
 # nama_10_a64 contient aussi les sections (A21), les agrégats A10 et le total : pas besoin de ré-agréger
 # (nama_10_a10 ne publie pas la CCF).
 ccf_all <- "nama_10_a64" |>

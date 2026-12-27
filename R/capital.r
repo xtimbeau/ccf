@@ -8,7 +8,9 @@ a21 <- source_data("nace.r")$a21
 pays <- source_data("nace.r")$pays
 pays_ref <- source_data("nace.r")$pays_ref
 
-# Stock de capital fixe (net N11N, brut N11G) en coût de remplacement courant, par branche.
+# Stock de capital fixe (net N11N, brut N11G) en coût de remplacement courant,
+# en millions d'euros (CRC_MEUR), par branche. La CCF et la VAB sont aussi en
+# millions d'euros (CP_MEUR) : les ratios et sommes ne mélangent pas de devises.
 # Le détail publié dépend du pays : A64 (ou presque), A38 (agrégats de type C16-C18) ou seulement A21.
 stock <- "nama_10_nfa_st" |>
   get_eurostat(

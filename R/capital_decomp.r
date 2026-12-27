@@ -236,8 +236,9 @@ reg_k <- map(periodes_k, regression_branches) |> set_names(periodes_k)
 # Effets pays centrés sur leur moyenne non pondérée dans chaque échantillon.
 # Le centrage ne change pas les prédictions ; il rend les effets comparables
 # entre périodes malgré le changement de pays de référence ou de composition.
-# Pas d'intervalles de confiance : avec un effet fixe par pays, la covariance
-# groupée par pays n'identifie pas la variance de ces effets.
+# Pas d'intervalles groupés par pays : chaque effet fixe est propre à un cluster
+# et son score groupé est nul. La covariance de modèle reste calculable sous ses
+# hypothèses propres, notamment pour le panel où les observations sont répétées.
 effets_pays <- function(r) {
   pays_reg <- levels(r$data$geo)
   b <- coef(r$m1)
@@ -322,9 +323,10 @@ prediction_agregee <- function(m, X, poids, cluster) {
 }
 
 # Prédictions par branche française, conservées pour le futur contrefactuel PIM.
-# Les taux sont en pourcentage, comme les taux agrégés existants. k_net et les
-# parts de composition restent observés : ces prédictions ne recalculent pas le
-# stock et ne doivent donc pas être appliquées récursivement sans nouvelle hypothèse.
+# Les taux sont en pourcentage, comme les taux agrégés existants. k_net, ccf_predit
+# et les stocks sources sont en millions d'euros (CP_MEUR/CRC_MEUR). Les parts de
+# composition restent observées : ces prédictions ne recalculent pas le stock et ne
+# doivent donc pas être appliquées récursivement sans nouvelle hypothèse.
 prediction_branches_fr <- function(m, X, fr, annee, modele, echantillon) {
   if (nrow(fr) == 0) {
     return(tibble(
@@ -471,6 +473,20 @@ wald_tendance <- function(q, W, df2) {
     p_value = pf(f_stat, df1, df2, lower.tail = FALSE))
 }
 
+coef_tendance <- function(m, V, termes, df2) {
+  crit <- qt(0.975, df2)
+  b <- coef(m)
+  tibble(
+    term = termes,
+    estimate = unname(b[termes]),
+    es = unname(sqrt(diag(V)[termes]))) |>
+    mutate(
+      statistic = estimate / es,
+      p_value = 2 * pt(-abs(statistic), df = df2),
+      bas = estimate - crit * es,
+      haut = estimate + crit * es)
+}
+
 regression_tendance <- function(d) {
   branches_reg <- levels(d$nace_r2)
   annee_debut <- min(d$annee)
@@ -480,61 +496,109 @@ regression_tendance <- function(d) {
       annee_f = factor(annee),
       geo = relevel(geo, ref = "FR"))
   code_branche <- function(x) str_replace_all(x, "[^A-Za-z0-9]", "_")
-  for (i in branches_reg[-1]) {
+  for (i in branches_reg) {
     d[[str_c("pente_", code_branche(i))]] <- if_else(
       d$nace_r2 == i, d$temps, 0)
   }
-  termes_pentes <- str_c("pente_", code_branche(branches_reg[-1]))
-  controles <- c(
-    "geo", "nace_r2", "annee_f", "s_batiment", "s_machine", "s_pi")
-  m_base <- lm(reformulate(controles, response = "taux"), data = d)
-  # Les effets année absorbent la tendance commune : les sept coefficients sont
-  # les écarts de pente par rapport à la branche A, pas des pentes absolues.
+  termes_pentes <- str_c("pente_", code_branche(branches_reg))
+  controles <- c("geo", "nace_r2", "s_batiment", "s_machine", "s_pi")
+  # Sans effets année, temps identifie la tendance commune lambda. Dans le
+  # second modèle, les huit interactions temps x branche sont simultanément
+  # incluses avec les effets de branche : chacune estime une pente absolue.
+  m_commune <- lm(
+    reformulate(c(controles, "temps"), response = "taux"), data = d)
   m_branches <- lm(
     reformulate(c(controles, termes_pentes), response = "taux"), data = d)
   stopifnot(
-    m_base$rank == length(coef(m_base)),
+    m_commune$rank == length(coef(m_commune)),
     m_branches$rank == length(coef(m_branches)),
-    !anyNA(coef(m_base)), !anyNA(coef(m_branches)))
+    !anyNA(coef(m_commune)), !anyNA(coef(m_branches)))
 
   df2 <- n_distinct(d$geo) - 1
-  crit <- qt(0.975, df2)
-  V_base <- sandwich::vcovCL(m_base, cluster = d$geo, type = "HC1")
+  V_commune <- sandwich::vcovCL(m_commune, cluster = d$geo, type = "HC1")
   V_branches <- sandwich::vcovCL(m_branches, cluster = d$geo, type = "HC1")
+  coef_commune <- coef_tendance(m_commune, V_commune, "temps", df2)
+  pentes <- coef_tendance(m_branches, V_branches, termes_pentes, df2) |>
+    mutate(branche = branches_reg, .before = term)
   b <- unname(coef(m_branches)[termes_pentes])
-  es <- unname(sqrt(diag(V_branches)[termes_pentes]))
-  pentes <- tibble(
-    branche = branches_reg[-1],
-    term = termes_pentes,
-    estimate = b,
-    es = es) |>
-    mutate(
-      statistic = estimate / es,
-      p_value = 2 * pt(-abs(statistic), df = df2),
-      bas = estimate - crit * es,
-      haut = estimate + crit * es)
-  test_egalite <- wald_tendance(
+  test_nullite <- wald_tendance(
     b, V_branches[termes_pentes, termes_pentes, drop = FALSE], df2)
+  # Contrastes lambda_i - lambda_A : la première ligne de A est soustraite
+  # aux sept autres pour tester l'égalité des huit pentes.
+  A_egalite <- cbind(-1, diag(length(branches_reg) - 1))
+  contrastes_egalite <- drop(A_egalite %*% b)
+  V_egalite <- A_egalite %*%
+    V_branches[termes_pentes, termes_pentes, drop = FALSE] %*% t(A_egalite)
+  test_egalite <- wald_tendance(contrastes_egalite, V_egalite, df2)
 
-  # Les effets de branche du modèle principal sont testés avec les effets pays
-  # et année. La covariance groupée par pays n'identifie pas la variance des
-  # effets pays eux-mêmes, dont les scores somment à zéro dans chaque pays.
-  idx_branche <- match(str_c("nace_r2", branches_reg[-1]), names(coef(m_base)))
+  # Les effets de branche sont testés dans le modèle à tendance commune.
+  termes_branche <- str_c("nace_r2", branches_reg[-1])
   test_branche <- wald_tendance(
-    unname(coef(m_base)[idx_branche]),
-    V_base[idx_branche, idx_branche, drop = FALSE], df2)
+    unname(coef(m_commune)[termes_branche]),
+    V_commune[termes_branche, termes_branche, drop = FALSE], df2)
 
   list(
-    data = d, m_base = m_base, m_branches = m_branches,
-    pentes = pentes, test_egalite = test_egalite, test_branche = test_branche,
+    data = d, m_commune = m_commune, m_branches = m_branches,
+    coef_commune = coef_commune, pentes = pentes,
+    test_nullite = test_nullite, test_egalite = test_egalite,
+    test_branche = test_branche,
     nobs = nobs(m_branches), npays = n_distinct(d$geo),
     nannees = n_distinct(d$annee),
     annee_debut = annee_debut, annee_fin = annee_fin,
-    r2_ajuste_base = summary(m_base)$adj.r.squared,
+    r2_ajuste_commune = summary(m_commune)$adj.r.squared,
     r2_ajuste_branches = summary(m_branches)$adj.r.squared)
 }
 
 reg_tendance <- regression_tendance(donnees_tendance)
+
+# Panel avec effets année, distinct des deux modèles de tendance : il sert aux
+# effets pays et branche et conserve une spécification flexible dans le temps.
+donnees_panel <- donnees_tendance |>
+  mutate(
+    annee_f = factor(annee),
+    geo = relevel(geo, ref = "FR"))
+reg_panel <- lm(
+  taux ~ geo + nace_r2 + annee_f + s_batiment + s_machine + s_pi,
+  data = donnees_panel)
+stopifnot(
+  reg_panel$rank == length(coef(reg_panel)),
+  !anyNA(coef(reg_panel)), nobs(reg_panel) == nrow(donnees_panel))
+
+# Effets pays et branche du panel principal. Les contrastes intègrent le centrage
+# des effets pays : la variance de chaque effet centré tient compte de la covariance
+# avec les autres pays, pas seulement de la variance de sa variable indicatrice.
+# Pour les pays, vcov() suppose des erreurs homoscédastiques et indépendantes :
+# vcovCL() groupée par pays ne peut pas identifier leur variance propre. Les effets
+# de branche conservent la covariance groupée utilisée dans les autres tableaux.
+effets_fixes_contrastes <- function(m, prefixe, niveaux, centrer = FALSE,
+                                    V = vcov(m), df = df.residual(m)) {
+  b <- coef(m)
+  termes <- str_c(prefixe, niveaux)
+  termes <- set_names(if_else(termes %in% names(b), termes, NA_character_), niveaux)
+  A <- matrix(0, nrow = length(niveaux), ncol = length(b),
+    dimnames = list(niveaux, names(b)))
+  for (i in seq_along(niveaux)) {
+    if (!is.na(termes[[i]])) A[i, termes[[i]]] <- 1
+  }
+  if (centrer) A <- sweep(A, 2, colMeans(A))
+  estimate <- drop(A %*% b)
+  es <- sqrt(pmax(0, diag(A %*% V %*% t(A))))
+  crit <- qt(0.975, df)
+  tibble(
+    niveau = niveaux,
+    estimate = estimate,
+    es = es,
+    bas = estimate - crit * es,
+    haut = estimate + crit * es)
+}
+
+V_panel <- sandwich::vcovCL(
+  reg_panel, cluster = donnees_panel$geo, type = "HC1")
+effets_pays_panel <- effets_fixes_contrastes(
+  reg_panel, "geo", levels(donnees_panel$geo), centrer = TRUE)
+effets_branche_panel <- effets_fixes_contrastes(
+  reg_panel, "nace_r2", levels(donnees_panel$nace_r2),
+  V = V_panel, df = n_distinct(donnees_tendance$geo) - 1)
 
 # Prédiction contrefactuelle de la France avec le modèle de panel principal,
 # estimé sans elle. La France est retirée avant le filtre annuel des taux

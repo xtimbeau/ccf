@@ -11,7 +11,7 @@ $$
 \frac{CCF}{VAB} = \underbrace{\frac{CCF}{K^{net}}}_{\text{taux de CCF}} \times \underbrace{\frac{K^{net}}{VAB}}_{\text{intensité capitalistique}}
 $$
 
-On commence par suivre l'évolution des deux termes (@sec-ts-k). Ce chapitre les sépare ensuite de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). L'analyse par régression des effets de branche et de pays est présentée dans @sec-effet-branche. Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital). Le passage du taux de CCF au revenu du capital et aux gains de détention est traité dans @sec-rentabilite.
+Les flux de CCF et de VAB (`CP_MEUR`) et les stocks de capital (`CRC_MEUR`) sont exprimés en millions d'euros ; les comparaisons et agrégations ne mélangent pas les monnaies nationales. On commence par suivre l'évolution des deux termes (@sec-ts-k). Ce chapitre les sépare ensuite de trois façons : branche par branche (@sec-taux-a10), pour l'écart de chaque pays à l'UE27 (@sec-decomp-k), puis selon les actifs qui composent le stock (@sec-actifs et @sec-actifs-fr). L'analyse par régression des effets de branche et de pays est présentée dans @sec-effet-branche. Les comparaisons portent sur les 27 pays en nomenclature A10 ; le détail A64, disponible pour une minorité de pays, est renvoyé en annexe (@sec-annexe-capital). Le passage du taux de CCF au revenu du capital et aux gains de détention est traité dans @sec-rentabilite.
 
 ## Évolution du taux de CCF et de l'intensité capitalistique {#sec-ts-k}
 
@@ -524,7 +524,7 @@ TODO : commentaire. Quelle classe d'actifs porte l'écart d'intensité : bâtime
 
 ## Ce que dit la France par type d'actif {#sec-actifs-fr}
 
-Les comptes de patrimoine de l'Insee, accessibles par la plateforme Mélodi, donnent pour la France la CCF par type d'actif, mais seulement pour l'ensemble de l'économie. On peut donc calculer un taux de CCF par classe d'actifs, c'est-à-dire la CCF de la classe rapportée à son stock net (@fig-taux-fr). Les stocks et la CCF de l'Insee coïncident avec ceux d'Eurostat à l'arrondi près depuis 1999 (avant, les millésimes diffèrent) : le total, les branches A10 et les classes retrouvent les mêmes valeurs.
+Les comptes de patrimoine de l'Insee, accessibles par la plateforme Mélodi, donnent pour la France la CCF par type d'actif, mais seulement pour l'ensemble de l'économie. On peut donc calculer un taux de CCF par classe d'actifs, c'est-à-dire la CCF de la classe rapportée à son stock net (@fig-taux-fr). Dans les millésimes communs depuis 1999, les stocks et la CCF du total et des branches A10, ainsi que les stocks par classe d'actifs, coïncident exactement entre Insee et Eurostat dans les données utilisées ; avant 1999, les millésimes peuvent différer. Ces comparaisons sont testées dans `R/capital_a10.r`.
 
 ```{r}
 #| label: fig-taux-fr
@@ -555,7 +555,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
     ofce_caption(
       source = "Insee, comptes de patrimoine par branches (Mélodi, DD_CNA_PATRIMOINE_BRANCHES), téléchargés le {date_melodi}, code dans R/melodi_patrimoine.r.",
       champ = "France, ensemble de l'économie, 1959-2025.",
-      note = "CCF de chaque classe d'actifs rapportée à son stock net de fin d'année en coût de remplacement. Les machines regroupent les machines et équipements et les systèmes d'armes. Les ressources biologiques cultivées, de poids très faible, ne sont pas représentées."))
+      note = "CCF de chaque classe d'actifs rapportée à son stock net de fin d'année en coût de remplacement. Les séries Mélodi sont validées comme des millions d'euros (UNIT_MEASURE = XDC, UNIT_MULT = 6) avant de former les ratios. Les machines regroupent les machines et équipements et les systèmes d'armes. Les ressources biologiques cultivées, de poids très faible, ne sont pas représentées."))
 
 girafy(gfunc_tfr)
 ```

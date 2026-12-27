@@ -1,0 +1,33 @@
+{
+  "timing": [3.8455],
+  "date": ["2026-12-26 19:07:54.217817"],
+  "size": [28136],
+  "args": {
+    "chemins_projet1": ["/Users/xt/github/ccf"],
+    "chemins_projet2": ["/Users/xt/ccf"],
+    "exclure": ["4ff94aa3-ccd8-4615-a91d-387cda326573"],
+    "libelles_conversations.0a5dc2e4-2523-4f4e-adac-d4c9d50c25b0": ["Décomposition A64"],
+    "libelles_conversations.dac9ed94-dcd8-45fc-ae15-d5bac14a6463": ["Migration du chapitre capital"],
+    "libelles_conversations.dcacd5fb-3f08-43dc-8a7d-8b6844be008c": ["Drapeaux avec marquee"],
+    "libelles_conversations.70ad00d6-e5ac-460a-97ef-7d179e6538ba": ["Tableaux et effets de branche"],
+    "libelles_conversations.d27659d3-a8e8-4580-adc0-266d5811efbb": ["Prédiction France hors échantillon"],
+    "libelles_conversations.7aed2405-62c5-434d-8bd1-dc75e6939b17": ["Rentabilité du capital"],
+    "libelles_conversations.38e6fa74-a21a-4c8a-8c7d-6ac3ec904cac": ["Effets pays du panel"],
+    "libelles_conversations.444bfbf7-a9e7-44b6-858b-837326c5737b": ["Extension des stocks de capital à l'UE27"],
+    "libelles_conversations.174f5f46-b9e2-4784-934a-7489235fd258": ["Couleur du texte ggplot2"]
+  },
+  "lapse": ["day"],
+  "src": ["R/posit_ai.r"],
+  "src_hash": ["090499813b6ebbe4d18288600c6ec175c1069d50"],
+  "arg_hash": ["103bd1ff"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["b2734ceba0423ce85eba5522767aa86b"],
+  "priority": [10],
+  "file_size": [3197],
+  "data_date": ["2026-12-26 19:07:54.249262"],
+  "data_file": ["posit_ai-103bd1ff_b2734ceba0423ce85eba5522767aa86b.qs2"]
+}

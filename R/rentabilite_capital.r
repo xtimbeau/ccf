@@ -4,8 +4,11 @@ library(lubridate)
 
 # Rentabilité comptable par branche A10. Les téléchargements et les calculs sont
 # regroupés ici pour que les chunks du chapitre ne contiennent aucun appel API.
-# Les prix et les gains de détention sont calculés en monnaie nationale ; les
-# conversions en euros interviennent ensuite, uniquement pour les agrégations.
+# Tous les flux et stocks monétaires sont extraits et conservés en millions d'euros
+# (codes MEUR), y compris pour les pays hors zone euro. Les gains de détention sont
+# donc des gains en euros et peuvent incorporer les variations de change. Les ratios
+# et les variations de prix sont sans dimension ; aucun calcul monétaire n'utilise
+# les séries en unités de monnaie nationale (codes MNAC ou NAC).
 
 nace_s <- source_data("nace.r")
 nace10 <- nace_s$nace10
@@ -14,9 +17,8 @@ pays_ref <- nace_s$pays_ref
 
 branches <- setdiff(nace10$a10, c("L", "O-Q"))
 branches_controle <- c(nace10$a10, "TOTAL")
-geos <- c(pays, pays_ref)
-# Les agrégats Eurostat sont téléchargés pour les contrôles, mais jamais additionnés
-# aux pays pour construire une UE27 : cela dupliquerait les niveaux.
+# Seuls les pays sont téléchargés : les agrégats Eurostat ne sont jamais additionnés
+# aux pays pour construire une UE27, ce qui dupliquerait les niveaux.
 geos_donnees <- pays
 an_debut <- 1995L
 an_fin <- 2022L
@@ -100,19 +102,19 @@ fetch_jsonstat <- function(table, filters, depuis = an_debut) {
   d
 }
 
-fetch_revenus <- function(unit) {
+fetch_revenus <- function() {
   fetch_jsonstat(
     "nama_10_a64",
     list(
-      unit = unit,
+      unit = "CP_MEUR",
       na_item = c("B1G", "P51C", "B2A3N", "D1", "D29X39"),
       nace_r2 = branches_controle,
       geo = geos_donnees))
 }
 
-revenus_bruts <- bind_rows(
-  fetch_revenus("CP_MNAC") |> mutate(monnaie = "CP_MNAC"),
-  fetch_revenus("CP_MEUR") |> mutate(monnaie = "CP_MEUR"))
+revenus_bruts <- fetch_revenus() |>
+  mutate(monnaie = "CP_MEUR")
+stopifnot(all(revenus_bruts$unit == "CP_MEUR"))
 
 wide_revenus <- function(d) {
   cle <- c("geo", "time", "nace_r2", "monnaie")
@@ -127,11 +129,9 @@ wide_revenus <- function(d) {
 }
 
 revenus <- wide_revenus(revenus_bruts) |>
-  pivot_wider(
-    names_from = monnaie,
-    values_from = c(B1G, P51C, B2A3N, D1, D29X39,
-                    flag_B1G, flag_P51C, flag_B2A3N, flag_D1, flag_D29X39),
-    names_glue = "{monnaie}_{.value}")
+  rename_with(~str_c("CP_MEUR_", .x),
+              all_of(c("B1G", "P51C", "B2A3N", "D1", "D29X39",
+                       "flag_B1G", "flag_P51C", "flag_B2A3N", "flag_D1", "flag_D29X39")))
 
 # Un appel par actif évite les erreurs 413 de l'API. Le stock 1994 est nécessaire
 # pour construire le stock d'ouverture et le stock moyen de 1995.
@@ -139,7 +139,7 @@ fetch_stocks <- function(asset) {
   fetch_jsonstat(
     "nama_10_nfa_st",
     list(
-      unit = c("CRC_MNAC", "PYR_MNAC", "CRC_MEUR"),
+      unit = c("CRC_MEUR", "PYR_MEUR"),
       asset10 = asset,
       nace_r2 = branches_controle,
       geo = geos_donnees),
@@ -148,6 +148,9 @@ fetch_stocks <- function(asset) {
 }
 
 stocks_bruts <- map(actifs$asset10, fetch_stocks) |> list_rbind()
+stopifnot(
+  all(stocks_bruts$unit %in% c("CRC_MEUR", "PYR_MEUR")),
+  !any(grepl("MNAC|NAC", stocks_bruts$unit)))
 
 stocks <- stocks_bruts |>
   pivot_wider(
@@ -155,19 +158,17 @@ stocks <- stocks_bruts |>
     values_from = c(values, flag),
     names_glue = "{unit}_{.value}") |>
   rename(
-    k_crc = CRC_MNAC_values,
-    k_pyr = PYR_MNAC_values,
-    k_meur_publie = CRC_MEUR_values,
-    flag_k_crc = CRC_MNAC_flag,
-    flag_k_pyr = PYR_MNAC_flag,
-    flag_k_meur = CRC_MEUR_flag) |>
+    k_crc = CRC_MEUR_values,
+    k_pyr = PYR_MEUR_values,
+    flag_k_crc = CRC_MEUR_flag,
+    flag_k_pyr = PYR_MEUR_flag) |>
   left_join(actifs |> select(asset10, actif), by = "asset10")
 
 fetch_investissement <- function(asset) {
   fetch_jsonstat(
     "nama_10_a64_p5",
     list(
-      unit = c("CP_MNAC", "PYP_MNAC", "PD_PCH_PRE_NAC"),
+      unit = c("CP_MEUR", "PYP_MEUR", "PD_PCH_PRE_EUR"),
       na_item = "P51G",
       asset10 = asset,
       nace_r2 = branches_controle,
@@ -176,6 +177,10 @@ fetch_investissement <- function(asset) {
 
 investissement_brut <- map(actifs_investissement$asset10, fetch_investissement) |>
   list_rbind()
+stopifnot(
+  all(investissement_brut$unit %in%
+        c("CP_MEUR", "PYP_MEUR", "PD_PCH_PRE_EUR")),
+  !any(grepl("MNAC|NAC", investissement_brut$unit)))
 
 investissement <- investissement_brut |>
   pivot_wider(
@@ -183,12 +188,12 @@ investissement <- investissement_brut |>
     values_from = c(values, flag),
     names_glue = "{unit}_{.value}") |>
   rename(
-    i_cp = CP_MNAC_values,
-    i_pyp = PYP_MNAC_values,
-    i_deflateur_publie = PD_PCH_PRE_NAC_values,
-    flag_i_cp = CP_MNAC_flag,
-    flag_i_pyp = PYP_MNAC_flag,
-    flag_i_deflateur = PD_PCH_PRE_NAC_flag) |>
+    i_cp = CP_MEUR_values,
+    i_pyp = PYP_MEUR_values,
+    i_deflateur_publie = PD_PCH_PRE_EUR_values,
+    flag_i_cp = CP_MEUR_flag,
+    flag_i_pyp = PYP_MEUR_flag,
+    flag_i_deflateur = PD_PCH_PRE_EUR_flag) |>
   left_join(actifs_investissement, by = "asset10")
 
 # Emplois, heures et indépendants : ces séries permettent de documenter la
@@ -209,8 +214,8 @@ emploi <- emploi_brut |>
     names_glue = "{unit}_{na_item}_{.value}") |>
   rename_with(~str_replace(.x, "_values$", ""), -c(geo, time, nace_r2))
 
-# Base nationale, y compris TOTAL/L/O-Q pour les contrôles de sommes. Les ratios
-# analytiques sont ensuite restreints aux huit branches demandées.
+# Base en millions d'euros, y compris TOTAL/L/O-Q pour les contrôles de sommes.
+# Les ratios analytiques sont ensuite restreints aux huit branches demandées.
 base_controle <- revenus |>
   full_join(
     stocks |> filter(asset10 == "N11N") |> select(-asset10, -actif),
@@ -224,18 +229,16 @@ base_controle <- base_controle |>
   group_by(geo, nace_r2) |>
   mutate(
     annee_ouverture = lag(year(time)),
-    k_ouverture = lag(k_crc),
-    k_ouverture_meur_publie = lag(k_meur_publie)) |>
+    k_ouverture = lag(k_crc)) |>
   ungroup()
 
-# Le taux de conversion implicite de la VAB convertit les flux et les stocks après
-# les calculs nationaux. Il n'intervient jamais dans le calcul des prix CRC/PYR.
+# Tous les niveaux sont déjà publiés en millions d'euros : aucune conversion
+# implicite à partir d'une monnaie nationale n'intervient dans les calculs.
 base_controle <- base_controle |>
   mutate(
-    taux_conversion = CP_MNAC_B1G / CP_MEUR_B1G,
-    vnn = CP_MNAC_B1G - CP_MNAC_P51C,
-    ecart_identite_b2 = CP_MNAC_B2A3N -
-      (CP_MNAC_B1G - CP_MNAC_D1 - CP_MNAC_D29X39 - CP_MNAC_P51C),
+    vnn = CP_MEUR_B1G - CP_MEUR_P51C,
+    ecart_identite_b2 = CP_MEUR_B2A3N -
+      (CP_MEUR_B1G - CP_MEUR_D1 - CP_MEUR_D29X39 - CP_MEUR_P51C),
     k_moyen = if_else(
       annee_ouverture == year(time) - 1L & k_ouverture > 0 & k_crc > 0,
       (k_ouverture + k_crc) / 2, NA_real_),
@@ -247,49 +250,54 @@ base_controle <- base_controle |>
       !is.na(prix_stock) & !is.na(k_moyen_debut),
       (prix_stock - 1) * k_moyen_debut, NA_real_),
     residu_stock_flux = if_else(
-      !is.na(k_ouverture) & !is.na(i_cp) & !is.na(CP_MNAC_P51C),
-      k_crc - k_ouverture - i_cp + CP_MNAC_P51C, NA_real_),
+      !is.na(k_ouverture) & !is.na(i_cp) & !is.na(CP_MEUR_P51C),
+      k_crc - k_ouverture - i_cp + CP_MEUR_P51C, NA_real_),
     autres_variations = residu_stock_flux - gain_detention,
     residu_taux = if_else(k_moyen > 0, residu_stock_flux / k_moyen, NA_real_),
     autres_variations_taux = if_else(
       k_moyen > 0, autres_variations / k_moyen, NA_real_))
 
-# Conversions après calcul des grandeurs nationales. Les colonnes *_meur sont
-# utilisées pour les rapports de sommes ; les colonnes publiées restent des
-# contrôles et ne remplacent pas ces conversions.
+# Alias explicites : toutes ces colonnes sont en millions d'euros, sans conversion.
+# Elles alimentent les rapports de sommes et les contrôles comptables.
 base_controle <- base_controle |>
   mutate(
-    vnn_meur = vnn / taux_conversion,
-    b2a3n_meur = CP_MNAC_B2A3N / taux_conversion,
-    k_moyen_meur = k_moyen / taux_conversion,
-    k_fin_meur = k_crc / taux_conversion,
-    gain_meur = gain_detention / taux_conversion,
-    residu_meur = residu_stock_flux / taux_conversion,
-    autres_variations_meur = autres_variations / taux_conversion,
-    i_meur = i_cp / taux_conversion,
-    ccf_meur = CP_MNAC_P51C / taux_conversion)
+    vnn_meur = vnn,
+    b2a3n_meur = CP_MEUR_B2A3N,
+    k_moyen_meur = k_moyen,
+    k_fin_meur = k_crc,
+    gain_meur = gain_detention,
+    residu_meur = residu_stock_flux,
+    autres_variations_meur = autres_variations,
+    i_meur = i_cp,
+    ccf_meur = CP_MEUR_P51C)
 
 base <- base_controle |>
   filter(geo %in% pays, nace_r2 %in% branches,
          year(time) >= an_debut, year(time) <= an_fin) |>
   mutate(
     r_vnn = if_else(k_moyen > 0, vnn / k_moyen, NA_real_),
-    r_b2a3n = if_else(k_moyen > 0, CP_MNAC_B2A3N / k_moyen, NA_real_),
+    r_b2a3n = if_else(k_moyen > 0, CP_MEUR_B2A3N / k_moyen, NA_real_),
     r_vnn_fin = if_else(k_crc > 0, vnn / k_crc, NA_real_),
-    r_b2a3n_fin = if_else(k_crc > 0, CP_MNAC_B2A3N / k_crc, NA_real_),
+    r_b2a3n_fin = if_else(k_crc > 0, CP_MEUR_B2A3N / k_crc, NA_real_),
     contribution_gains = if_else(k_moyen > 0, gain_detention / k_moyen, NA_real_),
     r_vnn_total = if_else(
       k_moyen > 0 & !is.na(gain_detention),
       (vnn + gain_detention) / k_moyen, NA_real_),
     r_b2a3n_total = if_else(
       k_moyen > 0 & !is.na(gain_detention),
-      (CP_MNAC_B2A3N + gain_detention) / k_moyen, NA_real_))
+      (CP_MEUR_B2A3N + gain_detention) / k_moyen, NA_real_))
 
-stopifnot(!anyDuplicated(base[c("geo", "time", "nace_r2")]))
+stopifnot(
+  !anyDuplicated(base[c("geo", "time", "nace_r2")]),
+  !any(grepl("MNAC|NAC|taux_conversion", names(base))))
 
-# Gains par actif : aucune imputation des logements, ressources biologiques ou
-# autres cellules manquantes. Les gains sont conservés cellule par cellule ; le
-# total N11N reste la mesure principale et n'est pas reconstruit par somme.
+# Les écarts de prix sont sans dimension ; les autres contrôles monétaires sont
+# en millions d'euros. Le déflateur publié est ajouté après son calcul plus bas.
+
+# Gains par actif en millions d'euros : aucune imputation des logements,
+# ressources biologiques ou autres cellules manquantes. Les gains sont conservés
+# cellule par cellule ; le total N11N reste la mesure principale et n'est pas
+# reconstruit par somme. Les prix CRC/PYR sont des rapports de valeurs en euros.
 gains_actifs <- stocks |>
   filter(geo %in% pays, nace_r2 %in% branches, asset10 != "N11N") |>
   arrange(geo, nace_r2, asset10, time) |>
@@ -325,29 +333,7 @@ resume_ecart <- function(d, variable, nom) {
 controle_identite <- base_controle |>
   filter(geo %in% pays, nace_r2 %in% branches,
          year(time) >= an_debut, year(time) <= an_fin) |>
-  resume_ecart("ecart_identite_b2", "Identité B2A3N (écart en millions de monnaie nationale)")
-
-controle_conversion <- base_controle |>
-  filter(geo %in% pays, nace_r2 %in% branches,
-         year(time) >= an_debut, year(time) <= an_fin) |>
-  mutate(
-    ecart_conversion = CP_MEUR_B1G - CP_MNAC_B1G / taux_conversion,
-    ecart_conversion_stock = k_meur_publie - k_crc / taux_conversion,
-    ecart_conversion_stock_rel = abs(ecart_conversion_stock) /
-      pmax(1, abs(k_meur_publie))) |>
-  summarise(
-    controle = "Conversion MNAC vers EUR, VAB et stock CRC (écarts en millions d'euros)",
-    n = sum(!is.na(ecart_conversion_stock)),
-    mediane_abs = median(abs(ecart_conversion_stock), na.rm = TRUE),
-    max_abs = max(abs(ecart_conversion_stock), na.rm = TRUE),
-    mediane_rel = median(ecart_conversion_stock_rel, na.rm = TRUE),
-    max_rel = max(ecart_conversion_stock_rel, na.rm = TRUE)) |>
-  bind_rows(
-    base_controle |>
-      filter(geo %in% pays, nace_r2 %in% branches,
-             year(time) >= an_debut, year(time) <= an_fin) |>
-      mutate(ecart_conversion = CP_MEUR_B1G - CP_MNAC_B1G / taux_conversion) |>
-      resume_ecart("ecart_conversion", "Contrôle arithmétique de conversion de la VAB"))
+  resume_ecart("ecart_identite_b2", "Identité B2A3N (écart en millions d'euros)")
 
 controle_stock_positif <- base |>
   summarise(
@@ -366,14 +352,14 @@ somme_branches <- function(d, variables, nom) {
     mutate(ecart = rowSums(across(all_of(nace10$a10))) - TOTAL) |>
     group_by(variable) |>
     summarise(
-      controle = str_c(nom, " : ", first(variable)),
+      controle = str_c(nom, " : ", first(variable), " (millions d'euros)"),
       n = n(), mediane_abs = median(abs(ecart)), max_abs = max(abs(ecart)),
       .groups = "drop") |>
     select(-variable)
 }
 
 controles_branches <- bind_rows(
-  somme_branches(base_controle, c("CP_MNAC_B1G", "CP_MNAC_P51C", "CP_MNAC_B2A3N"),
+  somme_branches(base_controle, c("CP_MEUR_B1G", "CP_MEUR_P51C", "CP_MEUR_B2A3N"),
                  "Somme des dix branches A10 moins TOTAL"),
   somme_branches(base_controle, c("k_crc", "k_pyr", "i_cp", "i_pyp"),
                  "Somme des dix branches A10 moins TOTAL"))
@@ -384,22 +370,29 @@ controle_actifs <- stocks |>
          year(time) >= an_debut, year(time) <= an_fin) |>
   select(geo, time, nace_r2, asset10, k_crc, k_pyr) |>
   pivot_longer(c(k_crc, k_pyr), names_to = "unit", values_to = "valeur") |>
+  mutate(unit = recode(unit, k_crc = "CRC_MEUR", k_pyr = "PYR_MEUR")) |>
   pivot_wider(names_from = asset10, values_from = valeur) |>
   filter(if_all(all_of(actifs$asset10), ~!is.na(.x))) |>
   mutate(ecart = N111N + N112N + N11MN + N117N + N115N - N11N) |>
   group_by(unit) |>
   summarise(
-    controle = str_c("Somme des cinq actifs moins N11N (", first(unit), ")"),
+    controle = str_c("Somme des cinq actifs moins N11N (millions d'euros, ", first(unit), ")"),
     n = n(), mediane_abs = median(abs(ecart)), max_abs = max(abs(ecart)),
     .groups = "drop")
 
 controles <- bind_rows(
-  controle_identite, controle_conversion, controle_stock_positif,
-  controles_branches, controle_actifs)
+  controle_identite, controle_stock_positif,
+  controles_branches, controle_actifs) |>
+  mutate(unite = case_when(
+    str_detect(controle, "Stocks CRC ou PYR") ~ "cellules",
+    TRUE ~ "millions d'euros"))
 
 # Comparaison des prix implicites des stocks et des déflateurs de FBCF, au total
 # et par actif lorsque les deux publications existent. Les codes N11N/N11G sont
 # rapprochés par classe économique, sans supposer que leurs prix sont identiques.
+# Toutes les valeurs monétaires sont en euros. Pour les pays hors zone euro, les
+# conversions annuelles peuvent faire différer les effets de change des deux ratios :
+# l'écart n'est donc pas interprété comme une divergence pure de prix domestiques.
 comparaison_prix_actifs <- gains_actifs |>
   inner_join(
     stock_vers_investissement |> select(asset_stock, asset_investissement),
@@ -413,18 +406,21 @@ comparaison_prix_actifs <- gains_actifs |>
     variation_prix_stock = prix_stock - 1,
     variation_deflateur_fbcf = if_else(i_pyp > 0, i_cp / i_pyp - 1, NA_real_),
     deflateur_publie = i_deflateur_publie / 100,
-    ecart_prix = variation_prix_stock - variation_deflateur_fbcf) |>
+    ecart_prix = variation_prix_stock - variation_deflateur_fbcf,
+    ecart_deflateur_publie = variation_deflateur_fbcf - deflateur_publie) |>
   select(geo, time, nace_r2, asset10, actif, variation_prix_stock,
-         variation_deflateur_fbcf, deflateur_publie, ecart_prix)
+         variation_deflateur_fbcf, deflateur_publie, ecart_prix,
+         ecart_deflateur_publie)
 
 comparaison_prix <- base |>
   mutate(
     variation_prix_stock = prix_stock - 1,
     variation_deflateur_fbcf = if_else(i_pyp > 0, i_cp / i_pyp - 1, NA_real_),
     deflateur_publie = i_deflateur_publie / 100,
-    ecart_prix = variation_prix_stock - variation_deflateur_fbcf) |>
+    ecart_prix = variation_prix_stock - variation_deflateur_fbcf,
+    ecart_deflateur_publie = variation_deflateur_fbcf - deflateur_publie) |>
   select(geo, time, nace_r2, variation_prix_stock, variation_deflateur_fbcf,
-         deflateur_publie, ecart_prix, flag_k_crc, flag_k_pyr,
+         deflateur_publie, ecart_prix, ecart_deflateur_publie, flag_k_crc, flag_k_pyr,
          flag_i_cp, flag_i_pyp, flag_i_deflateur)
 
 resume_prix <- function(d, ...) {
@@ -443,6 +439,17 @@ resume_prix <- function(d, ...) {
 prix_controle <- resume_prix(comparaison_prix)
 prix_controle_actifs <- resume_prix(comparaison_prix_actifs, asset10, actif)
 
+controle_deflateur <- comparaison_prix |>
+  filter(!is.na(ecart_deflateur_publie)) |>
+  summarise(
+    controle = "Déflateur implicite CP_MEUR/PYP_MEUR moins PD_PCH_PRE_EUR",
+    n = n(),
+    mediane_abs = 100 * median(abs(ecart_deflateur_publie)),
+    max_abs = 100 * max(abs(ecart_deflateur_publie)),
+    unite = "points de pourcentage")
+
+controles <- bind_rows(controles, controle_deflateur)
+
 prix_plus_grands_ecarts <- comparaison_prix |>
   filter(!is.na(ecart_prix)) |>
   arrange(desc(abs(ecart_prix))) |>
@@ -460,7 +467,7 @@ residu_controle <- base |>
 # Couverture : nombre de pays disposant des huit branches pour chaque variable.
 couverture_long <- bind_rows(
   revenus_bruts |>
-    filter(monnaie == "CP_MNAC", geo %in% pays, nace_r2 %in% branches) |>
+    filter(monnaie == "CP_MEUR", geo %in% pays, nace_r2 %in% branches) |>
     transmute(geo, time, nace_r2, variable = na_item, valeur = values, flag),
   stocks_bruts |>
     filter(geo %in% pays, nace_r2 %in% branches) |>
@@ -528,7 +535,7 @@ panel_controle <- tibble(
   complet_ue27 = length(pays_panel) == length(pays) &&
     nrow(panel_eq) == length(pays) * length(branches) * (an_fin - an_panel + 1L))
 
-# Agrégation par rapports de sommes en euros. Chaque mesure est calculée sur un
+# Agrégation par rapports de sommes en millions d'euros. Chaque mesure est calculée sur un
 # échantillon complet numérateur-dénominateur : en particulier, les flux des
 # cellules sans stock moyen ne sont jamais ajoutés au numérateur seul.
 agreger_rentabilite <- function(d, cles) {
@@ -664,6 +671,7 @@ return(list(
   comparaison_prix_actifs = comparaison_prix_actifs,
   prix_controle = prix_controle,
   prix_controle_actifs = prix_controle_actifs,
+  controle_deflateur = controle_deflateur,
   prix_plus_grands_ecarts = prix_plus_grands_ecarts,
   residu_controle = residu_controle,
   residu_stock_flux = base |> select(geo, time, nace_r2, residu_stock_flux,

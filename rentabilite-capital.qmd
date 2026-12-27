@@ -19,13 +19,14 @@ fmt_point <- function(x, digits = 1) {
 
 src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
 champ_huit <- "Huit branches A10 hors L et O-Q : A, B-E, F, G-I, J, K, M_N et R-U."
-note_stock <- "Stock net moyen, moyenne du stock de fin d'année précédente et de fin d'année courante, en coût de remplacement courant. Les agrégats sont des rapports de sommes après conversion en euros ; ils ne sont pas des moyennes de taux. Les gains de détention sont calculés en monnaie nationale avant conversion."
+note_stock <- "Stock net moyen, moyenne des valeurs publiées en millions d'euros du stock de fin d'année précédente et du stock de fin d'année courante, en coût de remplacement courant. Les agrégats sont des rapports de sommes en euros, pas des moyennes de taux. Pour les pays hors zone euro, les valeurs annuelles publiées intègrent les taux de change historiques : les moyennes de stocks, gains et résidus peuvent donc inclure des effets de change et ne sont pas des calculs à taux de change constant."
 
 ue22 <- rc$ue_ensemble_panel |> filter(year(time) == 2022)
 ue19 <- rc$ue_ensemble_panel |> filter(year(time) == 2019)
 ue08 <- rc$ue_ensemble_panel |> filter(year(time) == 2008)
 prix_total <- rc$prix_controle
 controle_b2 <- rc$controles |> filter(str_detect(controle, "Identité B2A3N"))
+controle_deflateur <- rc$controle_deflateur
 
 n_pays_couv <- function(variable, annee) {
   rc$couverture |>
@@ -47,11 +48,11 @@ libelle_pays_ratio <- function(mesure, annee) {
     str_c(collapse = ", ")
 }
 
-couv_crc_1995 <- n_pays_couv("N11N_CRC_MNAC", 1995)
-couv_crc_2000 <- n_pays_couv("N11N_CRC_MNAC", 2000)
-couv_pyr_1995 <- n_pays_couv("N11N_PYR_MNAC", 1995)
-couv_pyr_1996 <- n_pays_couv("N11N_PYR_MNAC", 1996)
-couv_pyr_2000 <- n_pays_couv("N11N_PYR_MNAC", 2000)
+couv_crc_1995 <- n_pays_couv("N11N_CRC_MEUR", 1995)
+couv_crc_2000 <- n_pays_couv("N11N_CRC_MEUR", 2000)
+couv_pyr_1995 <- n_pays_couv("N11N_PYR_MEUR", 1995)
+couv_pyr_1996 <- n_pays_couv("N11N_PYR_MEUR", 1996)
+couv_pyr_2000 <- n_pays_couv("N11N_PYR_MEUR", 2000)
 couv_moyen_1995 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 1995)
 couv_moyen_1996 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 1996)
 couv_moyen_2001 <- n_pays_ratio("Stock moyen : VNN/K et B2A3N/K", 2001)
@@ -74,41 +75,40 @@ Pour le pays $c$, la branche $i$ et l'année $t$, la valeur ajoutée nette recal
 $$
 VNN_{cit}=B1G_{cit}-P51C_{cit},\qquad
 r^{VNN}_{cit}=\frac{VNN_{cit}}{\overline K_{cit}},
-$$
-$$
+$$ $$
 r^{B2A3N}_{cit}=\frac{B2A3N_{cit}}{\overline K_{cit}}.
 $$
 
 Le premier ratio inclut la rémunération des salariés : il mesure le revenu net généré par unité de capital, **pas le seul rendement du capital**. Le second exclut cette rémunération, mais `B2A3N` additionne l'excédent net d'exploitation et le revenu mixte. Il conserve donc la part travail du revenu des indépendants et surestime le revenu du capital lorsque ceux-ci sont nombreux [@eurostat2013].
 
-L'identité comptable attendue est $B2A3N=B1G-D1-D29X39-P51C$. Sur les `r fmt_n(controle_b2$n, 0)` cellules des huit branches, l'écart médian absolu est inférieur à `r fmt_point(controle_b2$mediane_abs, 6)` million de monnaie nationale et le maximum est de `r fmt_point(controle_b2$max_abs, 0)` million : les écarts sont documentés, non corrigés. `D29X39` n'est pas ajouté au numérateur `B2A3N`, car il contient des impôts et subventions qui ne sont pas tous liés au capital.
+L'identité comptable attendue est $B2A3N=B1G-D1-D29X39-P51C$. Sur les `r fmt_n(controle_b2$n, 0)` cellules des huit branches, l'écart médian absolu est inférieur à `r fmt_point(controle_b2$mediane_abs, 6)` million d'euros et le maximum est de `r fmt_point(controle_b2$max_abs, 0)` millions d'euros : les écarts sont documentés, non corrigés. `D29X39` n'est pas ajouté au numérateur `B2A3N`, car il contient des impôts et subventions qui ne sont pas tous liés au capital.
 
 Le manuel de l'OCDE retient, pour une approche plus stricte, une ventilation du revenu mixte entre travail et capital, certains impôts liés au capital et le **stock productif** au dénominateur [@ocde2009]. Or `nama_10_a64_e` fournit emplois, heures, salariés et indépendants, mais pas le revenu mixte seul ni les impôts sur le capital. Sur les `r fmt_n(nrow(rc$diagnostic_mixte), 0)` cellules, les salariés et les indépendants en personnes sont publiés respectivement dans `r fmt_n(sum(rc$diagnostic_mixte$n_salaries), 0)` et `r fmt_n(sum(rc$diagnostic_mixte$n_independants), 0)` cas. Cette couverture ne suffit pas à identifier la rémunération à imputer aux indépendants. Nous ne revendiquons donc pas ici la formule OCDE stricte et ne substituons pas silencieusement le stock net publié au stock productif.
 
 ## Données et couverture {#sec-couv-rentabilite}
 
-Les revenus sont extraits de `nama_10_a64`, les stocks nets par actif de `nama_10_nfa_st`, l'investissement et ses prix de `nama_10_a64_p5`, et les emplois de `nama_10_a64_e`. Les drapeaux Eurostat sont conservés dans `rc$missingness` ; un zéro publié demeure un zéro, tandis qu'une valeur absente reste manquante. La table `nama_10_nfa_fl` n'est pas diffusée par l'API : aucune série explicite de gains de détention n'y est téléchargée.
+Les revenus sont extraits de `nama_10_a64`, les stocks nets par actif de `nama_10_nfa_st`, l'investissement et ses prix de `nama_10_a64_p5`, et les emplois de `nama_10_a64_e`. Tous les montants monétaires sont extraits en millions d'euros (`CP_MEUR`, `CRC_MEUR`, `PYR_MEUR`, `PYP_MEUR`) ; le déflateur publié est `PD_PCH_PRE_EUR`. Aucune série en unité de monnaie nationale n'entre dans les calculs. Pour les pays hors zone euro, Eurostat utilise des taux de change historiques pour les séries en euros : les comparaisons temporelles et les moyennes de stocks doivent donc être lues avec cette convention. Les drapeaux Eurostat sont conservés dans `rc$missingness` ; un zéro publié demeure un zéro, tandis qu'une valeur absente reste manquante. La table `nama_10_nfa_fl` n'est pas diffusée par l'API : aucune série explicite de gains de détention n'y est téléchargée.
 
 ```{r}
 #| label: tbl-couv-rentabilite
 #| tbl-cap: Couverture des variables sur les huit branches A10
 
 couv_variables <- tribble(
-  ~mesure, ~variable, ~table, ~monnaie,
-  "VAB brute, CCF, B2A3N, D1, D29X39", "B1G, P51C, B2A3N, D1, D29X39", "nama_10_a64", "MNAC et EUR",
-  "Stock net total", "N11N, CRC", "nama_10_nfa_st", "MNAC et EUR",
-  "Prix du stock total", "N11N, PYR", "nama_10_nfa_st", "MNAC",
-  "Investissement total", "N11G, P51G, CP et PYP", "nama_10_a64_p5", "MNAC",
-  "Déflateur de l'investissement", "N11G, PD_PCH_PRE_NAC", "nama_10_a64_p5", "Indice",
+  ~mesure, ~variable, ~table, ~unite,
+  "VAB brute, CCF, B2A3N, D1, D29X39", "B1G, P51C, B2A3N, D1, D29X39", "nama_10_a64", "Millions d'euros (CP_MEUR)",
+  "Stock net total", "N11N, CRC", "nama_10_nfa_st", "Millions d'euros (CRC_MEUR)",
+  "Stock aux prix de l'année précédente", "N11N, PYR", "nama_10_nfa_st", "Millions d'euros (PYR_MEUR)",
+  "Investissement total", "N11G, P51G, CP et PYP", "nama_10_a64_p5", "Millions d'euros (CP_MEUR, PYP_MEUR)",
+  "Variation du déflateur de l'investissement", "N11G, PD_PCH_PRE_EUR", "nama_10_a64_p5", "Pourcentage",
   "Emplois et heures", "EMP_DC, SAL_DC, SELF_DC", "nama_10_a64_e", "Milliers")
 
 annees_couv <- c(1995, 2000, 2001, 2022)
 code_couv <- c(
   "VAB brute, CCF, B2A3N, D1, D29X39" = "B1G",
-  "Stock net total" = "N11N_CRC_MNAC",
-  "Prix du stock total" = "N11N_PYR_MNAC",
-  "Investissement total" = "N11G_CP_MNAC",
-  "Déflateur de l'investissement" = "N11G_PD_PCH_PRE_NAC",
+  "Stock net total" = "N11N_CRC_MEUR",
+  "Stock aux prix de l'année précédente" = "N11N_PYR_MEUR",
+  "Investissement total" = "N11G_CP_MEUR",
+  "Variation du déflateur de l'investissement" = "N11G_PD_PCH_PRE_EUR",
   "Emplois et heures" = "THS_PER_EMP_DC")
 
 couv_table <- couv_variables |>
@@ -120,11 +120,11 @@ couv_table <- couv_variables |>
       select(code = variable, annee, n_pays_complets),
     by = "code") |>
   pivot_wider(names_from = annee, values_from = n_pays_complets) |>
-  select(mesure, table, monnaie, all_of(as.character(annees_couv)))
+  select(mesure, table, unite, all_of(as.character(annees_couv)))
 
 couv_table |>
   gt(rowname_col = "mesure") |>
-  cols_label(table = "Table Eurostat", monnaie = "Monnaie") |>
+  cols_label(table = "Table Eurostat", unite = "Unité") |>
   fmt_number(columns = all_of(as.character(annees_couv)), decimals = 0,
              dec_mark = ",", sep_mark = " ") |>
   sub_missing(missing_text = "n.d.") |>
@@ -135,7 +135,7 @@ couv_table |>
   ofce::ofce_tab_options()
 ```
 
-Le stock total `N11N` couvre les huit branches pour `r couv_crc_1995` pays en 1995-1999 et pour les `r couv_crc_2000` pays à partir de 2000. Le couple `CRC_MNAC`/`PYR_MNAC` nécessaire aux prix et aux gains est complet pour les 27 pays sur 2001-2022. En monnaie nationale, `r couv_pyr_1995` pays ont les huit branches en 1995, `r couv_pyr_1996` en 1996-1999 et `r couv_pyr_2000` en 2000 pour `PYR_MNAC`. Le stock moyen réduit encore l'échantillon initial : `r couv_moyen_1995` pays (`r pays_moyen_1995`) en 1995, faute de stock 1994 publié pour les autres, puis `r couv_moyen_1996` en 1996-2000. **Le panel de référence est donc équilibré sur 2001-2022**, avec `r rc$panel_controle$n_pays` pays, huit branches et `r fmt_n(rc$panel_controle$n_cellules, 0)` observations ; les années antérieures sont seulement un échantillon disponible.
+Le stock total `N11N` en millions d'euros couvre les huit branches pour `r couv_crc_1995` pays en 1995-1999 et pour les `r couv_crc_2000` pays à partir de 2000. Le couple `CRC_MEUR`/`PYR_MEUR` nécessaire aux prix et aux gains est complet pour les 27 pays sur 2001-2022. En euros, `r couv_pyr_1995` pays ont les huit branches en 1995, `r couv_pyr_1996` en 1996-1999 et `r couv_pyr_2000` en 2000 pour `PYR_MEUR`. Le stock moyen réduit encore l'échantillon initial : `r couv_moyen_1995` pays (`r pays_moyen_1995`) en 1995, faute de stock 1994 publié pour les autres, puis `r couv_moyen_1996` en 1996-2000. **Le panel de référence est donc équilibré sur 2001-2022**, avec `r rc$panel_controle$n_pays` pays, huit branches et `r fmt_n(rc$panel_controle$n_cellules, 0)` observations ; les années antérieures sont seulement un échantillon disponible.
 
 ```{r}
 #| label: tbl-couv-actifs-rentabilite
@@ -144,9 +144,9 @@ Le stock total `N11N` couvre les huit branches pour `r couv_crc_1995` pays en 19
 couv_actifs_2022 <- rc$couverture |>
   filter(year(time) == 2022,
          variable %in% str_c(rep(rc$actifs$asset10, each = 2),
-                             rep(c("_CRC_MNAC", "_PYR_MNAC"), times = nrow(rc$actifs)))) |>
-  mutate(unit = if_else(str_ends(variable, "CRC_MNAC"), "CRC", "PYR"),
-         asset10 = str_remove(variable, "_(CRC|PYR)_MNAC")) |>
+                             rep(c("_CRC_MEUR", "_PYR_MEUR"), times = nrow(rc$actifs)))) |>
+  mutate(unit = if_else(str_ends(variable, "CRC_MEUR"), "CRC", "PYR"),
+         asset10 = str_remove(variable, "_(CRC|PYR)_MEUR")) |>
   select(asset10, unit, n_pays_complets) |>
   pivot_wider(names_from = unit, values_from = n_pays_complets) |>
   left_join(rc$actifs |> select(asset10, libelle), by = "asset10") |>
@@ -155,7 +155,7 @@ couv_actifs_2022 <- rc$couverture |>
 couv_actifs_2022 |>
   gt(rowname_col = "actif") |>
   fmt_number(columns = c(CRC, PYR), decimals = 0, dec_mark = ",", sep_mark = " ") |>
-  cols_label(CRC = "CRC_MNAC", PYR = "PYR_MNAC") |>
+  cols_label(CRC = "CRC_MEUR", PYR = "PYR_MEUR") |>
   ofce_caption(
     source = src_rentabilite,
     champ = "Année 2022, huit branches A10 hors L et O-Q.",
@@ -237,7 +237,7 @@ $$
 r^{total}_{cit}=\frac{RevenuCapital_{cit}+Z_{cit}}{\overline K_{cit}}.
 $$
 
-Cette mesure reste une approximation sur **stock net moyen**, et non le rendement total sur stock productif du manuel OCDE. Les gains sont des variations nominales de prix des actifs, calculées en monnaie nationale pour ne pas incorporer les variations de change [@ocde2009].
+Cette mesure reste une approximation sur **stock net moyen**, et non le rendement total sur stock productif du manuel OCDE. Les stocks et les gains sont calculés à partir des valeurs publiées en millions d'euros. Pour les pays hors zone euro, les taux de change historiques entrant dans ces séries peuvent donc affecter les gains et les moyennes de stocks ; il ne s'agit pas d'une mesure à taux de change constant [@ocde2009].
 
 ```{r}
 #| label: fig-rentabilite-total
@@ -324,9 +324,9 @@ En 2022, B2A3N/K est le plus élevé dans K (`r fmt_r(branche_k_2022)` %), devan
 
 ## Robustesse et limites {#sec-robustesse-rentabilite}
 
-### Stock de fin d'année et résidence du calcul en monnaie nationale
+### Stock de fin d'année et valeurs publiées en euros
 
-Sur le panel 2001-2022, le dénominateur de fin d'année donne en 2022 `r fmt_r(ue22$r_vnn_fin)` % pour VNN/K et `r fmt_r(ue22$r_b2a3n_fin)` % pour B2A3N/K, contre `r fmt_r(ue22$r_vnn)` % et `r fmt_r(ue22$r_b2a3n)` % avec le stock moyen. L'écart vient du dénominateur, pas d'un changement de revenu. Les calculs de prix et de gains précèdent toute conversion en euros ; seul le taux de conversion implicite de la VAB est utilisé ensuite pour agréger les niveaux.
+Sur le panel 2001-2022, le dénominateur de fin d'année donne en 2022 `r fmt_r(ue22$r_vnn_fin)` % pour VNN/K et `r fmt_r(ue22$r_b2a3n_fin)` % pour B2A3N/K, contre `r fmt_r(ue22$r_vnn)` % et `r fmt_r(ue22$r_b2a3n)` % avec le stock moyen. L'écart vient du dénominateur, pas d'un changement de revenu. Tous les niveaux sont extraits en millions d'euros et agrégés sans conversion à partir d'une monnaie nationale. Pour les pays hors zone euro, les valeurs de chaque année sont celles publiées par Eurostat aux taux de change historiques ; une moyenne entre deux années peut donc mêler des bases de change différentes.
 
 ```{r}
 #| label: tbl-controle-prix
@@ -351,14 +351,14 @@ prix_table |>
     mediane_abs_ecart = "Médiane des écarts absolus") |>
   ofce_caption(
     source = src_rentabilite,
-    champ = "Prix du stock moins déflateur implicite CP_MNAC/PYP_MNAC de la FBCF, en points de pourcentage.",
-    note = "Comparaison sur les cellules où les deux prix sont publiés. Au total, la médiane est de {fmt_point(100 * prix_total$mediane_ecart, 2)} point et la médiane des écarts absolus de {fmt_point(100 * prix_total$mediane_abs_ecart, 2)} point sur {fmt_n(prix_total$n, 0)} cellules. Les deux prix ne mesurent pas exactement le même objet : le premier valorise le stock existant, le second le flux d'investissement. Les écarts sont analysés, non corrigés. La ventilation par actif est limitée par la couverture, notamment pour les logements et les ressources biologiques.") |>
+    champ = "Variation du prix du stock CRC_MEUR/PYR_MEUR moins déflateur implicite CP_MEUR/PYP_MEUR de la FBCF, en points de pourcentage.",
+    note = "Comparaison sur les cellules où les deux prix sont publiés. Au total, la médiane est de {fmt_point(100 * prix_total$mediane_ecart, 2)} point et la médiane des écarts absolus de {fmt_point(100 * prix_total$mediane_abs_ecart, 2)} point sur {fmt_n(prix_total$n, 0)} cellules. Les deux prix ne mesurent pas exactement le même objet : le premier valorise le stock existant, le second le flux d'investissement. Pour les pays hors zone euro, ils peuvent aussi intégrer des effets de change différents ; l'écart n'est donc pas une mesure pure de divergence des prix domestiques. Sur les {fmt_n(controle_deflateur$n, 0)} cellules comparables, le déflateur implicite CP_MEUR/PYP_MEUR et la variation publiée PD_PCH_PRE_EUR ont un écart absolu médian de {fmt_point(controle_deflateur$mediane_abs, 3)} point et maximal de {fmt_point(controle_deflateur$max_abs, 3)} point ; les arrondis expliquent les petits écarts, pas nécessairement les plus grands. Les écarts sont analysés, non corrigés. La ventilation par actif est limitée par la couverture, notamment pour les logements et les ressources biologiques.") |>
   ofce::ofce_tab_options()
 ```
 
 ### Le résidu stock-flux n'est pas une mesure des gains
 
-Le contrôle $K_t-K_{t-1}-I_t+CCF_t$ mélange revalorisation, autres changements de volume, reclassements, catastrophes et écarts statistiques [@ocde2009]. Sur le panel agrégé en 2022, ce résidu représente `r fmt_r(ue22$residu_taux)` % du stock moyen, tandis que le gain CRC/PYR en représente `r fmt_r(ue22$contribution_gains)` % ; le solde `r fmt_r(ue22$autres_variations_taux)` % regroupe toutes les autres variations et les écarts de mesure. Le résidu est donc seulement un contrôle, jamais substitué aux gains de détention.
+Le contrôle $K_t-K_{t-1}-I_t+CCF_t$, calculé en millions d'euros, mélange revalorisation, autres changements de volume, reclassements, catastrophes et écarts statistiques [@ocde2009]. Pour les pays hors zone euro, il peut aussi contenir des effets de conversion entre les taux de change des deux années. Sur le panel agrégé en 2022, ce résidu représente `r fmt_r(ue22$residu_taux)` % du stock moyen, tandis que le gain CRC/PYR en représente `r fmt_r(ue22$contribution_gains)` % ; le solde `r fmt_r(ue22$autres_variations_taux)` % regroupe toutes les autres variations, les effets de change éventuels et les écarts de mesure. Le résidu est donc seulement un contrôle, jamais substitué aux gains de détention.
 
 ```{r}
 #| label: tbl-controles-rentabilite
@@ -367,17 +367,19 @@ Le contrôle $K_t-K_{t-1}-I_t+CCF_t$ mélange revalorisation, autres changements
 controles_table <- rc$controles |>
   transmute(
     controle,
+    unite,
     n = fmt_n(n, 0),
     mediane = if_else(is.na(mediane_abs), "—", fmt_point(mediane_abs, 3)),
     maximum = if_else(is.na(max_abs), "—", fmt_point(max_abs, 3)))
 
 controles_table |>
   gt(rowname_col = "controle") |>
-  cols_label(n = "Cellules", mediane = "Écart absolu médian", maximum = "Écart absolu maximal") |>
+  cols_label(unite = "Unité des écarts", n = "Cellules",
+             mediane = "Écart absolu médian", maximum = "Écart absolu maximal") |>
   ofce_caption(
     source = src_rentabilite,
     champ = champ_huit,
-    note = "Les identités et sommes sont testées sur les agrégats Eurostat publiés, sans duplication A10/A64. Les écarts monétaires sont exprimés dans l'unité native de chaque contrôle ; les valeurs nulles publiées ne sont pas transformées en manquants. Les effectifs par année et par figure sont conservés dans rc$effectifs ; le panel total compte {fmt_n(rc$panel_controle$n_cellules, 0)} cellules.") |>
+    note = "Les identités et sommes sont testées sur les agrégats Eurostat publiés, sans duplication A10/A64. Les écarts monétaires sont exprimés en millions d'euros et les écarts de déflateurs en points de pourcentage, comme indiqué dans la colonne Unité ; les valeurs nulles publiées ne sont pas transformées en manquants. Les effectifs par année et par figure sont conservés dans rc$effectifs ; le panel total compte {fmt_n(rc$panel_controle$n_cellules, 0)} cellules.") |>
   ofce::ofce_tab_options()
 ```
 
@@ -387,4 +389,4 @@ Les limites principales sont donc de mesure, pas seulement de couverture : reven
 
 Le chapitre suivant devra distinguer une récursion comptable avec CCF alternatif d'un véritable inventaire permanent calibré. Dans les deux cas, remplacer la CCF impose de recalculer le revenu net : $VNN^{alt}=B1G-CCF^{alt}$ et $B2A3N^{alt}=B2A3N+CCF^{obs}-CCF^{alt}$. Le stock, les gains et le dénominateur devront également être recalculés.
 
-Les objets `predictions_annuelles_branches_fr` et `reg_panel_branches_fr` conservent désormais les taux prédits de chaque branche française et de chaque année, sans modifier les graphiques agrégés existants. Ils enregistrent aussi `k_net` et `ccf_predit` calculés avec les **stocks observés**. Ces objets préparent les prédictions, mais ne résolvent pas la circularité : appliquer un taux dépendant du stock observé à un nouveau stock contrefactuel exigerait soit une récursion explicite des stocks et de leur composition, soit une composition figée et documentée. Les colonnes `stock_observe` et `composition_observee` rendent cette hypothèse explicite dans les tables.
+Les objets `predictions_annuelles_branches_fr` et `reg_panel_branches_fr` conservent désormais les taux prédits de chaque branche française et de chaque année, sans modifier les graphiques agrégés existants. Ils enregistrent aussi `k_net` et `ccf_predit`, tous deux en **millions d'euros**, calculés avec les **stocks observés**. Ces objets préparent les prédictions, mais ne résolvent pas la circularité : appliquer un taux dépendant du stock observé à un nouveau stock contrefactuel exigerait soit une récursion explicite des stocks et de leur composition, soit une composition figée et documentée. Les colonnes `stock_observe` et `composition_observee` rendent cette hypothèse explicite dans les tables.

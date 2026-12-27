@@ -1,0 +1,272 @@
+# Utilisation de Posit Assistant {#sec-annexe-posit-assistant}
+
+```{r, include=FALSE}
+ofce::init_qmd()
+
+# L'identifiant est fourni explicitement pour que le rendu n'intègre pas la
+# conversation qui produit cette annexe. Les autres conversations "running"
+# restent visibles et sont signalées dans les paramètres du relevé.
+posit_ai <- source_data(
+  "R/posit_ai.r",
+  args = list(
+    chemins_projet = c("/Users/xt/github/ccf", "/Users/xt/ccf"),
+    exclure = "4ff94aa3-ccd8-4615-a91d-387cda326573",
+    libelles_conversations = c(
+      "0a5dc2e4-2523-4f4e-adac-d4c9d50c25b0" = "Décomposition A64",
+      "dac9ed94-dcd8-45fc-ae15-d5bac14a6463" = "Migration du chapitre capital",
+      "dcacd5fb-3f08-43dc-8a7d-8b6844be008c" = "Drapeaux avec marquee",
+      "70ad00d6-e5ac-460a-97ef-7d179e6538ba" = "Tableaux et effets de branche",
+      "d27659d3-a8e8-4580-adc0-266d5811efbb" = "Prédiction France hors échantillon",
+      "7aed2405-62c5-434d-8bd1-dc75e6939b17" = "Rentabilité du capital",
+      "38e6fa74-a21a-4c8a-8c7d-6ac3ec904cac" = "Effets pays du panel",
+      "444bfbf7-a9e7-44b6-858b-837326c5737b" = "Extension des stocks de capital à l'UE27",
+      "174f5f46-b9e2-4784-934a-7489235fd258" = "Couleur du texte ggplot2")),
+  lapse = "day")
+
+conversations_posit <- posit_ai$conversations
+volumes_posit <- posit_ai$couts
+couts_perimetre_posit <- posit_ai$couts_perimetre
+total_conditionnel_posit <- posit_ai$total_conditionnel
+controles_posit <- posit_ai$controles
+tarifs_posit <- posit_ai$tarifs
+
+format_date_posit <- function(x) {
+  format(x, "%d/%m/%Y", tz = "UTC")
+}
+format_entier_posit <- function(x) {
+  formatC(x, format = "f", digits = 0, big.mark = " ")
+}
+format_nombre_posit <- function(x, decimals = 2) {
+  formatC(x, format = "f", digits = decimals, decimal.mark = ",", big.mark = " ")
+}
+date_extraction_posit <- format_date_posit(posit_ai$date_extraction)
+perimetre_actuel <- controles_posit |> filter(perimetre == "chemin_actuel")
+perimetre_ancien <- controles_posit |> filter(perimetre == "ancien_chemin")
+cout_actuel <- couts_perimetre_posit |> filter(perimetre == "chemin_actuel")
+note_cache_posit <- if (sum(posit_ai$volumes$ecriture_cache_1h) == 0) {
+  "Dans le périmètre retenu, elles sont toutes à 5 minutes."
+} else {
+  "Les deux durées sont valorisées à leurs tarifs respectifs."
+}
+```
+
+Cette annexe synthétise l'utilisation de Posit Assistant pour le dépôt `ccf`, à partir des journaux locaux extraits le `r date_extraction_posit`. Les données et les calculs sont produits par `R/posit_ai.r`, appelé avec `source_data()` et mis en cache pour une journée. Elle documente une activité et estime un **coût théorique aux tarifs publics**, non une facture reconstituée. La conversation qui produit cette annexe est explicitement exclue des totaux. Les prompts, réponses, secrets et contenus d’arguments d’outils ne sont pas copiés dans les tables ni dans le cache ; seuls les chemins de fichiers du projet sont agrégés.
+
+## Activité journalisée
+
+Le périmètre principal est `/Users/xt/github/ccf`. Le rattachement de deux conversations plus anciennes, ouvertes depuis `/Users/xt/ccf`, n'est pas confirmé ; les totaux combinés sont donc conditionnels. Les conversations sont détaillées dans @tbl-posit-activite, @tbl-posit-total-actuel et @tbl-posit-activite-ancien. Les chemins de fichiers appelés par `edit` et `write` sont agrégés dans `posit_ai$fichiers_modifies`, sans conserver leurs contenus.
+
+```{r}
+#| label: tbl-posit-activite
+#| tbl-cap: Activité Posit Assistant journalisée — chemin actuel
+
+conversations_posit |>
+  filter(perimetre == "chemin_actuel") |>
+  transmute(
+    sujet = titre_affiche,
+    messages = messages_utilisateur,
+    principaux = appels_principaux,
+    appels_sous_agents) |>
+  gt() |>
+  cols_label(
+    sujet = "Conversation", messages = "Messages",
+    principaux = "Appels principaux", appels_sous_agents = "Sous-agents (appels)") |>
+  ofce_fmt_decimal(
+    columns = c(messages, principaux, appels_sous_agents), decimals = 0) |>
+  ofce_caption(
+    source = "Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du {date_extraction_posit}.",
+    note = "Détail des sept conversations. Les totaux du chemin actuel sont présentés dans le tableau suivant.") |>
+  ofce::ofce_tab_options()
+```
+
+```{r}
+#| label: tbl-posit-total-actuel
+#| tbl-cap: Totaux Posit Assistant — chemin actuel
+
+controles_posit |>
+  filter(perimetre == "chemin_actuel") |>
+  select(
+    conversations, messages_utilisateur, appels_principaux,
+    sous_agents, appels_sous_agents, appels_outils,
+    ajustements_exclus, doublons_exclus) |>
+  pivot_longer(everything(), names_to = "indicateur", values_to = "valeur") |>
+  mutate(indicateur = factor(indicateur, levels = c(
+    "conversations", "messages_utilisateur", "appels_principaux",
+    "sous_agents", "appels_sous_agents", "appels_outils",
+    "ajustements_exclus", "doublons_exclus"),
+    labels = c(
+      "Conversations", "Messages utilisateur", "Appels principaux",
+      "Sous-agents", "Leurs appels", "Appels d'outils",
+      "Ajustements exclus", "Doublons exclus"))) |>
+  arrange(indicateur) |>
+  gt() |>
+  cols_label(indicateur = "Indicateur", valeur = "Nombre") |>
+  ofce_fmt_decimal(columns = valeur, decimals = 0) |>
+  ofce_caption(
+    source = "Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du {date_extraction_posit}.",
+    note = "{format_entier_posit(perimetre_actuel$appels_principaux + perimetre_actuel$appels_sous_agents)} appels de modèle, dont {format_entier_posit(perimetre_actuel$appels_sous_agents)} de {perimetre_actuel$sous_agents} sous-agents ; {format_entier_posit(perimetre_actuel$appels_outils)} appels d'outils journalisés, non nécessairement réussis ou distincts.") |>
+  ofce::ofce_tab_options()
+```
+
+Pour l'ancien chemin, l'activité est beaucoup plus faible :
+
+```{r}
+#| label: tbl-posit-activite-ancien
+#| tbl-cap: Activité Posit Assistant journalisée — ancien chemin
+
+conversations_posit |>
+  filter(perimetre == "ancien_chemin") |>
+  transmute(
+    sujet = titre_affiche,
+    messages = messages_utilisateur,
+    principaux = appels_principaux,
+    appels_sous_agents) |>
+  gt() |>
+  cols_label(
+    sujet = "Conversation", messages = "Messages",
+    principaux = "Appels principaux", appels_sous_agents = "Sous-agents (appels)") |>
+  ofce_fmt_decimal(
+    columns = c(messages, principaux, appels_sous_agents), decimals = 0) |>
+  ofce_caption(
+    source = "Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du {date_extraction_posit}.",
+    note = "Totaux : {format_entier_posit(perimetre_ancien$messages_utilisateur)} messages, {format_entier_posit(perimetre_ancien$appels_principaux + perimetre_ancien$appels_sous_agents)} appels de modèle et {format_entier_posit(perimetre_ancien$appels_outils)} appels d'outils journalisés.") |>
+  ofce::ofce_tab_options()
+```
+
+## Volumes de tokens et tarifs
+
+Les compteurs normalisés bruts et les volumes reclassés sont calculés par le script dans `posit_ai$volumes_perimetre` et `posit_ai$volumes`. Pour Mistral, `inputTokens` est nul dans les journaux et le champ normalisé `cacheWriteTokens` correspond en réalité aux **entrées hors cache**, d'après le mapping du SDK AI utilisé par Posit Assistant. Ces tokens sont donc reclassés en entrées standard, sans frais de création de cache. À titre descriptif seulement, la somme arithmétique `inputTokens + outputTokens + cacheWriteTokens` est conservée dans `hors_cache_relu` ; ce n'est pas un indicateur officiel de facturation. Le champ `totalTokens`, qui inclut notamment les lectures de cache, n'est pas utilisé comme mesure du texte nouveau.
+
+```{r}
+#| label: tbl-posit-volumes
+#| tbl-cap: Volumes retenus pour l'estimation, par périmètre et modèle
+
+volumes_posit |>
+  transmute(
+    modele = perimetre_modele,
+    appels,
+    entree_standard,
+    sortie,
+    ecriture_cache,
+    lecture_cache) |>
+  gt() |>
+  cols_label(
+    modele = "Périmètre — modèle", appels = "Appels",
+    entree_standard = "Entrées standard", sortie = "Sorties",
+    ecriture_cache = "Écriture de cache", lecture_cache = "Lecture de cache") |>
+  ofce_fmt_decimal(decimals = 0) |>
+  ofce_caption(
+    source = "Journaux locaux Posit Assistant, script R/posit_ai.r ; mapping d'usage du SDK AI Mistral.",
+    note = "Tokens, après retrait de {perimetre_actuel$doublons_exclus} doublons stricts sur le chemin actuel et exclusion de {perimetre_actuel$ajustements_exclus} lignes d'ajustement sans horodatage. Les identifiants mistral-5-flash et mistral-5-0-flash désignent la même version et sont regroupés. Les écritures de cache Claude sont distinguées en 5 minutes et 1 heure à partir des champs journalisés. {note_cache_posit}") |>
+  ofce::ofce_tab_options()
+```
+
+Les tarifs publics retenus sont les suivants, en dollars par million de tokens.
+
+```{r}
+#| label: tbl-posit-tarifs-claude
+#| tbl-cap: Tarifs publics de Claude Sonnet 5.5
+
+tarifs_posit |>
+  filter(famille_modele == "Claude Sonnet 5.5") |>
+  pivot_longer(
+    starts_with("tarif_"), names_to = "poste", values_to = "tarif") |>
+  mutate(poste = factor(poste, levels = c(
+    "tarif_entree", "tarif_sortie", "tarif_ecriture_5m",
+    "tarif_ecriture_1h", "tarif_lecture_cache"),
+    labels = c("Entrée standard", "Sortie", "Écriture de cache 5 minutes",
+      "Écriture de cache 1 heure", "Lecture de cache"))) |>
+  select(poste, tarif) |>
+  gt() |>
+  cols_label(poste = "Poste de facturation", tarif = "Dollars par million de tokens") |>
+  fmt_number(columns = tarif, decimals = 3, dec_mark = ",", drop_trailing_zeros = TRUE) |>
+  ofce_caption(
+    source = "Tarif public Anthropic, consulté le 26 décembre 2026, repris dans R/posit_ai.r.",
+    note = "Les écritures de cache sont distinguées en 5 minutes et 1 heure dans les journaux. {note_cache_posit}") |>
+  ofce::ofce_tab_options()
+```
+
+```{r}
+#| label: tbl-posit-tarifs-mistral
+#| tbl-cap: Tarifs publics de Mistral 5 Flash
+
+tarifs_posit |>
+  filter(famille_modele == "Mistral 5 Flash") |>
+  pivot_longer(
+    starts_with("tarif_"), names_to = "poste", values_to = "tarif") |>
+  filter(!is.na(tarif)) |>
+  mutate(poste = factor(poste, levels = c(
+    "tarif_entree", "tarif_sortie", "tarif_lecture_cache"),
+    labels = c("Entrée standard", "Sortie", "Lecture de cache"))) |>
+  select(poste, tarif) |>
+  gt() |>
+  cols_label(poste = "Poste de facturation", tarif = "Dollars par million de tokens") |>
+  fmt_number(columns = tarif, decimals = 3, dec_mark = ",", drop_trailing_zeros = TRUE) |>
+  ofce_caption(
+    source = "Tarif public Mistral, consulté le 26 décembre 2026, repris dans R/posit_ai.r.",
+    note = "Le tarif d'entrée en cache est appliqué aux lectures de cache. Aucune écriture de cache facturable n'est imputée à Mistral dans cette estimation.") |>
+  ofce::ofce_tab_options()
+```
+
+Sources tarifaires : [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Mistral — tarifs](https://docs.mistral.ai/inference/pricing) et [Mistral — correspondance des modèles](https://docs.mistral.ai/models/mistral-5-flash). La documentation Posit AI Pass annonce une majoration de 10 % par rapport aux tarifs des fournisseurs, des crédits inclus mensuels et des possibilités de report ou de recharge ([présentation](https://docs.posit.co/posit-ai/user/), [FAQ](https://docs.posit.co/posit-ai/user/faq/), [facturation](https://docs.posit.co/posit-ai/user/account/billing/)).
+
+## Estimation du coût
+
+La majoration de `r format_nombre_posit(100 * posit_ai$parametres$majoration_positai, 0)` % est appliquée aux appels dont le `providerId` journalisé est `positai`, mais pas aux appels `openai-compatible`. Le script utilise cette information plutôt que le seul nom du modèle. Le détail par fournisseur est conservé dans `posit_ai$couts_fournisseur`. La majoration par défaut pour les appels sans fournisseur est paramétrable ; elle est fixée à zéro dans ce relevé.
+
+```{r}
+#| label: tbl-posit-couts
+#| tbl-cap: Équivalent théorique du coût de Posit Assistant pour le dépôt
+
+bind_rows(
+  volumes_posit |>
+    transmute(
+      poste = perimetre_modele,
+      cout_api_usd,
+      majoration = str_c(format_nombre_posit(100 * majoration, 0), " %"),
+      cout_retenu_usd,
+      cout_retenu_eur),
+  couts_perimetre_posit |>
+    filter(perimetre == "chemin_actuel") |>
+    transmute(
+      poste = "Total — chemin actuel",
+      cout_api_usd,
+      majoration = "—",
+      cout_retenu_usd,
+      cout_retenu_eur),
+  total_conditionnel_posit |>
+    transmute(
+      poste = "Total conditionnel — ancien chemin inclus",
+      cout_api_usd,
+      majoration = "—",
+      cout_retenu_usd,
+      cout_retenu_eur)
+) |>
+  mutate(poste = factor(poste, levels = c(
+    "Actuel — Claude Sonnet 5.5", "Actuel — Mistral 5 Flash",
+    "Total — chemin actuel", "Ancien — Claude Sonnet 5.5",
+    "Total conditionnel — ancien chemin inclus"))) |>
+  arrange(poste) |>
+  gt() |>
+  cols_label(
+    poste = "Périmètre — modèle", cout_api_usd = "Coût API ($)",
+    majoration = "Majoration", cout_retenu_usd = "Coût retenu ($)",
+    cout_retenu_eur = "Coût retenu (€)") |>
+  ofce_fmt_decimal(columns = c(cout_api_usd, cout_retenu_usd), decimals = 4) |>
+  ofce_fmt_decimal(columns = cout_retenu_eur, decimals = 2) |>
+  ofce_row_bold(row = str_starts(poste, "Total")) |>
+  ofce_caption(
+    source = "Calculs produits par R/posit_ai.r à partir des journaux et tarifs publics.",
+    note = "Conversion : 1 € = {format_nombre_posit(posit_ai$parametres$taux_eur_usd)} $, soit un coût en euros égal au coût en dollars divisé par {format_nombre_posit(posit_ai$parametres$taux_eur_usd)}. Les totaux et conversions sont calculés avant arrondi ; la somme des cellules arrondies peut donc différer légèrement du total affiché. Le total conditionnel suppose que l'ancien chemin `/Users/xt/ccf` appartient au même projet.") |>
+  ofce::ofce_tab_options()
+```
+
+Au taux conventionnel de **1 € = `r format_nombre_posit(posit_ai$parametres$taux_eur_usd)` \$**, l'estimation centrale est de **`r format_nombre_posit(cout_actuel$cout_retenu_usd)` \$, soit `r format_nombre_posit(cout_actuel$cout_retenu_eur)` €**, pour le chemin actuel. Elle atteint **`r format_nombre_posit(total_conditionnel_posit$cout_retenu_usd)` \$, soit `r format_nombre_posit(total_conditionnel_posit$cout_retenu_eur)` €**, si l'ancien chemin est rattaché au projet. Ces montants ne constituent pas une facture : le coût réellement supporté dépend des crédits Posit inclus ou reportés, des recharges éventuelles, de la facturation effective du fournisseur Mistral et des autres usages non rattachés au dépôt. Le prix de l'abonnement n'est pas ajouté automatiquement à ces équivalents d'usage.
+
+## Limites de l'attribution
+
+- Le rattachement repose sur le chemin de projet enregistré dans Posit Assistant. Une conversation ouverte depuis un autre dossier peut échapper à l'extraction, et le rattachement de l'ancien chemin reste à confirmer.
+- Les journaux mesurent une activité, pas la part du code ou du texte final produite par l'IA. Les commits Git sont au nom de Xavier Timbeau, sans mention `Co-authored-by` permettant une attribution fiable.
+- Les appels d'outils journalisés ne sont pas nécessairement réussis ni distincts. Le statut `failed` observé correspond seulement au dernier tour enregistré de certaines conversations, pas à l'échec de l'ensemble du travail.
+- Les événements auxiliaires `classifier`, `keepalive` et `webfetch` ne sont pas ajoutés aux appels principaux. Leur nombre est conservé dans `posit_ai$auxiliaires`. La conversation qui produit l'annexe est exclue par identifiant ; les autres conversations actives ne sont pas exclues silencieusement.
+- Les équivalents aux tarifs publics ne mesurent ni les crédits déjà inclus dans l'abonnement ni une éventuelle facturation différente chez le fournisseur. Ils ne doivent pas être additionnés au prix mensuel de Posit AI Pass pour reconstituer une dépense totale.

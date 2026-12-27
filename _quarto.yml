@@ -49,7 +49,7 @@ book:
     - news.qmd
   appendices:
     - annexe-capital.qmd
-    - annexes.qmd
+    - annexe-ia.qmd
 
 format:
   wp-html: default

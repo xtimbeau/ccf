@@ -157,7 +157,7 @@ gfunc_taux64 <- function(p) {
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_k}, code dans R/capital.r.",
         champ = "{lib_periode(p)}, {length(pays_a64)} pays à détail A64 complet ou presque : {str_c(lbl(pays_a64), collapse = ', ')}.",
-        note = "CCF rapportée à la moyenne des stocks nets de capital fixe, début et fin d'année, en coût de remplacement courant. Les branches non publiées pour un pays n'y figurent pas. {note_periode_k(p, 'CCF / stock net')}"))
+        note = "CCF rapportée au stock net de capital fixe de fin d'année, en coût de remplacement courant. CCF et stock sont exprimés en millions d'euros avant de former le ratio. Les branches non publiées pour un pays n'y figurent pas. {note_periode_k(p, 'CCF / stock net')}"))
 }
 
 tabsetize(map(onglets_k, gfunc_taux64), active = 1)

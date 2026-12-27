@@ -5,6 +5,9 @@ library(ofce)
 # comptes nationaux annuels base 2020). France entière, millions d'euros, 1959-2025.
 # STO : LE = stock de clôture (PRICES U = coût de remplacement), P51C = CCF (PRICES V = prix courants).
 # Le CCF par type d'actif n'existe que pour l'ensemble de l'économie (ACTIVITY = "_T").
+# UNIT_MEASURE = XDC désigne ici explicitement les euros et UNIT_MULT = 6 les millions :
+# ces métadonnées sont validées avant tout calcul, plutôt que supposées dans un commentaire.
+# Toutes les valeurs monétaires conservées dans les objets retournés sont en millions d'euros.
 
 url <- "https://api.insee.fr/melodi/file/DD_CNA_PATRIMOINE_BRANCHES/DD_CNA_PATRIMOINE_BRANCHES_CSV_FR"
 zip_f <- tempfile(fileext = ".zip")
@@ -13,15 +16,27 @@ csv_f <- unzip(zip_f, files = "DD_CNA_PATRIMOINE_BRANCHES_data.csv", exdir = tem
 
 mel <- read_delim(
   csv_f, delim = ";", show_col_types = FALSE,
-  col_select = c(ACTIVITY, INSTR_ASSET, PRICES, STO, ACCOUNTING_ENTRY, UNIT_MULT, TIME_PERIOD, OBS_VALUE),
-  col_types = cols(.default = col_character(), TIME_PERIOD = col_integer(), OBS_VALUE = col_double()),
+  col_select = c(ACTIVITY, INSTR_ASSET, PRICES, STO, ACCOUNTING_ENTRY,
+                 UNIT_MEASURE, UNIT_MULT, TIME_PERIOD, OBS_VALUE),
+  col_types = cols(.default = col_character(), TIME_PERIOD = col_integer(),
+                   UNIT_MULT = col_integer(), OBS_VALUE = col_double()),
   locale = locale(decimal_mark = ".")) |>
   drop_na(OBS_VALUE) |>
   filter(
-    (STO == "LE" & PRICES == "U") | (STO == "P51C" & PRICES == "V")) |>
+    (STO == "LE" & PRICES == "U") | (STO == "P51C" & PRICES == "V"))
+
+stopifnot(
+  !anyNA(mel$UNIT_MEASURE), !anyNA(mel$UNIT_MULT),
+  all(mel$UNIT_MEASURE == "XDC"),
+  all(mel$UNIT_MULT == 6L))
+
+mel <- mel |>
+  # Conserver explicitement les millions d'euros dans toutes les tables en aval.
+  mutate(valeur_meur = OBS_VALUE * 10^(UNIT_MULT - 6L)) |>
   # des observations apparaissent en double : on garde une seule ligne par clé
-  distinct(ACTIVITY, INSTR_ASSET, STO, TIME_PERIOD, OBS_VALUE) |>
-  rename(branche = ACTIVITY, actif = INSTR_ASSET, annee = TIME_PERIOD, valeur = OBS_VALUE, sto = STO)
+  distinct(ACTIVITY, INSTR_ASSET, STO, TIME_PERIOD, valeur_meur) |>
+  rename(branche = ACTIVITY, actif = INSTR_ASSET, annee = TIME_PERIOD,
+         valeur = valeur_meur, sto = STO)
 
 # Classes d'actifs : le CCF est codé sans suffixe (N111), les stocks nets avec (N111N)
 # machines = N113 (machines et équipements) + N114 (systèmes d'armes) = N11M
