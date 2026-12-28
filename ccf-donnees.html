@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -67,10 +67,10 @@ div.csl-indent {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-9ae5c72b37dfa155a0c3e107e79de40a.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7ead2c7283f97a09666cf8343185b0fb.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-fa395b59f7db5fa96a256b0352ada4b2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-404cdcffa03ba2957b58cc164d44ca19.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -197,6 +197,17 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
+<script>
+window.MathJax = {
+  output: {
+    font: "mathjax-fira"
+  },
+  chtml: {
+    matchFontHeight: true,
+    scale: 0.95
+  }
+};
+</script>
 <meta name="quarto:status" content="draft">
 
 
@@ -296,6 +307,12 @@ document.addEventListener('DOMContentLoaded', function () {
  <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Un effet propre aux <span style="white-space:nowrap">branches ?</span></span></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./rentabilite-capital.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Du stock de capital au revenu du capital</span></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item">
@@ -330,8 +347,14 @@ document.addEventListener('DOMContentLoaded', function () {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./annexes.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Annexes</span></span></a>
+  <a href="./annexe-ia.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Utilisation de Posit Assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./annexe-rentabilite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Rentabilité du capital par branche et par pays</span></span></a>
   </div>
 </li>
       </ul>
@@ -392,23 +415,23 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
 </figcaption>
 <div aria-describedby="tbl-couverture-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="hyroayebtx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#hyroayebtx table {
+<div id="yqhjxvzbga" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#yqhjxvzbga table {
   font-family: 'Open Sans', Helvetica, Arial;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#hyroayebtx thead, #hyroayebtx tbody, #hyroayebtx tfoot, #hyroayebtx tr, #hyroayebtx td, #hyroayebtx th {
+#yqhjxvzbga thead, #yqhjxvzbga tbody, #yqhjxvzbga tfoot, #yqhjxvzbga tr, #yqhjxvzbga td, #yqhjxvzbga th {
   border-style: none;
 }
 
-#hyroayebtx p {
+#yqhjxvzbga p {
   margin: 0;
   padding: 0;
 }
 
-#hyroayebtx .gt_table {
+#yqhjxvzbga .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -434,12 +457,12 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-left-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_caption {
+#yqhjxvzbga .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#hyroayebtx .gt_title {
+#yqhjxvzbga .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -451,7 +474,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-bottom-width: 0;
 }
 
-#hyroayebtx .gt_subtitle {
+#yqhjxvzbga .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -463,7 +486,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-top-width: 0;
 }
 
-#hyroayebtx .gt_heading {
+#yqhjxvzbga .gt_heading {
   background-color: rgba(255, 255, 255, 0);
   text-align: center;
   border-bottom-color: rgba(255, 255, 255, 0);
@@ -475,13 +498,13 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-right-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_bottom_border {
+#yqhjxvzbga .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_col_headings {
+#yqhjxvzbga .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -496,7 +519,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-right-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_col_heading {
+#yqhjxvzbga .gt_col_heading {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -516,7 +539,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   overflow-x: hidden;
 }
 
-#hyroayebtx .gt_column_spanner_outer {
+#yqhjxvzbga .gt_column_spanner_outer {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -528,15 +551,15 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 4px;
 }
 
-#hyroayebtx .gt_column_spanner_outer:first-child {
+#yqhjxvzbga .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#hyroayebtx .gt_column_spanner_outer:last-child {
+#yqhjxvzbga .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#hyroayebtx .gt_column_spanner {
+#yqhjxvzbga .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -548,11 +571,11 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   width: 100%;
 }
 
-#hyroayebtx .gt_spanner_row {
+#yqhjxvzbga .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#hyroayebtx .gt_group_heading {
+#yqhjxvzbga .gt_group_heading {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -578,7 +601,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   text-align: left;
 }
 
-#hyroayebtx .gt_empty_group_heading {
+#yqhjxvzbga .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
@@ -593,15 +616,15 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   vertical-align: middle;
 }
 
-#hyroayebtx .gt_from_md > :first-child {
+#yqhjxvzbga .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#hyroayebtx .gt_from_md > :last-child {
+#yqhjxvzbga .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#hyroayebtx .gt_row {
+#yqhjxvzbga .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -620,7 +643,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   overflow-x: hidden;
 }
 
-#hyroayebtx .gt_stub {
+#yqhjxvzbga .gt_stub {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -633,7 +656,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 5px;
 }
 
-#hyroayebtx .gt_stub_row_group {
+#yqhjxvzbga .gt_stub_row_group {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -647,15 +670,15 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   vertical-align: top;
 }
 
-#hyroayebtx .gt_row_group_first td {
+#yqhjxvzbga .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#hyroayebtx .gt_row_group_first th {
+#yqhjxvzbga .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#hyroayebtx .gt_summary_row {
+#yqhjxvzbga .gt_summary_row {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   text-transform: inherit;
@@ -665,16 +688,16 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 5px;
 }
 
-#hyroayebtx .gt_first_summary_row {
+#yqhjxvzbga .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_first_summary_row.thick {
+#yqhjxvzbga .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#hyroayebtx .gt_last_summary_row {
+#yqhjxvzbga .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -684,7 +707,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-bottom-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_grand_summary_row {
+#yqhjxvzbga .gt_grand_summary_row {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   text-transform: inherit;
@@ -694,7 +717,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 5px;
 }
 
-#hyroayebtx .gt_first_grand_summary_row {
+#yqhjxvzbga .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -704,7 +727,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-top-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_last_grand_summary_row_top {
+#yqhjxvzbga .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -714,11 +737,11 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-bottom-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_striped {
+#yqhjxvzbga .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#hyroayebtx .gt_table_body {
+#yqhjxvzbga .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -727,7 +750,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-bottom-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_footnotes {
+#yqhjxvzbga .gt_footnotes {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   border-bottom-style: none;
@@ -741,7 +764,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-right-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_footnote {
+#yqhjxvzbga .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 5px;
@@ -750,7 +773,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 5px;
 }
 
-#hyroayebtx .gt_sourcenotes {
+#yqhjxvzbga .gt_sourcenotes {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   border-bottom-style: none;
@@ -764,7 +787,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   border-right-color: #D3D3D3;
 }
 
-#hyroayebtx .gt_sourcenote {
+#yqhjxvzbga .gt_sourcenote {
   font-size: 100%;
   padding-top: 2px;
   padding-bottom: 2px;
@@ -772,72 +795,72 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
   padding-right: 5px;
 }
 
-#hyroayebtx .gt_left {
+#yqhjxvzbga .gt_left {
   text-align: left;
 }
 
-#hyroayebtx .gt_center {
+#yqhjxvzbga .gt_center {
   text-align: center;
 }
 
-#hyroayebtx .gt_right {
+#yqhjxvzbga .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#hyroayebtx .gt_font_normal {
+#yqhjxvzbga .gt_font_normal {
   font-weight: normal;
 }
 
-#hyroayebtx .gt_font_bold {
+#yqhjxvzbga .gt_font_bold {
   font-weight: bold;
 }
 
-#hyroayebtx .gt_font_italic {
+#yqhjxvzbga .gt_font_italic {
   font-style: italic;
 }
 
-#hyroayebtx .gt_super {
+#yqhjxvzbga .gt_super {
   font-size: 65%;
 }
 
-#hyroayebtx .gt_footnote_marks {
+#yqhjxvzbga .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#hyroayebtx .gt_asterisk {
+#yqhjxvzbga .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#hyroayebtx .gt_indent_1 {
+#yqhjxvzbga .gt_indent_1 {
   text-indent: 5px;
 }
 
-#hyroayebtx .gt_indent_2 {
+#yqhjxvzbga .gt_indent_2 {
   text-indent: 10px;
 }
 
-#hyroayebtx .gt_indent_3 {
+#yqhjxvzbga .gt_indent_3 {
   text-indent: 15px;
 }
 
-#hyroayebtx .gt_indent_4 {
+#yqhjxvzbga .gt_indent_4 {
   text-indent: 20px;
 }
 
-#hyroayebtx .gt_indent_5 {
+#yqhjxvzbga .gt_indent_5 {
   text-indent: 25px;
 }
 
-#hyroayebtx .katex-display {
+#yqhjxvzbga .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#hyroayebtx div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#yqhjxvzbga div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1208,7 +1231,7 @@ Table&nbsp;1<strong>.</strong> Couverture des données de CCF par pays, classés
       <td class="gt_sourcenote" colspan="12"><span data-qmd-base64="Kk5vdGUqIDogTm9tYnJlIGRlIGJyYW5jaGVzIEE2NCAoc3VyIDY0KSwgZGUgc2VjdGlvbnMgQTIxIChzdXIgMjEpIGV0IGRlIGJyYW5jaGVzIEExMCAoc3VyIDEwKSBwb3VyIGxlc3F1ZWxsZXMgbGEgVkFCIGV0IGxhIENDRiBzb250IHRvdXRlcyBkZXV4IGRpc3BvbmlibGVzIGVuIDIwMjMuIFF1YW5kIGNlcnRhaW5zIG1lbWJyZXMgZCd1biByZWdyb3VwZW1lbnQgQTM4IG1hbnF1ZW50IChwYXIgZXhlbXBsZSBDMjkgZXQgQzMwKSwgRXVyb3N0YXQgcHVibGllIHBhcmZvaXMgbGUgcmVncm91cGVtZW50IChDMjlfQzMwKSA6IGxhIGNvbG9ubmUgwqsgUmVncm91cGVtZW50cyBwdWJsacOpcyDCuyBsJ2luZGlxdWUsIGF2ZWMgbGVzIG1lbWJyZXMgbWFucXVhbnRzIGVudHJlIHBhcmVudGjDqHNlcywgZXQgY2VzIGJyYW5jaGVzIHNvbnQgYWxvcnMgcmV0aXLDqWVzIGRlIGxhIGNvbG9ubmUgwqsgbm9uIHB1Ymxpw6llcyDCuy4gTGEgcGFydCBkZSBsYSBWQUIgY291dmVydGUgZXN0IGNlbGxlIGR1IHRvdGFsIGRlIGwnw6ljb25vbWllLCBzb2l0IHBhciBsZXMgYnJhbmNoZXMgQTY0IHB1Ymxpw6llcyBpc29sw6ltZW50LCBzb2l0IGVuIGFqb3V0YW50IGxlcyByZWdyb3VwZW1lbnRzLiBQb3VyIGxlcyBzZWN0aW9ucyBkb250IGwnQTY0IGVzdCBpbmNvbXBsZXQsIGxhIGNvbG9ubmUgwqsgY29tcGFyYWJsZXMgZW4gQTIxIMK7IGxpc3RlIGNlbGxlcyBkb250IGwnYWdyw6lnYXQgZGUgc2VjdGlvbiAoVkFCIGV0IENDRikgZXN0IHB1Ymxpw6kgOiBsZSB0YXV4IGRlIENDRi9WQUIgZGUgbGEgc2VjdGlvbiBjb3V2cmUgYWxvcnMgdG91dGVzIHNlcyBicmFuY2hlcyBldCByZXN0ZSBjb21wYXJhYmxlIGF1eCBhdXRyZXMgcGF5cywgbWFpcyBzYW5zIGxlIGTDqXRhaWwgcGFyIGJyYW5jaGUu"><span class="gt_from_md"><em>Note</em> : Nombre de branches A64 (sur 64), de sections A21 (sur 21) et de branches A10 (sur 10) pour lesquelles la VAB et la CCF sont toutes deux disponibles en 2023. Quand certains membres d’un regroupement A38 manquent (par exemple C29 et C30), Eurostat publie parfois le regroupement (C29_C30) : la colonne « Regroupements publiés » l’indique, avec les membres manquants entre parenthèses, et ces branches sont alors retirées de la colonne « non publiées ». La part de la VAB couverte est celle du total de l’économie, soit par les branches A64 publiées isolément, soit en ajoutant les regroupements. Pour les sections dont l’A64 est incomplet, la colonne « comparables en A21 » liste celles dont l’agrégat de section (VAB et CCF) est publié : le taux de CCF/VAB de la section couvre alors toutes ses branches et reste comparable aux autres pays, mais sans le détail par branche.</span></span></td>
     </tr>
     <tr class="gt_sourcenotes">
-      <td class="gt_sourcenote" colspan="12"><span data-qmd-base64="KlNvdXJjZXMqIDogRXVyb3N0YXQsIGNvbXB0ZXMgbmF0aW9uYXV4IGFubnVlbHMgKG5hbWFfMTBfYTY0KSwgdMOpbMOpY2hhcmfDqXMgbGUgMTgvMTIvMjAyNiwgY29kZSBkYW5zIFIvY2NmLnIu"><span class="gt_from_md"><em>Sources</em> : Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le 18/12/2026, code dans R/ccf.r.</span></span></td>
+      <td class="gt_sourcenote" colspan="12"><span data-qmd-base64="KlNvdXJjZXMqIDogRXVyb3N0YXQsIGNvbXB0ZXMgbmF0aW9uYXV4IGFubnVlbHMgKG5hbWFfMTBfYTY0KSwgdMOpbMOpY2hhcmfDqXMgbGUgMjcvMTIvMjAyNiwgY29kZSBkYW5zIFIvY2NmLnIu"><span class="gt_from_md"><em>Sources</em> : Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le 27/12/2026, code dans R/ccf.r.</span></span></td>
     </tr>
   </tfoot>
 </table>
@@ -1228,23 +1251,23 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
 </figcaption>
 <div aria-describedby="tbl-manquant-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<div id="pczntblsgn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#pczntblsgn table {
+<div id="dkynvlfhdz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#dkynvlfhdz table {
   font-family: 'Open Sans', Helvetica, Arial;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#pczntblsgn thead, #pczntblsgn tbody, #pczntblsgn tfoot, #pczntblsgn tr, #pczntblsgn td, #pczntblsgn th {
+#dkynvlfhdz thead, #dkynvlfhdz tbody, #dkynvlfhdz tfoot, #dkynvlfhdz tr, #dkynvlfhdz td, #dkynvlfhdz th {
   border-style: none;
 }
 
-#pczntblsgn p {
+#dkynvlfhdz p {
   margin: 0;
   padding: 0;
 }
 
-#pczntblsgn .gt_table {
+#dkynvlfhdz .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1270,12 +1293,12 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-left-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_caption {
+#dkynvlfhdz .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#pczntblsgn .gt_title {
+#dkynvlfhdz .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1287,7 +1310,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-bottom-width: 0;
 }
 
-#pczntblsgn .gt_subtitle {
+#dkynvlfhdz .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1299,7 +1322,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-top-width: 0;
 }
 
-#pczntblsgn .gt_heading {
+#dkynvlfhdz .gt_heading {
   background-color: rgba(255, 255, 255, 0);
   text-align: center;
   border-bottom-color: rgba(255, 255, 255, 0);
@@ -1311,13 +1334,13 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-right-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_bottom_border {
+#dkynvlfhdz .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_col_headings {
+#dkynvlfhdz .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1332,7 +1355,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-right-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_col_heading {
+#dkynvlfhdz .gt_col_heading {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -1352,7 +1375,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   overflow-x: hidden;
 }
 
-#pczntblsgn .gt_column_spanner_outer {
+#dkynvlfhdz .gt_column_spanner_outer {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -1364,15 +1387,15 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 4px;
 }
 
-#pczntblsgn .gt_column_spanner_outer:first-child {
+#dkynvlfhdz .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#pczntblsgn .gt_column_spanner_outer:last-child {
+#dkynvlfhdz .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#pczntblsgn .gt_column_spanner {
+#dkynvlfhdz .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1384,11 +1407,11 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   width: 100%;
 }
 
-#pczntblsgn .gt_spanner_row {
+#dkynvlfhdz .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#pczntblsgn .gt_group_heading {
+#dkynvlfhdz .gt_group_heading {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -1414,7 +1437,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   text-align: left;
 }
 
-#pczntblsgn .gt_empty_group_heading {
+#dkynvlfhdz .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
@@ -1429,15 +1452,15 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   vertical-align: middle;
 }
 
-#pczntblsgn .gt_from_md > :first-child {
+#dkynvlfhdz .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#pczntblsgn .gt_from_md > :last-child {
+#dkynvlfhdz .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#pczntblsgn .gt_row {
+#dkynvlfhdz .gt_row {
   padding-top: 3px;
   padding-bottom: 3px;
   padding-left: 5px;
@@ -1456,7 +1479,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   overflow-x: hidden;
 }
 
-#pczntblsgn .gt_stub {
+#dkynvlfhdz .gt_stub {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -1469,7 +1492,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 5px;
 }
 
-#pczntblsgn .gt_stub_row_group {
+#dkynvlfhdz .gt_stub_row_group {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   font-size: 100%;
@@ -1483,15 +1506,15 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   vertical-align: top;
 }
 
-#pczntblsgn .gt_row_group_first td {
+#dkynvlfhdz .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#pczntblsgn .gt_row_group_first th {
+#dkynvlfhdz .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#pczntblsgn .gt_summary_row {
+#dkynvlfhdz .gt_summary_row {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   text-transform: inherit;
@@ -1501,16 +1524,16 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 5px;
 }
 
-#pczntblsgn .gt_first_summary_row {
+#dkynvlfhdz .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_first_summary_row.thick {
+#dkynvlfhdz .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#pczntblsgn .gt_last_summary_row {
+#dkynvlfhdz .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1520,7 +1543,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-bottom-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_grand_summary_row {
+#dkynvlfhdz .gt_grand_summary_row {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   text-transform: inherit;
@@ -1530,7 +1553,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 5px;
 }
 
-#pczntblsgn .gt_first_grand_summary_row {
+#dkynvlfhdz .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1540,7 +1563,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-top-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_last_grand_summary_row_top {
+#dkynvlfhdz .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1550,11 +1573,11 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-bottom-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_striped {
+#dkynvlfhdz .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#pczntblsgn .gt_table_body {
+#dkynvlfhdz .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1563,7 +1586,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-bottom-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_footnotes {
+#dkynvlfhdz .gt_footnotes {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   border-bottom-style: none;
@@ -1577,7 +1600,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-right-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_footnote {
+#dkynvlfhdz .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 5px;
@@ -1586,7 +1609,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 5px;
 }
 
-#pczntblsgn .gt_sourcenotes {
+#dkynvlfhdz .gt_sourcenotes {
   color: #333333;
   background-color: rgba(255, 255, 255, 0);
   border-bottom-style: none;
@@ -1600,7 +1623,7 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   border-right-color: #D3D3D3;
 }
 
-#pczntblsgn .gt_sourcenote {
+#dkynvlfhdz .gt_sourcenote {
   font-size: 100%;
   padding-top: 2px;
   padding-bottom: 2px;
@@ -1608,72 +1631,72 @@ Table&nbsp;2<strong>.</strong> Part de la VAB des branches A64 non publiées, pa
   padding-right: 5px;
 }
 
-#pczntblsgn .gt_left {
+#dkynvlfhdz .gt_left {
   text-align: left;
 }
 
-#pczntblsgn .gt_center {
+#dkynvlfhdz .gt_center {
   text-align: center;
 }
 
-#pczntblsgn .gt_right {
+#dkynvlfhdz .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#pczntblsgn .gt_font_normal {
+#dkynvlfhdz .gt_font_normal {
   font-weight: normal;
 }
 
-#pczntblsgn .gt_font_bold {
+#dkynvlfhdz .gt_font_bold {
   font-weight: bold;
 }
 
-#pczntblsgn .gt_font_italic {
+#dkynvlfhdz .gt_font_italic {
   font-style: italic;
 }
 
-#pczntblsgn .gt_super {
+#dkynvlfhdz .gt_super {
   font-size: 65%;
 }
 
-#pczntblsgn .gt_footnote_marks {
+#dkynvlfhdz .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#pczntblsgn .gt_asterisk {
+#dkynvlfhdz .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#pczntblsgn .gt_indent_1 {
+#dkynvlfhdz .gt_indent_1 {
   text-indent: 5px;
 }
 
-#pczntblsgn .gt_indent_2 {
+#dkynvlfhdz .gt_indent_2 {
   text-indent: 10px;
 }
 
-#pczntblsgn .gt_indent_3 {
+#dkynvlfhdz .gt_indent_3 {
   text-indent: 15px;
 }
 
-#pczntblsgn .gt_indent_4 {
+#dkynvlfhdz .gt_indent_4 {
   text-indent: 20px;
 }
 
-#pczntblsgn .gt_indent_5 {
+#dkynvlfhdz .gt_indent_5 {
   text-indent: 25px;
 }
 
-#pczntblsgn .katex-display {
+#dkynvlfhdz .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#pczntblsgn div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#dkynvlfhdz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>

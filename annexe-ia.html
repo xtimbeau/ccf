@@ -1,0 +1,4443 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="keywords" content="consommation de capital fixe, amortissement, comptabilité nationale, comparaisons internationales, branches">
+
+<title>Annexe  Utilisation de Posit Assistant – La consommation de capital fixe par branche dans l'Union européenne</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./annexe-rentabilite.html" rel="next">
+<link href="./annexe-capital.html" rel="prev">
+<script src="site_libs/cookie-consent/cookie-consent.js"></script>
+<link href="site_libs/cookie-consent/cookie-consent.css" rel="stylesheet">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-7ead2c7283f97a09666cf8343185b0fb.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-404cdcffa03ba2957b58cc164d44ca19.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Pas de résultats",
+    "search-matching-documents-text": "documents trouvés",
+    "search-copy-link-title": "Copier le lien vers la recherche",
+    "search-hide-matches-text": "Cacher les correspondances additionnelles",
+    "search-more-match-text": "correspondance de plus dans ce document",
+    "search-more-matches-text": "correspondances de plus dans ce document",
+    "search-clear-button-title": "Effacer",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Annuler",
+    "search-submit-button-title": "Envoyer",
+    "search-label": "Recherche"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-BG8JBRBW5T"></script>
+
+<script type="text/plain" cookie-consent="tracking">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-BG8JBRBW5T', { 'anonymize_ip': true});
+</script>
+
+<script type="text/javascript" charset="UTF-8">
+document.addEventListener('DOMContentLoaded', function () {
+cookieconsent.run({
+  "notice_banner_type":"simple",
+  "consent_type":"implied",
+  "palette":"light",
+  "language":"en",
+  "page_load_consent_levels":["strictly-necessary","functionality","tracking","targeting"],
+  "notice_banner_reject_button_hide":false,
+  "preferences_center_close_button_hide":false,
+  "website_name":"",
+"website_privacy_policy_url":"https://www.ofce.fr/legal/cookies.html"
+  ,
+"language":"fr"
+  });
+});
+</script> 
+  
+<script async="" src="https://hypothes.is/embed.js"></script>
+<script>
+  window.document.addEventListener("DOMContentLoaded", function (_event) {
+    document.body.classList.add('hypothesis-enabled');
+  });
+</script>
+<script>
+// État actif de la navbar par préfixe d'URL : un item est actif si le premier
+// segment de son href (URLs racine, ex. /blog2024/, /prev/derniere/) coïncide
+// avec celui de la page courante. Pour un item de sous-menu, c'est l'entrée
+// parente du menu qui est surlignée. Fonctionne pour tous les sites, sans
+// texte en dur.
+document.addEventListener('DOMContentLoaded', function () {
+  var currentPath = window.location.pathname;
+
+  function firstSegment(pathname) {
+    var match = pathname.match(/^\/([^\/]+)/);
+    return match ? match[1] : '';
+  }
+
+  function isActive(link) {
+    var href = link.getAttribute('href');
+    if (!href || href === '#') return false;
+    if (link.host !== window.location.host) return false;
+    if (link.pathname === '/') {
+      return currentPath === '/' || currentPath === '/index.html';
+    }
+    return firstSegment(link.pathname) === firstSegment(currentPath) &&
+      firstSegment(currentPath) !== '';
+  }
+
+  document.querySelectorAll('.navbar-nav .nav-item').forEach(function (item) {
+    var navLink = item.querySelector('.nav-link');
+    if (!navLink) return;
+    var links = item.classList.contains('dropdown')
+      ? item.querySelectorAll('.dropdown-menu .dropdown-item')
+      : [navLink];
+    var active = Array.prototype.some.call(links, isActive);
+    if (active) navLink.classList.add('active');
+  });
+});
+</script>
+<script>
+  /* === Encadrés preview === */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.callout-tip').forEach(function (el) {
+    var btnOpen = document.createElement('button');
+    btnOpen.className = 'enc-preview-btn enc-open-btn';
+    btnOpen.textContent = '▼ Lire la suite\u2026';
+    btnOpen.addEventListener('click', function () {
+      el.classList.add('enc-expanded');
+    });
+
+    var btnClose = document.createElement('button');
+    btnClose.className = 'enc-preview-btn enc-close-btn';
+    btnClose.textContent = '▲ Réduire';
+    btnClose.addEventListener('click', function () {
+      el.classList.remove('enc-expanded');
+    });
+
+    var bodyContainer = el.querySelector('.callout-body-container');
+    if (bodyContainer) {
+      bodyContainer.insertAdjacentElement('afterend', btnClose);
+      bodyContainer.insertAdjacentElement('afterend', btnOpen);
+    } else {
+      el.appendChild(btnOpen);
+      el.appendChild(btnClose);
+    }
+  });
+});
+</script>
+<script>
+window.MathJax = {
+  output: {
+    font: "mathjax-fira"
+  },
+  chtml: {
+    matchFontHeight: true,
+    scale: 0.95
+  }
+};
+</script>
+<meta name="quarto:status" content="draft">
+
+
+<meta name="citation_title" content="Annexe  Utilisation de Posit Assistant">
+<meta name="citation_abstract" content="Squelette. On compare la consommation de capital fixe (CCF, ou amortissement économique) des pays de l'Union européenne, rapportée à la valeur ajoutée brute et au stock de capital, par branche (nomenclature A10 puis A64). On sépare ce qui tient à la structure productive de ce qui tient à l'intensité capitalistique et à la durée de vie du capital au sein de chaque branche.
+">
+<meta name="citation_keywords" content="consommation de capital fixe,amortissement,comptabilité nationale,comparaisons internationales,branches">
+<meta name="citation_fulltext_html_url" content="https://xtimbeau.github.io/ccf/annexe-ia.html">
+<meta name="citation_language" content="fr">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Aller au contenu principal</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><div id="quarto-draft-alert" class="alert alert-warning"><i class="bi bi-pencil-square"></i>Version préliminaire</div>
+  <nav class="quarto-secondary-nav" aria-label="Barre d'outils">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Fil d'Ariane"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./annexe-capital.html">Annexes</a></li><li class="breadcrumb-item"><a href="./annexe-ia.html"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Utilisation de Posit Assistant</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Recherche" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site web">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">La consommation de capital fixe par branche dans l’Union européenne</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/xtimbeau/ccf/" title="Code source" class="quarto-navigation-tool px-1" aria-label="Code source"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Recherche"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pourquoi comparer la <span style="white-space:nowrap">CCF ?</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">La CCF et la valeur ajoutée</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ccf-donnees.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Concepts et données</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ccf-comparaison.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Comparer la CCF/VAB entre pays</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ccf-decomposition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Décomposer <span style="white-space:nowrap">l’écart :</span> structure productive et comportement de branche</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">La CCF et le stock de capital</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./capital.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Rapport au stock de capital</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./branches-capital.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Un effet propre aux <span style="white-space:nowrap">branches ?</span></span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./rentabilite-capital.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Du stock de capital au revenu du capital</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./pistes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pistes à explorer</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Références</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./news.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Historique des révisions</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Annexes</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./annexe-capital.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Stocks de <span style="white-space:nowrap">capital :</span> le détail A64</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./annexe-ia.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Utilisation de Posit Assistant</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./annexe-rentabilite.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Rentabilité du capital par branche et par pays</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table des matières</h2>
+    <ul>
+    <li><a href="#activité-journalisée" id="toc-activité-journalisée" class="nav-link active" data-scroll-target="#activité-journalisée"><span class="header-section-number">1</span> Activité journalisée</a></li>
+    <li><a href="#volumes-de-tokens-et-tarifs" id="toc-volumes-de-tokens-et-tarifs" class="nav-link" data-scroll-target="#volumes-de-tokens-et-tarifs"><span class="header-section-number">2</span> Volumes de tokens et tarifs</a></li>
+    <li><a href="#estimation-du-coût" id="toc-estimation-du-coût" class="nav-link" data-scroll-target="#estimation-du-coût"><span class="header-section-number">3</span> Estimation du coût</a></li>
+    <li><a href="#limites-de-lattribution" id="toc-limites-de-lattribution" class="nav-link" data-scroll-target="#limites-de-lattribution"><span class="header-section-number">4</span> Limites de l’attribution</a></li>
+    </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Fil d'Ariane"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./annexe-capital.html">Annexes</a></li><li class="breadcrumb-item"><a href="./annexe-ia.html"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Utilisation de Posit Assistant</span></a></li></ol></nav>
+  <div class="quarto-title">
+        <h1 class="title"><span id="sec-annexe-posit-assistant" class="quarto-section-identifier">Annexe <span style="white-space:nowrap">B —</span> Utilisation de Posit Assistant</span></h1>
+        
+      </div>
+
+    
+  
+  <div>
+    <div class="quarto-title-meta-contents">
+          <span class="badge-draft" id="ofce-badge-draft">Version préliminaire ()·ne pas citer·ne pas diffuser</span>
+        </div>
+  </div>
+  <script>
+  (function () {
+    fetch("push-count.json")
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (data) {
+        var el = document.getElementById("ofce-badge-draft");
+        if (el && data && data.count != null) {
+          el.innerHTML += "<br>&#8634; d\u00e9ploiement n\u00b0" + data.count;
+        }
+      })
+      .catch(function () { /* push-count.json absent (ex. production) — ignoré */ });
+  })();
+  </script>
+
+</header>
+
+
+<p>Cette annexe synthétise l’utilisation de Posit Assistant pour le dépôt <code>ccf</code>, à partir des journaux locaux extraits le 28/12/2026. Les données et les calculs sont produits par <code>R/posit_ai.r</code>, appelé avec <code>source_data()</code> et mis en cache pour une journée. Elle documente une activité et estime un <strong>coût théorique aux tarifs publics</strong>, non une facture reconstituée. La conversation qui produit cette annexe est explicitement exclue des totaux. Les prompts, réponses, secrets et contenus d’arguments d’outils ne sont pas copiés dans les tables ni dans le <span style="white-space:nowrap">cache ;</span> seuls les chemins de fichiers du projet sont agrégés.</p>
+<section id="activité-journalisée" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="activité-journalisée"><span class="header-section-number">1</span> Activité journalisée</h2>
+<p>Le périmètre principal est <code>/Users/xt/github/ccf</code>. Le rattachement de deux conversations plus anciennes, ouvertes depuis <code>/Users/xt/ccf</code>, n’est pas <span style="white-space:nowrap">confirmé ;</span> les totaux combinés sont donc conditionnels. Les conversations sont détaillées dans <a href="#tbl-posit-activite" class="quarto-xref">Table&nbsp;<span>1</span></a>, <a href="#tbl-posit-total-actuel" class="quarto-xref">Table&nbsp;<span>2</span></a> et <a href="#tbl-posit-activite-ancien" class="quarto-xref">Table&nbsp;<span>3</span></a>. Les chemins de fichiers appelés par <code>edit</code> et <code>write</code> sont agrégés dans <code>posit_ai$fichiers_modifies</code>, sans conserver leurs contenus.</p>
+<div class="cell">
+<div id="tbl-posit-activite" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-activite-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1<strong>.</strong> Activité Posit Assistant <span style="white-space:nowrap">journalisée —</span> chemin actuel
+</figcaption>
+<div aria-describedby="tbl-posit-activite-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="jnxzfcfukx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#jnxzfcfukx table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#jnxzfcfukx thead, #jnxzfcfukx tbody, #jnxzfcfukx tfoot, #jnxzfcfukx tr, #jnxzfcfukx td, #jnxzfcfukx th {
+  border-style: none;
+}
+
+#jnxzfcfukx p {
+  margin: 0;
+  padding: 0;
+}
+
+#jnxzfcfukx .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#jnxzfcfukx .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#jnxzfcfukx .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#jnxzfcfukx .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#jnxzfcfukx .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#jnxzfcfukx .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#jnxzfcfukx .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#jnxzfcfukx .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#jnxzfcfukx .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#jnxzfcfukx .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#jnxzfcfukx .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#jnxzfcfukx .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#jnxzfcfukx .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#jnxzfcfukx .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#jnxzfcfukx .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#jnxzfcfukx .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#jnxzfcfukx .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#jnxzfcfukx .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#jnxzfcfukx .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#jnxzfcfukx .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#jnxzfcfukx .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#jnxzfcfukx .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#jnxzfcfukx .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#jnxzfcfukx .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#jnxzfcfukx .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#jnxzfcfukx .gt_left {
+  text-align: left;
+}
+
+#jnxzfcfukx .gt_center {
+  text-align: center;
+}
+
+#jnxzfcfukx .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#jnxzfcfukx .gt_font_normal {
+  font-weight: normal;
+}
+
+#jnxzfcfukx .gt_font_bold {
+  font-weight: bold;
+}
+
+#jnxzfcfukx .gt_font_italic {
+  font-style: italic;
+}
+
+#jnxzfcfukx .gt_super {
+  font-size: 65%;
+}
+
+#jnxzfcfukx .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#jnxzfcfukx .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#jnxzfcfukx .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#jnxzfcfukx .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#jnxzfcfukx .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#jnxzfcfukx .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#jnxzfcfukx .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#jnxzfcfukx .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#jnxzfcfukx div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="sujet">Conversation</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="messages">Messages</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="principaux">Appels principaux</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="appels_sous_agents">Sous-agents (appels)</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="sujet" class="gt_row gt_left">Décomposition A64</td>
+<td headers="messages" class="gt_row gt_right">54</td>
+<td headers="principaux" class="gt_row gt_right">481</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Migration du chapitre capital</td>
+<td headers="messages" class="gt_row gt_right">45</td>
+<td headers="principaux" class="gt_row gt_right">417</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Drapeaux avec marquee</td>
+<td headers="messages" class="gt_row gt_right">4</td>
+<td headers="principaux" class="gt_row gt_right">104</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Tableaux et effets de branche</td>
+<td headers="messages" class="gt_row gt_right">29</td>
+<td headers="principaux" class="gt_row gt_right">397</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Prédiction France hors échantillon</td>
+<td headers="messages" class="gt_row gt_right">8</td>
+<td headers="principaux" class="gt_row gt_right">56</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Rentabilité du capital</td>
+<td headers="messages" class="gt_row gt_right">2</td>
+<td headers="principaux" class="gt_row gt_right">180</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">49</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Effets pays du panel</td>
+<td headers="messages" class="gt_row gt_right">6</td>
+<td headers="principaux" class="gt_row gt_right">73</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation 32927187</td>
+<td headers="messages" class="gt_row gt_right">2</td>
+<td headers="principaux" class="gt_row gt_right">84</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation 12996294</td>
+<td headers="messages" class="gt_row gt_right">6</td>
+<td headers="principaux" class="gt_row gt_right">190</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">52</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation 7b98a2d0</td>
+<td headers="messages" class="gt_row gt_right">3</td>
+<td headers="principaux" class="gt_row gt_right">53</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation ff3ea462</td>
+<td headers="messages" class="gt_row gt_right">2</td>
+<td headers="principaux" class="gt_row gt_right">25</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation c5c3ee71</td>
+<td headers="messages" class="gt_row gt_right">3</td>
+<td headers="principaux" class="gt_row gt_right">116</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Conversation b712809f</td>
+<td headers="messages" class="gt_row gt_right">31</td>
+<td headers="principaux" class="gt_row gt_right">425</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="4"><span data-qmd-base64="Kk5vdGUqIDogRMOpdGFpbCBkZXMgc2VwdCBjb252ZXJzYXRpb25zLiBMZXMgdG90YXV4IGR1IGNoZW1pbiBhY3R1ZWwgc29udCBwcsOpc2VudMOpcyBkYW5zIGxlIHRhYmxlYXUgc3VpdmFudC4="><span class="gt_from_md"><em>Note</em> : Détail des sept conversations. Les totaux du chemin actuel sont présentés dans le tableau suivant.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="4"><span data-qmd-base64="KlNvdXJjZXMqIDogSm91cm5hdXggbG9jYXV4IFBvc2l0IEFzc2lzdGFudCwgc2NyaXB0IFIvcG9zaXRfYWkuciwgZXh0cmFjdGlvbiBkdSAyOC8xMi8yMDI2Lg=="><span class="gt_from_md"><em>Sources</em> : Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du 28/12/2026.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-posit-total-actuel" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-total-actuel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2<strong>.</strong> Totaux Posit <span style="white-space:nowrap">Assistant —</span> chemin actuel
+</figcaption>
+<div aria-describedby="tbl-posit-total-actuel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="ukkvcfgnkw" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ukkvcfgnkw table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#ukkvcfgnkw thead, #ukkvcfgnkw tbody, #ukkvcfgnkw tfoot, #ukkvcfgnkw tr, #ukkvcfgnkw td, #ukkvcfgnkw th {
+  border-style: none;
+}
+
+#ukkvcfgnkw p {
+  margin: 0;
+  padding: 0;
+}
+
+#ukkvcfgnkw .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#ukkvcfgnkw .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#ukkvcfgnkw .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#ukkvcfgnkw .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#ukkvcfgnkw .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#ukkvcfgnkw .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#ukkvcfgnkw .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#ukkvcfgnkw .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#ukkvcfgnkw .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#ukkvcfgnkw .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#ukkvcfgnkw .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#ukkvcfgnkw .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#ukkvcfgnkw .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#ukkvcfgnkw .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#ukkvcfgnkw .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#ukkvcfgnkw .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#ukkvcfgnkw .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#ukkvcfgnkw .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#ukkvcfgnkw .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#ukkvcfgnkw .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#ukkvcfgnkw .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#ukkvcfgnkw .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#ukkvcfgnkw .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#ukkvcfgnkw .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#ukkvcfgnkw .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#ukkvcfgnkw .gt_left {
+  text-align: left;
+}
+
+#ukkvcfgnkw .gt_center {
+  text-align: center;
+}
+
+#ukkvcfgnkw .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#ukkvcfgnkw .gt_font_normal {
+  font-weight: normal;
+}
+
+#ukkvcfgnkw .gt_font_bold {
+  font-weight: bold;
+}
+
+#ukkvcfgnkw .gt_font_italic {
+  font-style: italic;
+}
+
+#ukkvcfgnkw .gt_super {
+  font-size: 65%;
+}
+
+#ukkvcfgnkw .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#ukkvcfgnkw .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#ukkvcfgnkw .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#ukkvcfgnkw .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#ukkvcfgnkw .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#ukkvcfgnkw .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#ukkvcfgnkw .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#ukkvcfgnkw .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#ukkvcfgnkw div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="indicateur">Indicateur</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="valeur">Nombre</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="indicateur" class="gt_row gt_center">Conversations</td>
+<td headers="valeur" class="gt_row gt_right">13</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Messages utilisateur</td>
+<td headers="valeur" class="gt_row gt_right">195</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Appels principaux</td>
+<td headers="valeur" class="gt_row gt_right">2 601</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Sous-agents</td>
+<td headers="valeur" class="gt_row gt_right">6</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Leurs appels</td>
+<td headers="valeur" class="gt_row gt_right">101</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Appels d'outils</td>
+<td headers="valeur" class="gt_row gt_right">4 202</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Ajustements exclus</td>
+<td headers="valeur" class="gt_row gt_right">26</td></tr>
+    <tr><td headers="indicateur" class="gt_row gt_center">Doublons exclus</td>
+<td headers="valeur" class="gt_row gt_right">20</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="Kk5vdGUqIDogMiA3MDIgYXBwZWxzIGRlIG1vZMOobGUsIGRvbnQgMTAxIGRlIDYgc291cy1hZ2VudHMgOyA0IDIwMiBhcHBlbHMgZCdvdXRpbHMgam91cm5hbGlzw6lzLCBub24gbsOpY2Vzc2FpcmVtZW50IHLDqXVzc2lzIG91IGRpc3RpbmN0cy4="><span class="gt_from_md"><em>Note</em> : 2 702 appels de modèle, dont 101 de 6 sous-agents ; 4 202 appels d’outils journalisés, non nécessairement réussis ou distincts.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="KlNvdXJjZXMqIDogSm91cm5hdXggbG9jYXV4IFBvc2l0IEFzc2lzdGFudCwgc2NyaXB0IFIvcG9zaXRfYWkuciwgZXh0cmFjdGlvbiBkdSAyOC8xMi8yMDI2Lg=="><span class="gt_from_md"><em>Sources</em> : Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du 28/12/2026.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Pour l’ancien chemin, l’activité est beaucoup plus <span style="white-space:nowrap">faible :</span></p>
+<div class="cell">
+<div id="tbl-posit-activite-ancien" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-activite-ancien-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3<strong>.</strong> Activité Posit Assistant <span style="white-space:nowrap">journalisée —</span> ancien chemin
+</figcaption>
+<div aria-describedby="tbl-posit-activite-ancien-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="qhyonfbyxf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#qhyonfbyxf table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#qhyonfbyxf thead, #qhyonfbyxf tbody, #qhyonfbyxf tfoot, #qhyonfbyxf tr, #qhyonfbyxf td, #qhyonfbyxf th {
+  border-style: none;
+}
+
+#qhyonfbyxf p {
+  margin: 0;
+  padding: 0;
+}
+
+#qhyonfbyxf .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#qhyonfbyxf .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#qhyonfbyxf .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#qhyonfbyxf .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#qhyonfbyxf .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#qhyonfbyxf .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#qhyonfbyxf .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#qhyonfbyxf .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#qhyonfbyxf .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#qhyonfbyxf .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#qhyonfbyxf .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#qhyonfbyxf .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#qhyonfbyxf .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#qhyonfbyxf .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#qhyonfbyxf .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qhyonfbyxf .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#qhyonfbyxf .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#qhyonfbyxf .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#qhyonfbyxf .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qhyonfbyxf .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#qhyonfbyxf .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qhyonfbyxf .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#qhyonfbyxf .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qhyonfbyxf .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#qhyonfbyxf .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#qhyonfbyxf .gt_left {
+  text-align: left;
+}
+
+#qhyonfbyxf .gt_center {
+  text-align: center;
+}
+
+#qhyonfbyxf .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#qhyonfbyxf .gt_font_normal {
+  font-weight: normal;
+}
+
+#qhyonfbyxf .gt_font_bold {
+  font-weight: bold;
+}
+
+#qhyonfbyxf .gt_font_italic {
+  font-style: italic;
+}
+
+#qhyonfbyxf .gt_super {
+  font-size: 65%;
+}
+
+#qhyonfbyxf .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#qhyonfbyxf .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#qhyonfbyxf .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#qhyonfbyxf .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#qhyonfbyxf .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#qhyonfbyxf .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#qhyonfbyxf .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#qhyonfbyxf .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#qhyonfbyxf div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="sujet">Conversation</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="messages">Messages</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="principaux">Appels principaux</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="appels_sous_agents">Sous-agents (appels)</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="sujet" class="gt_row gt_left">Extension des stocks de capital à l'UE27</td>
+<td headers="messages" class="gt_row gt_right">3</td>
+<td headers="principaux" class="gt_row gt_right">41</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">8</td></tr>
+    <tr><td headers="sujet" class="gt_row gt_left">Couleur du texte ggplot2</td>
+<td headers="messages" class="gt_row gt_right">1</td>
+<td headers="principaux" class="gt_row gt_right">1</td>
+<td headers="appels_sous_agents" class="gt_row gt_right">0</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="4"><span data-qmd-base64="Kk5vdGUqIDogVG90YXV4IDogNCBtZXNzYWdlcywgNTAgYXBwZWxzIGRlIG1vZMOobGUgZXQgNTMgYXBwZWxzIGQnb3V0aWxzIGpvdXJuYWxpc8Opcy4="><span class="gt_from_md"><em>Note</em> : Totaux : 4 messages, 50 appels de modèle et 53 appels d’outils journalisés.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="4"><span data-qmd-base64="KlNvdXJjZXMqIDogSm91cm5hdXggbG9jYXV4IFBvc2l0IEFzc2lzdGFudCwgc2NyaXB0IFIvcG9zaXRfYWkuciwgZXh0cmFjdGlvbiBkdSAyOC8xMi8yMDI2Lg=="><span class="gt_from_md"><em>Sources</em> : Journaux locaux Posit Assistant, script R/posit_ai.r, extraction du 28/12/2026.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="volumes-de-tokens-et-tarifs" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="volumes-de-tokens-et-tarifs"><span class="header-section-number">2</span> Volumes de tokens et tarifs</h2>
+<p>Les compteurs normalisés bruts et les volumes reclassés sont calculés par le script dans <code>posit_ai$volumes_perimetre</code> et <code>posit_ai$volumes</code>. Pour Mistral, <code>inputTokens</code> est nul dans les journaux et le champ normalisé <code>cacheWriteTokens</code> correspond en réalité aux <strong>entrées hors cache</strong>, d’après le mapping du SDK AI utilisé par Posit Assistant. Ces tokens sont donc reclassés en entrées standard, sans frais de création de cache. À titre descriptif seulement, la somme arithmétique <code>inputTokens + outputTokens + cacheWriteTokens</code> est conservée dans <code>hors_cache_relu</code> ; ce n’est pas un indicateur officiel de facturation. Le champ <code>totalTokens</code>, qui inclut notamment les lectures de cache, n’est pas utilisé comme mesure du texte nouveau.</p>
+<div class="cell">
+<div id="tbl-posit-volumes" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-volumes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4<strong>.</strong> Volumes retenus pour l’estimation, par périmètre et modèle
+</figcaption>
+<div aria-describedby="tbl-posit-volumes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="zasbfttpra" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#zasbfttpra table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#zasbfttpra thead, #zasbfttpra tbody, #zasbfttpra tfoot, #zasbfttpra tr, #zasbfttpra td, #zasbfttpra th {
+  border-style: none;
+}
+
+#zasbfttpra p {
+  margin: 0;
+  padding: 0;
+}
+
+#zasbfttpra .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#zasbfttpra .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#zasbfttpra .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#zasbfttpra .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#zasbfttpra .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#zasbfttpra .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#zasbfttpra .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#zasbfttpra .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#zasbfttpra .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#zasbfttpra .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#zasbfttpra .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#zasbfttpra .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#zasbfttpra .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#zasbfttpra .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#zasbfttpra .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#zasbfttpra .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#zasbfttpra .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#zasbfttpra .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#zasbfttpra .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#zasbfttpra .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#zasbfttpra .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#zasbfttpra .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#zasbfttpra .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#zasbfttpra .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#zasbfttpra .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#zasbfttpra .gt_left {
+  text-align: left;
+}
+
+#zasbfttpra .gt_center {
+  text-align: center;
+}
+
+#zasbfttpra .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#zasbfttpra .gt_font_normal {
+  font-weight: normal;
+}
+
+#zasbfttpra .gt_font_bold {
+  font-weight: bold;
+}
+
+#zasbfttpra .gt_font_italic {
+  font-style: italic;
+}
+
+#zasbfttpra .gt_super {
+  font-size: 65%;
+}
+
+#zasbfttpra .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#zasbfttpra .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#zasbfttpra .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#zasbfttpra .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#zasbfttpra .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#zasbfttpra .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#zasbfttpra .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#zasbfttpra .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#zasbfttpra div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="modele">Périmètre — modèle</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="appels">Appels</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="entree_standard">Entrées standard</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="sortie">Sorties</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="ecriture_cache">Écriture de cache</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="lecture_cache">Lecture de cache</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="modele" class="gt_row gt_left">Actuel — Claude Sonnet 5.5</td>
+<td headers="appels" class="gt_row gt_right">532</td>
+<td headers="entree_standard" class="gt_row gt_right">1 124 567</td>
+<td headers="sortie" class="gt_row gt_right">535 035</td>
+<td headers="ecriture_cache" class="gt_row gt_right">2 284 351</td>
+<td headers="lecture_cache" class="gt_row gt_right">52 505 951</td></tr>
+    <tr><td headers="modele" class="gt_row gt_left">Actuel — Mistral 5 Flash</td>
+<td headers="appels" class="gt_row gt_right">2 170</td>
+<td headers="entree_standard" class="gt_row gt_right">7 722 505</td>
+<td headers="sortie" class="gt_row gt_right">1 866 758</td>
+<td headers="ecriture_cache" class="gt_row gt_right">0</td>
+<td headers="lecture_cache" class="gt_row gt_right">209 639 424</td></tr>
+    <tr><td headers="modele" class="gt_row gt_left">Ancien — Claude Sonnet 5.5</td>
+<td headers="appels" class="gt_row gt_right">50</td>
+<td headers="entree_standard" class="gt_row gt_right">110</td>
+<td headers="sortie" class="gt_row gt_right">59 416</td>
+<td headers="ecriture_cache" class="gt_row gt_right">181 941</td>
+<td headers="lecture_cache" class="gt_row gt_right">2 957 252</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="6"><span data-qmd-base64="Kk5vdGUqIDogVG9rZW5zLCBhcHLDqHMgcmV0cmFpdCBkZSAyMCBkb3VibG9ucyBzdHJpY3RzIHN1ciBsZSBjaGVtaW4gYWN0dWVsIGV0IGV4Y2x1c2lvbiBkZSAyNiBsaWduZXMgZCdhanVzdGVtZW50IHNhbnMgaG9yb2RhdGFnZS4gTGVzIGlkZW50aWZpYW50cyBtaXN0cmFsLTUtZmxhc2ggZXQgbWlzdHJhbC01LTAtZmxhc2ggZMOpc2lnbmVudCBsYSBtw6ptZSB2ZXJzaW9uIGV0IHNvbnQgcmVncm91cMOpcy4gTGVzIMOpY3JpdHVyZXMgZGUgY2FjaGUgQ2xhdWRlIHNvbnQgZGlzdGluZ3XDqWVzIGVuIDUgbWludXRlcyBldCAxIGhldXJlIMOgIHBhcnRpciBkZXMgY2hhbXBzIGpvdXJuYWxpc8Opcy4gRGFucyBsZSBww6lyaW3DqHRyZSByZXRlbnUsIGVsbGVzIHNvbnQgdG91dGVzIMOgIDUgbWludXRlcy4="><span class="gt_from_md"><em>Note</em> : Tokens, après retrait de 20 doublons stricts sur le chemin actuel et exclusion de 26 lignes d’ajustement sans horodatage. Les identifiants mistral-5-flash et mistral-5-0-flash désignent la même version et sont regroupés. Les écritures de cache Claude sont distinguées en 5 minutes et 1 heure à partir des champs journalisés. Dans le périmètre retenu, elles sont toutes à 5 minutes.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="6"><span data-qmd-base64="KlNvdXJjZXMqIDogSm91cm5hdXggbG9jYXV4IFBvc2l0IEFzc2lzdGFudCwgc2NyaXB0IFIvcG9zaXRfYWkuciA7IG1hcHBpbmcgZCd1c2FnZSBkdSBTREsgQUkgTWlzdHJhbC4="><span class="gt_from_md"><em>Sources</em> : Journaux locaux Posit Assistant, script R/posit_ai.r ; mapping d’usage du SDK AI Mistral.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Les tarifs publics retenus sont les suivants, en dollars par million de tokens.</p>
+<div class="cell">
+<div id="tbl-posit-tarifs-claude" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-tarifs-claude-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5<strong>.</strong> Tarifs publics de Claude Sonnet 5.5
+</figcaption>
+<div aria-describedby="tbl-posit-tarifs-claude-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="pvnmnvvbyu" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#pvnmnvvbyu table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#pvnmnvvbyu thead, #pvnmnvvbyu tbody, #pvnmnvvbyu tfoot, #pvnmnvvbyu tr, #pvnmnvvbyu td, #pvnmnvvbyu th {
+  border-style: none;
+}
+
+#pvnmnvvbyu p {
+  margin: 0;
+  padding: 0;
+}
+
+#pvnmnvvbyu .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#pvnmnvvbyu .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#pvnmnvvbyu .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#pvnmnvvbyu .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#pvnmnvvbyu .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#pvnmnvvbyu .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#pvnmnvvbyu .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#pvnmnvvbyu .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#pvnmnvvbyu .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#pvnmnvvbyu .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#pvnmnvvbyu .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#pvnmnvvbyu .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#pvnmnvvbyu .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#pvnmnvvbyu .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#pvnmnvvbyu .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#pvnmnvvbyu .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#pvnmnvvbyu .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#pvnmnvvbyu .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#pvnmnvvbyu .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#pvnmnvvbyu .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#pvnmnvvbyu .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#pvnmnvvbyu .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#pvnmnvvbyu .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#pvnmnvvbyu .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#pvnmnvvbyu .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#pvnmnvvbyu .gt_left {
+  text-align: left;
+}
+
+#pvnmnvvbyu .gt_center {
+  text-align: center;
+}
+
+#pvnmnvvbyu .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#pvnmnvvbyu .gt_font_normal {
+  font-weight: normal;
+}
+
+#pvnmnvvbyu .gt_font_bold {
+  font-weight: bold;
+}
+
+#pvnmnvvbyu .gt_font_italic {
+  font-style: italic;
+}
+
+#pvnmnvvbyu .gt_super {
+  font-size: 65%;
+}
+
+#pvnmnvvbyu .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#pvnmnvvbyu .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#pvnmnvvbyu .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#pvnmnvvbyu .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#pvnmnvvbyu .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#pvnmnvvbyu .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#pvnmnvvbyu .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#pvnmnvvbyu .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#pvnmnvvbyu div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="poste">Poste de facturation</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="tarif">Dollars par million de tokens</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="poste" class="gt_row gt_center">Entrée standard</td>
+<td headers="tarif" class="gt_row gt_right">2</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Sortie</td>
+<td headers="tarif" class="gt_row gt_right">10</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Écriture de cache 5 minutes</td>
+<td headers="tarif" class="gt_row gt_right">2,5</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Écriture de cache 1 heure</td>
+<td headers="tarif" class="gt_row gt_right">4</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Lecture de cache</td>
+<td headers="tarif" class="gt_row gt_right">0,1</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="Kk5vdGUqIDogTGVzIMOpY3JpdHVyZXMgZGUgY2FjaGUgc29udCBkaXN0aW5ndcOpZXMgZW4gNSBtaW51dGVzIGV0IDEgaGV1cmUgZGFucyBsZXMgam91cm5hdXguIERhbnMgbGUgcMOpcmltw6h0cmUgcmV0ZW51LCBlbGxlcyBzb250IHRvdXRlcyDDoCA1IG1pbnV0ZXMu"><span class="gt_from_md"><em>Note</em> : Les écritures de cache sont distinguées en 5 minutes et 1 heure dans les journaux. Dans le périmètre retenu, elles sont toutes à 5 minutes.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="KlNvdXJjZXMqIDogVGFyaWYgcHVibGljIEFudGhyb3BpYywgY29uc3VsdMOpIGxlIDI2IGTDqWNlbWJyZSAyMDI2LCByZXByaXMgZGFucyBSL3Bvc2l0X2FpLnIu"><span class="gt_from_md"><em>Sources</em> : Tarif public Anthropic, consulté le 26 décembre 2026, repris dans R/posit_ai.r.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-posit-tarifs-mistral" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-tarifs-mistral-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6<strong>.</strong> Tarifs publics de Mistral 5 Flash
+</figcaption>
+<div aria-describedby="tbl-posit-tarifs-mistral-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="oraokfpstn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#oraokfpstn table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#oraokfpstn thead, #oraokfpstn tbody, #oraokfpstn tfoot, #oraokfpstn tr, #oraokfpstn td, #oraokfpstn th {
+  border-style: none;
+}
+
+#oraokfpstn p {
+  margin: 0;
+  padding: 0;
+}
+
+#oraokfpstn .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#oraokfpstn .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#oraokfpstn .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#oraokfpstn .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#oraokfpstn .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#oraokfpstn .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#oraokfpstn .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#oraokfpstn .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#oraokfpstn .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#oraokfpstn .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#oraokfpstn .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#oraokfpstn .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#oraokfpstn .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#oraokfpstn .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#oraokfpstn .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#oraokfpstn .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#oraokfpstn .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#oraokfpstn .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#oraokfpstn .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#oraokfpstn .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#oraokfpstn .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#oraokfpstn .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#oraokfpstn .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#oraokfpstn .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#oraokfpstn .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#oraokfpstn .gt_left {
+  text-align: left;
+}
+
+#oraokfpstn .gt_center {
+  text-align: center;
+}
+
+#oraokfpstn .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#oraokfpstn .gt_font_normal {
+  font-weight: normal;
+}
+
+#oraokfpstn .gt_font_bold {
+  font-weight: bold;
+}
+
+#oraokfpstn .gt_font_italic {
+  font-style: italic;
+}
+
+#oraokfpstn .gt_super {
+  font-size: 65%;
+}
+
+#oraokfpstn .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#oraokfpstn .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#oraokfpstn .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#oraokfpstn .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#oraokfpstn .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#oraokfpstn .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#oraokfpstn .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#oraokfpstn .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#oraokfpstn div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="poste">Poste de facturation</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="tarif">Dollars par million de tokens</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="poste" class="gt_row gt_center">Entrée standard</td>
+<td headers="tarif" class="gt_row gt_right">0,21</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Sortie</td>
+<td headers="tarif" class="gt_row gt_right">0,6</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Lecture de cache</td>
+<td headers="tarif" class="gt_row gt_right">0,025</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="Kk5vdGUqIDogTGUgdGFyaWYgZCdlbnRyw6llIGVuIGNhY2hlIGVzdCBhcHBsaXF1w6kgYXV4IGxlY3R1cmVzIGRlIGNhY2hlLiBBdWN1bmUgw6ljcml0dXJlIGRlIGNhY2hlIGZhY3R1cmFibGUgbidlc3QgaW1wdXTDqWUgw6AgTWlzdHJhbCBkYW5zIGNldHRlIGVzdGltYXRpb24u"><span class="gt_from_md"><em>Note</em> : Le tarif d’entrée en cache est appliqué aux lectures de cache. Aucune écriture de cache facturable n’est imputée à Mistral dans cette estimation.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="2"><span data-qmd-base64="KlNvdXJjZXMqIDogVGFyaWYgcHVibGljIE1pc3RyYWwsIGNvbnN1bHTDqSBsZSAyNiBkw6ljZW1icmUgMjAyNiwgcmVwcmlzIGRhbnMgUi9wb3NpdF9haS5yLg=="><span class="gt_from_md"><em>Sources</em> : Tarif public Mistral, consulté le 26 décembre 2026, repris dans R/posit_ai.r.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Sources <span style="white-space:nowrap">tarifaires :</span> <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>, <a href="https://docs.mistral.ai/inference/pricing"><span style="white-space:nowrap">Mistral —</span> tarifs</a> et <a href="https://docs.mistral.ai/models/mistral-5-flash"><span style="white-space:nowrap">Mistral —</span> correspondance des modèles</a>. La documentation Posit AI Pass annonce une majoration de <span style="white-space:nowrap">10 %</span> par rapport aux tarifs des fournisseurs, des crédits inclus mensuels et des possibilités de report ou de recharge (<a href="https://docs.posit.co/posit-ai/user/">présentation</a>, <a href="https://docs.posit.co/posit-ai/user/faq/">FAQ</a>, <a href="https://docs.posit.co/posit-ai/user/account/billing/">facturation</a>).</p>
+</section>
+<section id="estimation-du-coût" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="estimation-du-coût"><span class="header-section-number">3</span> Estimation du coût</h2>
+<p>La majoration de <span style="white-space:nowrap">10 %</span> est appliquée aux appels dont le <code>providerId</code> journalisé est <code>positai</code>, mais pas aux appels <code>openai-compatible</code>. Le script utilise cette information plutôt que le seul nom du modèle. Le détail par fournisseur est conservé dans <code>posit_ai$couts_fournisseur</code>. La majoration par défaut pour les appels sans fournisseur est <span style="white-space:nowrap">paramétrable ;</span> elle est fixée à zéro dans ce relevé.</p>
+<div class="cell">
+<div id="tbl-posit-couts" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-posit-couts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7<strong>.</strong> Équivalent théorique du coût de Posit Assistant pour le dépôt
+</figcaption>
+<div aria-describedby="tbl-posit-couts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<div id="aqhfojituy" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#aqhfojituy table {
+  font-family: 'Open Sans', Helvetica, Arial;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#aqhfojituy thead, #aqhfojituy tbody, #aqhfojituy tfoot, #aqhfojituy tr, #aqhfojituy td, #aqhfojituy th {
+  border-style: none;
+}
+
+#aqhfojituy p {
+  margin: 0;
+  padding: 0;
+}
+
+#aqhfojituy .gt_table {
+  display: table;
+  border-collapse: collapse;
+  line-height: normal;
+  margin-left: auto;
+  margin-right: auto;
+  color: #333333;
+  font-size: 12px;
+  font-weight: normal;
+  font-style: normal;
+  background-color: rgba(255, 255, 255, 0);
+  width: auto;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #A8A8A8;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #A8A8A8;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_caption {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#aqhfojituy .gt_title {
+  color: #333333;
+  font-size: 125%;
+  font-weight: initial;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-bottom-width: 0;
+}
+
+#aqhfojituy .gt_subtitle {
+  color: #333333;
+  font-size: 85%;
+  font-weight: initial;
+  padding-top: 3px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-color: rgba(255, 255, 255, 0);
+  border-top-width: 0;
+}
+
+#aqhfojituy .gt_heading {
+  background-color: rgba(255, 255, 255, 0);
+  text-align: center;
+  border-bottom-color: rgba(255, 255, 255, 0);
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_bottom_border {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_col_headings {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_col_heading {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 4px;
+  padding-left: 5px;
+  padding-right: 5px;
+  overflow-x: hidden;
+}
+
+#aqhfojituy .gt_column_spanner_outer {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: normal;
+  text-transform: inherit;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#aqhfojituy .gt_column_spanner_outer:first-child {
+  padding-left: 0;
+}
+
+#aqhfojituy .gt_column_spanner_outer:last-child {
+  padding-right: 0;
+}
+
+#aqhfojituy .gt_column_spanner {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: bottom;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  overflow-x: hidden;
+  display: inline-block;
+  width: 100%;
+}
+
+#aqhfojituy .gt_spanner_row {
+  border-bottom-style: hidden;
+}
+
+#aqhfojituy .gt_group_heading {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  text-align: left;
+}
+
+#aqhfojituy .gt_empty_group_heading {
+  padding: 0.5px;
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  vertical-align: middle;
+}
+
+#aqhfojituy .gt_from_md > :first-child {
+  margin-top: 0;
+}
+
+#aqhfojituy .gt_from_md > :last-child {
+  margin-bottom: 0;
+}
+
+#aqhfojituy .gt_row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 10px;
+  border-top-style: none;
+  border-top-width: 1px;
+  border-top-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 1px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 1px;
+  border-right-color: #D3D3D3;
+  vertical-align: middle;
+  overflow-x: hidden;
+}
+
+#aqhfojituy .gt_stub {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#aqhfojituy .gt_stub_row_group {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  font-size: 100%;
+  font-weight: initial;
+  text-transform: inherit;
+  border-right-style: solid;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+  padding-left: 5px;
+  padding-right: 5px;
+  vertical-align: top;
+}
+
+#aqhfojituy .gt_row_group_first td {
+  border-top-width: 2px;
+}
+
+#aqhfojituy .gt_row_group_first th {
+  border-top-width: 2px;
+}
+
+#aqhfojituy .gt_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#aqhfojituy .gt_first_summary_row {
+  border-top-style: solid;
+  border-top-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_first_summary_row.thick {
+  border-top-width: 2px;
+}
+
+#aqhfojituy .gt_last_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_grand_summary_row {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  text-transform: inherit;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#aqhfojituy .gt_first_grand_summary_row {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-top-style: double;
+  border-top-width: 6px;
+  border-top-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_last_grand_summary_row_top {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 5px;
+  padding-right: 5px;
+  border-bottom-style: double;
+  border-bottom-width: 6px;
+  border-bottom-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_striped {
+  background-color: rgba(128, 128, 128, 0.05);
+}
+
+#aqhfojituy .gt_table_body {
+  border-top-style: solid;
+  border-top-width: 2px;
+  border-top-color: #D3D3D3;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_footnotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_footnote {
+  margin: 0px;
+  font-size: 90%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#aqhfojituy .gt_sourcenotes {
+  color: #333333;
+  background-color: rgba(255, 255, 255, 0);
+  border-bottom-style: none;
+  border-bottom-width: 2px;
+  border-bottom-color: #D3D3D3;
+  border-left-style: none;
+  border-left-width: 2px;
+  border-left-color: #D3D3D3;
+  border-right-style: none;
+  border-right-width: 2px;
+  border-right-color: #D3D3D3;
+}
+
+#aqhfojituy .gt_sourcenote {
+  font-size: 100%;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+#aqhfojituy .gt_left {
+  text-align: left;
+}
+
+#aqhfojituy .gt_center {
+  text-align: center;
+}
+
+#aqhfojituy .gt_right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#aqhfojituy .gt_font_normal {
+  font-weight: normal;
+}
+
+#aqhfojituy .gt_font_bold {
+  font-weight: bold;
+}
+
+#aqhfojituy .gt_font_italic {
+  font-style: italic;
+}
+
+#aqhfojituy .gt_super {
+  font-size: 65%;
+}
+
+#aqhfojituy .gt_footnote_marks {
+  font-size: 75%;
+  vertical-align: 0.4em;
+  position: initial;
+}
+
+#aqhfojituy .gt_asterisk {
+  font-size: 100%;
+  vertical-align: 0;
+}
+
+#aqhfojituy .gt_indent_1 {
+  text-indent: 5px;
+}
+
+#aqhfojituy .gt_indent_2 {
+  text-indent: 10px;
+}
+
+#aqhfojituy .gt_indent_3 {
+  text-indent: 15px;
+}
+
+#aqhfojituy .gt_indent_4 {
+  text-indent: 20px;
+}
+
+#aqhfojituy .gt_indent_5 {
+  text-indent: 25px;
+}
+
+#aqhfojituy .katex-display {
+  display: inline-flex !important;
+  margin-bottom: 0.75em !important;
+}
+
+#aqhfojituy div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+  height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="poste">Périmètre — modèle</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="cout_api_usd">Coût API ($)</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="majoration">Majoration</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="cout_retenu_usd">Coût retenu ($)</th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="cout_retenu_eur">Coût retenu (€)</th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="poste" class="gt_row gt_center">Actuel — Claude Sonnet 5.5</td>
+<td headers="cout_api_usd" class="gt_row gt_right">18,5610</td>
+<td headers="majoration" class="gt_row gt_left">10 %</td>
+<td headers="cout_retenu_usd" class="gt_row gt_right">20,4171</td>
+<td headers="cout_retenu_eur" class="gt_row gt_right">18,56</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Actuel — Mistral 5 Flash</td>
+<td headers="cout_api_usd" class="gt_row gt_right">7,9828</td>
+<td headers="majoration" class="gt_row gt_left">0 %</td>
+<td headers="cout_retenu_usd" class="gt_row gt_right">7,9828</td>
+<td headers="cout_retenu_eur" class="gt_row gt_right">7,26</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center" style="font-weight: bold;">Total — chemin actuel</td>
+<td headers="cout_api_usd" class="gt_row gt_right" style="font-weight: bold;">26,5437</td>
+<td headers="majoration" class="gt_row gt_left" style="font-weight: bold;">—</td>
+<td headers="cout_retenu_usd" class="gt_row gt_right" style="font-weight: bold;">28,3998</td>
+<td headers="cout_retenu_eur" class="gt_row gt_right" style="font-weight: bold;">25,82</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center">Ancien — Claude Sonnet 5.5</td>
+<td headers="cout_api_usd" class="gt_row gt_right">1,3450</td>
+<td headers="majoration" class="gt_row gt_left">10 %</td>
+<td headers="cout_retenu_usd" class="gt_row gt_right">1,4795</td>
+<td headers="cout_retenu_eur" class="gt_row gt_right">1,34</td></tr>
+    <tr><td headers="poste" class="gt_row gt_center" style="font-weight: bold;">Total conditionnel — ancien chemin inclus</td>
+<td headers="cout_api_usd" class="gt_row gt_right" style="font-weight: bold;">27,8887</td>
+<td headers="majoration" class="gt_row gt_left" style="font-weight: bold;">—</td>
+<td headers="cout_retenu_usd" class="gt_row gt_right" style="font-weight: bold;">29,8793</td>
+<td headers="cout_retenu_eur" class="gt_row gt_right" style="font-weight: bold;">27,16</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="5"><span data-qmd-base64="Kk5vdGUqIDogQ29udmVyc2lvbiA6IDEg4oKsID0gMSwxMCAkLCBzb2l0IHVuIGNvw7t0IGVuIGV1cm9zIMOpZ2FsIGF1IGNvw7t0IGVuIGRvbGxhcnMgZGl2aXPDqSBwYXIgMSwxMC4gTGVzIHRvdGF1eCBldCBjb252ZXJzaW9ucyBzb250IGNhbGN1bMOpcyBhdmFudCBhcnJvbmRpIDsgbGEgc29tbWUgZGVzIGNlbGx1bGVzIGFycm9uZGllcyBwZXV0IGRvbmMgZGlmZsOpcmVyIGzDqWfDqHJlbWVudCBkdSB0b3RhbCBhZmZpY2jDqS4gTGUgdG90YWwgY29uZGl0aW9ubmVsIHN1cHBvc2UgcXVlIGwnYW5jaWVuIGNoZW1pbiBgL1VzZXJzL3h0L2NjZmAgYXBwYXJ0aWVudCBhdSBtw6ptZSBwcm9qZXQu"><span class="gt_from_md"><em>Note</em> : Conversion : 1 € = 1,10 $, soit un coût en euros égal au coût en dollars divisé par 1,10. Les totaux et conversions sont calculés avant arrondi ; la somme des cellules arrondies peut donc différer légèrement du total affiché. Le total conditionnel suppose que l’ancien chemin <code>/Users/xt/ccf</code> appartient au même projet.</span></span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="5"><span data-qmd-base64="KlNvdXJjZSogOiBDYWxjdWxzIHByb2R1aXRzIHBhciBSL3Bvc2l0X2FpLnIgw6AgcGFydGlyIGRlcyBqb3VybmF1eCBldCB0YXJpZnMgcHVibGljcy4="><span class="gt_from_md"><em>Source</em> : Calculs produits par R/posit_ai.r à partir des journaux et tarifs publics.</span></span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>Au taux conventionnel de <strong><span style="white-space:nowrap">1 €</span> = 1,10 $</strong>, l’estimation centrale est de <strong>28,40 $, soit <span style="white-space:nowrap">25,82 €</span></strong>, pour le chemin actuel. Elle atteint <strong>29,88 $, soit <span style="white-space:nowrap">27,16 €</span></strong>, si l’ancien chemin est rattaché au projet. Ces montants ne constituent pas une <span style="white-space:nowrap">facture :</span> le coût réellement supporté dépend des crédits Posit inclus ou reportés, des recharges éventuelles, de la facturation effective du fournisseur Mistral et des autres usages non rattachés au dépôt. Le prix de l’abonnement n’est pas ajouté automatiquement à ces équivalents d’usage.</p>
+</section>
+<section id="limites-de-lattribution" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="limites-de-lattribution"><span class="header-section-number">4</span> Limites de l’attribution</h2>
+<ul>
+<li>Le rattachement repose sur le chemin de projet enregistré dans Posit Assistant. Une conversation ouverte depuis un autre dossier peut échapper à l’extraction, et le rattachement de l’ancien chemin reste à confirmer.</li>
+<li>Les journaux mesurent une activité, pas la part du code ou du texte final produite par l’IA. Les commits Git sont au nom de Xavier Timbeau, sans mention <code>Co-authored-by</code> permettant une attribution fiable.</li>
+<li>Les appels d’outils journalisés ne sont pas nécessairement réussis ni distincts. Le statut <code>failed</code> observé correspond seulement au dernier tour enregistré de certaines conversations, pas à l’échec de l’ensemble du travail.</li>
+<li>Les événements auxiliaires <code>classifier</code>, <code>keepalive</code> et <code>webfetch</code> ne sont pas ajoutés aux appels principaux. Leur nombre est conservé dans <code>posit_ai$auxiliaires</code>. La conversation qui produit l’annexe est exclue par <span style="white-space:nowrap">identifiant ;</span> les autres conversations actives ne sont pas exclues silencieusement.</li>
+<li>Les équivalents aux tarifs publics ne mesurent ni les crédits déjà inclus dans l’abonnement ni une éventuelle facturation différente chez le fournisseur. Ils ne doivent pas être additionnés au prix mensuel de Posit AI Pass pour reconstituer une dépense totale.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copié");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copié");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/xtimbeau\.github\.io\/ccf\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+            // default icon
+            link.classList.add("external");
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Code défilable","output":"Sortie défilable"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="./annexe-capital.html" class="pagination-link" aria-label="Stocks de capital : le détail A64">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Stocks de <span style="white-space:nowrap">capital :</span> le détail A64</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./annexe-rentabilite.html" class="pagination-link" aria-label="Rentabilité du capital par branche et par pays">
+        <span class="nav-page-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Rentabilité du capital par branche et par pays</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+
+<div class="cookie-consent-footer"><a href="#" id="open_preferences_center">Cookie Preferences</a></div></div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
