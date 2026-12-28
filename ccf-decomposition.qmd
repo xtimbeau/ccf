@@ -178,7 +178,7 @@ gdecomp <- function(p) {
         note = "Le losange donne l'écart total. Les {length(pays64)} pays retenus sont ceux dont les 57 branches A64 sont publiées, la référence étant leur somme ; ils sont classés par écart total de {an_ref} dans les trois onglets. La structure (A10) est l'effet de la spécialisation entre les 8 branches A10 ; la sous-structure, celui de la spécialisation entre branches A64 à l'intérieur d'une même branche A10 ; l'intra-branche (A64) est l'écart de comportement à branche A64 donnée. Structure (A10) + sous-structure = structure A64 ; sous-structure + intra-branche (A64) = intra-branche A10. Le pourcentage à droite de chaque barre est la couverture : part des branches retenues dans la VAB totale du pays. {note_periode(p)}"))
 }
 
-tabsetize(map(onglets, gdecomp), active = 1)
+tabsetize(map(onglets, gdecomp), active = 1, r = 3.25, o = -1)
 ```
 
 ## Quelles branches expliquent l'écart entre la France et l'Allemagne ? {#sec-intra-branches}
@@ -281,7 +281,7 @@ gbranches <- function(p) {
         note = "Branches retenues : les {n_top} dont la contribution à l'effet intra-branche de l'écart entre les deux pays est la plus forte en valeur absolue en {an_ref}, classées par cette contribution, les mêmes dans les trois onglets. Au centre et à droite, contribution de la branche à l'écart de {round(sum(fr_de_g$intra + fr_de_g$structure) * 100, 1)} points entre les deux pays (dont {round(sum(fr_de_g$intra) * 100, 1)} d'effet intra-branche et {round(sum(fr_de_g$structure) * 100, 1)} d'effet de structure) : différence entre les contributions de chaque pays à l'écart à la référence (somme des {length(pays64)} pays retenus). Intra-branche : poids × écart de ratio avec la référence ; structure : écart de poids × ratio de la référence. Une valeur positive signifie que la France amortit davantage que l'Allemagne. {note_periode(p)}"))
 }
 
-tabsetize(map(onglets, gbranches), active = 1)
+tabsetize(map(onglets, gbranches), active = 1, r = 3.25, o = -1)
 ```
 
 Quatre branches ressortent de ce graphique (onglet 2024). Les activités financières (K64) et l'assurance (K65) figurent parmi les principales contributrices positives à l'écart intra-branche, avec +0,5 et +0,3 point : le ratio CCF/VAB y est de 34 % et 54 % en France, contre 13 % et 10 % en Allemagne, un écart que ne compense pas le moindre poids de ces branches dans la VAB française (2,3 % contre 3,2 % pour K64, 0,6 % contre 1,4 % pour K65). À l'inverse, la location et le crédit-bail (N77) est le principal terme négatif (−1,0 point), le ratio atteignant 87 % en Allemagne contre 44 % en France, pour un poids comparable (2,9 % de la VAB en France, 2,0 % en Allemagne). K64 et K65 compensent ainsi environ les trois quarts de N77 ; l'écart intra-branche de 2,8 points tient pour l'essentiel à une accumulation d'écarts modestes dans de nombreuses branches (électricité et gaz D35, commerce de gros G46, services juridiques et comptables M69_M70, ingénierie M71, avec +0,3 à +0,5 point chacune ; les services auxiliaires des transports H52 contribuent pour −0,4 point). Ces écarts de ratio, particulièrement élevés pour K65 et N77, peuvent refléter autant des différences d'organisation (partage entre branches de la location d'actifs, par exemple) que des différences de pratiques statistiques ; ils appellent une lecture prudente. Les onglets 2019 et 2008-2018 montrent que N77 est stable (−1,4 point dans les deux), alors que K64 et K65 contribuaient moins avant 2024 (+0,4 et +0,2 point en 2019, +0,3 et +0,2 point en moyenne 2008-2018) : le ratio français de K64 était de 23 % en 2019 et de 14 % en moyenne 2008-2018.
@@ -386,7 +386,7 @@ gtuiles <- function(p) (ggplot(tuiles |> filter(periode == p)) +
       champ = "{lib_periode(p)}, hors branches L, O-Q, T et U. {length(pays64) - 1} pays (hors France) dont les 57 branches A64 sont publiées.",
       note = "Contribution de la branche à l'effet intra-branche : poids de la branche dans la VAB du pays × écart entre le ratio CCF/VAB du pays et celui de la France dans la branche. Une valeur positive (orange) signifie que le pays amortit davantage que la France dans cette branche. Branches classées par la contribution de l'Allemagne en {an_ref}, pays par effet intra-branche total en {an_ref}, dans les trois onglets. L'échelle de couleurs est saturée à ±{round(lim * 100, 2)} point (99e centile des valeurs absolues, les trois périodes confondues). {note_periode(p)}"))
 
-tabsetize(map(onglets, gtuiles), active = 1, o = -1, s = 1) 
+tabsetize(map(onglets, gtuiles), active = 1, s = 1, r = 3.25, o = -1) 
 ```
 
 Le résultat le plus net, en 2024, est une spécificité française : dans les activités financières (K64) et l'assurance (K65), les 18 autres pays ont tous un ratio CCF/VAB inférieur à celui de la France, qui atteint 34 % et 54 %. Dans les autres pays, le ratio varie de 6 % à 28 % pour K64 (médiane 11 %) et de 1 % à 19 % pour K65 (médiane 9 %). Ces deux branches ont donc une contribution négative dans chacun des pays, entre −2,3 et −0,3 point pour K64 et entre −1,4 et −0,1 point pour K65. Ensemble, elles retranchent entre 0,5 et 3,0 points à l'effet intra-branche total selon le pays, et constituent au moins les trois quarts du total négatif en Italie, en Slovénie, en Finlande, au Danemark, en Lettonie et en Roumanie. L'écart est toutefois plus récent que ne le suggère la seule année 2024 : le ratio français de K64 était de 23 % en 2019 et de 14 % en moyenne 2008-2018, contre une médiane des autres pays d'environ 12 à 13 % ; K64 est négatif dans 16 pays sur 18 en 2019 et dans 11 en moyenne 2008-2018, alors que K65 l'est dans les 18 pays à chaque période, avec des contributions plus faibles (de −0,6 à −0,1 point en 2019). La contribution médiane des deux branches à l'effet intra-branche total passe de −0,3 point (2008-2018) à −0,7 point (2019), puis −1,5 point (2024).
@@ -494,7 +494,7 @@ g_intra_ts <- function(ref) {
       geom_line(linewidth = 0.7) +
       geom_point_interactive(
         aes(tooltip = tooltip, data_id = str_c(niveau, reference, effet, time)),
-        shape = 21, size = 1.4, stroke = 0.4, fill = "white", show.legend = FALSE) +
+        shape = 21, size = 2, stroke = 0.4, fill = "white", show.legend = FALSE) +
       scale_color_manual(
         values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 3)], c("Structure", "Intra-branche")),
         name = NULL, drop = FALSE) +
@@ -517,7 +517,7 @@ g_intra_ts <- function(ref) {
 
 tabsetize(
   map(set_names(c("Allemagne", "Pool de 18 pays")), g_intra_ts),
-  active = 1)
+  active = 1, r = 3.25, o = -1)
 ```
 
 ```{r, results="asis"}
@@ -572,7 +572,7 @@ g_intra_ts_branches <- function(ref) {
       geom_point_interactive(
         data = tot,
         aes(time, total, tooltip = tooltip, data_id = str_c(reference, time, "total")),
-        inherit.aes = FALSE, shape = 21, size = 1.5, stroke = 0.4, fill = "white") +
+        inherit.aes = FALSE, shape = 21, size = 2, stroke = 0.4, fill = "white") +
       scale_fill_manual(values = pal_intra_ts, name = NULL, drop = FALSE) +
       scale_ofce_date() +
       scale_y_continuous(labels = ~ str_c(fmt_val(.x, 1), " pt")) +
@@ -585,5 +585,5 @@ g_intra_ts_branches <- function(ref) {
         note = "Les sept branches dont la contribution absolue moyenne est la plus élevée sur 1995-2024, selon un classement commun aux deux références ; les 50 autres sont regroupées dans « Autres branches ». Chaque barre empile les contributions positives d'un côté de zéro et les négatives de l'autre : il ne s'agit pas de parts de 100 %. La ligne et les points donnent la somme nette de toutes les branches, égale à l'effet intra-branche A64 du graphique de série temporelle. Les contributions positives et négatives se compensent : la hauteur d'un côté de zéro ne mesure donc pas l'effet total."))
 }
 
-tabsetize(map(set_names(c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")), g_intra_ts_branches), active = 1)
+tabsetize(map(set_names(c("DE", "Pool"), c("Allemagne", "Pool de 18 pays")), g_intra_ts_branches), active = 1, r = 3.25, o = -1)
 ```

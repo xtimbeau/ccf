@@ -567,9 +567,13 @@ stopifnot(
 # Effets pays et branche du panel principal. Les contrastes intègrent le centrage
 # des effets pays : la variance de chaque effet centré tient compte de la covariance
 # avec les autres pays, pas seulement de la variance de sa variable indicatrice.
-# Pour les pays, vcov() suppose des erreurs homoscédastiques et indépendantes :
-# vcovCL() groupée par pays ne peut pas identifier leur variance propre. Les effets
-# de branche conservent la covariance groupée utilisée dans les autres tableaux.
+# Pour les pays, vcovCL() groupée par pays ne peut pas identifier leur variance
+# propre (l'effet fixe est défini au niveau du cluster) ; on groupe donc par
+# pays × branche, niveau des effets fixes de la tendance, qui autorise
+# hétéroscédasticité et autocorrélation temporelle dans chaque série. La corrélation
+# résiduelle moyenne entre branches d'un même pays et d'une même année est faible
+# (0,05) ; elle n'est pas prise en compte. Les effets de branche conservent la
+# covariance groupée par pays utilisée dans les autres tableaux.
 effets_fixes_contrastes <- function(m, prefixe, niveaux, centrer = FALSE,
                                     V = vcov(m), df = df.residual(m)) {
   b <- coef(m)
@@ -594,7 +598,15 @@ effets_fixes_contrastes <- function(m, prefixe, niveaux, centrer = FALSE,
 
 V_panel <- sandwich::vcovCL(
   reg_panel, cluster = donnees_panel$geo, type = "HC1")
+cellules_panel <- interaction(donnees_panel$geo, donnees_panel$nace_r2, drop = TRUE)
+V_panel_cellules <- sandwich::vcovCL(
+  reg_panel, cluster = cellules_panel, type = "HC1")
+stopifnot(!anyNA(V_panel_cellules))
 effets_pays_panel <- effets_fixes_contrastes(
+  reg_panel, "geo", levels(donnees_panel$geo), centrer = TRUE,
+  V = V_panel_cellules, df = nlevels(cellules_panel) - 1)
+# Version MCO conservée pour comparaison (non utilisée dans les graphiques).
+effets_pays_panel_mco <- effets_fixes_contrastes(
   reg_panel, "geo", levels(donnees_panel$geo), centrer = TRUE)
 effets_branche_panel <- effets_fixes_contrastes(
   reg_panel, "nace_r2", levels(donnees_panel$nace_r2),

@@ -1,11 +1,39 @@
 # Diagnostic et suivi des corrections — consommation de capital fixe
 
 **Date du diagnostic :** 18 décembre 2026\
-**Dernière mise à jour :** 27 décembre 2026\
+**Dernière mise à jour :** 28 décembre 2026\
 **Document principal :** `index.qmd`\
 **Scripts de données :** `R/ccf.r`, `R/nace.r`, `R/capital.r`
 
 Les cases non cochées correspondent aux corrections encore à faire. Les numéros de ligne renvoient à l'état actuel des fichiers et pourront bouger après édition. Les constats chiffrés reprennent les calculs déjà effectués sur les données chargées ; ils doivent être revérifiés si le périmètre ou les données changent.
+
+## Rentabilité du capital du 28 décembre 2026 — revenu corrigé et figures
+
+**Fichiers concernés :** `R/rentabilite_capital.r` et `rentabilite-capital.qmd`. Le détail opérationnel est dans `status.md`.
+
+### Calculs et figures retenus
+
+- [x] La rémunération imputée du travail non salarié utilise **D1**, et non D11 : $B2A3Nc=B2A3N-SELF\_DC\times D1/SAL\_DC$. Les emplois sont en milliers de personnes et les flux en millions d'euros ; aucune conversion supplémentaire n'est nécessaire. `D1` inclut les cotisations sociales des employeurs. Les manquants ne sont pas imputés et les valeurs négatives sont conservées.
+- [x] Cette correction est une convention d'imputation au salaire moyen des salariés de la même cellule, pas une décomposition observée du revenu mixte ni la formule OCDE stricte. `B2A3Nc` couvre **6 031 cellules** et son ratio au stock moyen **5 485 cellules** ; 571 valeurs sont négatives. Les diagnostics sont conservés dans `controle_b2a3nc` et `couverture_b2a3nc`.
+- [x] Les agrégats corrigés sont des rapports de sommes calculés sur leur propre échantillon complet numérateur-dénominateur. Ils n'altèrent pas ceux de `B1N` et `B2A3N`. Sur le panel équilibré 2022, la rémunération non salariée imputée est de **921 085 millions d'euros**.
+- [x] `B1G/K` est désormais calculé à partir de `CP_MEUR_B1G`, avec `B1N = B1G - P51C`. `r_vnn_vab` appartient à l'échantillon commun à `B1G` et `B1N` de la première figure ; `r_vnn` appartient à l'échantillon `B1N`/`B2A3N` de la seconde.
+- [x] `fig-rentabilite-vab` retient **B1G/K et B1N/K** ; `fig-rentabilite-simple` retient **B1N/K, B2A3N/K et B2A3Nc/K**. Chacune comporte six panneaux (UE, France, Allemagne, Italie, Espagne, Pays-Bas), des données annuelles à partir de 1996 et des infobulles interactives.
+- [x] **B2N n'est pas disponible au niveau de branche dans `nama_10_a64`** : la table publie `B2A3N`, qui agrège excédent net d'exploitation et revenu mixte. Après inspection d'autres tables sans source compatible, l'extraction et les calculs temporaires `B2N` ont été supprimés ; aucune courbe B2N n'est présentée comme disponible.
+- [x] Les rendements incluant les gains sont également convertis en réel avec l'IPCH annuel `prc_hicp_ainr`. La conversion suit $(1+r_{nominal})/(1+\pi_{IPCH})-1$ après agrégation nominale ; les composantes sont divisées par $1+\pi_{IPCH}$ pour conserver l'additivité. La réserve sur les effets de change des pays hors zone euro demeure.
+- [x] `fig-rentabilite-total` ne comporte plus trois panneaux à échelles libres : un panneau unique superpose `B2A3N réel/K` et le rendement total réel, avec une tresse `ggbraid` entre les courbes pour représenter les gains ou pertes expliquant leur écart additif. Le remplissage utilise `after_stat(braid)` afin de rester correct lorsque les courbes se croisent ; un test synthétique de changements de signe a validé l'affectation des couleurs.
+- [x] `fig-rentabilite-total-pays` reprend cette décomposition pour les cinq pays du panel (France, Allemagne, Italie, Espagne, Pays-Bas), avec cinq panneaux à échelle verticale commune et tresses groupées par pays. La fonction commune `graph_rentabilite_total()` partage les couleurs et infobulles avec la figure UE27. La note courte est en texte Quarto sous la figure et renvoie à `@fig-rentabilite-total`.
+
+### Validation et réserve
+
+- [x] Sur le panel équilibré 2022, les valeurs vérifiées sont **B1G/K = 56,7 %**, **B1N/K = 46,6 %**, **B2A3N/K = 16,7 %** et **B2A3Nc/K = 11,6 %**. La formule corrigée a été contrôlée directement contre `CP_MEUR_B2A3N - self_dc * CP_MEUR_D1 / sal_dc`.
+- [x] `source_data("R/rentabilite_capital.r")` aboutit, les deux figures sont construites dans la session avec **162 points par série**, et `git diff --check` ne signale pas d'erreur d'espaces.
+- [x] **Le rendu HTML complet de la version actuelle de `rentabilite-capital.qmd` aboutit le 28 décembre avec le code 0.** Le HTML ne contient aucune erreur R détectée ni renvoi `?@fig-...` non résolu. Le SVG interactif de `fig-rentabilite-total` contient une tresse, deux courbes et 22 points interactifs par courbe ; le ggplot sauvegardé ne comporte pas de facette et ses quatre couches sont la ligne zéro, la tresse, les courbes et les points. Les deux catégories de légende sont présentes dans le ggplot ; leurs libellés sont convertis en tracés dans le SVG et ne sont donc pas retrouvables par une recherche textuelle.
+- [x] Le contrôle structurel de `fig-rentabilite-total-pays` confirme cinq panneaux, 220 points interactifs aux identifiants uniques, neuf polygones de tresse tan/rouge et une échelle verticale commune. Chaque pays compte 22 observations sur 2001-2022 et l'identité additive est respectée à la précision machine près.
+- [ ] **L'inspection visuelle et le rendu PDF restent à effectuer.** Les contrôles structurels du HTML et du SVG ne remplacent pas une relecture du rendu à l'écran ou sur papier.
+- [ ] **L'affichage des légendes `ofce_caption()` des ggplot reste à investiguer.** Sous `ggplot2` 4.0.5 et `ofce` 1.3.50, les textes sont bien présents dans les objets sauvegardés, mais les sources et notes des graphiques n'apparaissent pas dans le HTML contrôlé, y compris pour les figures préexistantes. La note de la nouvelle figure pays est donc placée en texte Quarto pour assurer un renvoi visible ; ce contournement local ne résout pas le problème général.
+- [ ] Conserver la distinction entre les échantillons des deux figures et la réserve méthodologique sur `B2A3Nc` lors de la relecture finale ; ne pas présenter le ratio corrigé comme un rendement OCDE strictement comparable.
+
+Ces points s'ajoutent aux corrections plus anciennes ci-dessous ; ils ne les résolvent pas.
 
 ## Suivi du 27 décembre 2026 — figures des effets et tendances
 
@@ -25,9 +53,9 @@ Les cases non cochées correspondent aux corrections encore à faire. Les numér
 - [x] Les contrôles de rang, de coefficients finis, de dimensions et de degrés de liberté passent : une tendance commune, huit pentes et des tests avec 8, 7 et 7 restrictions.
 - [x] Une paramétrisation indépendante « tendance commune + sept contrastes » reproduit les valeurs ajustées, les huit pentes et le test d'égalité.
 - [x] Les chunks des tendances s'évaluent : 15 lignes dans le tableau principal, 8 branches dans la figure et 12 lignes dans le tableau de robustesse.
-- [x] `quarto render branches-capital.qmd --to html` aboutit avec le code 0. Aucune erreur R, `cell-output-error`, référence `?@...` ou `Div ... unclosed` n'a été détectée dans les artefacts contrôlés.
-- [x] Le HTML affiche une tendance commune de −0,014 point par an (IC à 95 % [−0,053 ; 0,026]), *p* = 0,793 pour la nullité des pentes et *p* = 0,741 pour leur égalité. La robustesse donne *F*(7,26) = 0,73 et *p* = 0,650.
-- [ ] **Arbitrage statistique toujours ouvert :** les IC pays du panel utilisent `vcov(reg_panel)`, donc les hypothèses usuelles des MCO (homoscédasticité et indépendance), et non une covariance groupée par pays. Ce choix reste à valider ; il ne faut pas le remplacer mécaniquement par `vcovCL()` sur les indicatrices pays.
+- [x] **Rendu du 27 décembre :** `quarto render branches-capital.qmd --to html` aboutissait avec le code 0. Aucune erreur R, `cell-output-error`, référence `?@...` ou `Div ... unclosed` n'avait été détectée dans les artefacts contrôlés.
+- [x] **HTML contrôlé le 27 décembre :** il affichait une tendance commune de −0,014 point par an (IC à 95 % [−0,053 ; 0,026]), *p* = 0,793 pour la nullité des pentes et *p* = 0,741 pour leur égalité. La robustesse donnait *F*(7,26) = 0,73 et *p* = 0,650.
+- [ ] **IC pays du panel :** remplacés par une covariance HC1 groupée par pays × branche (voir `status.md`, point 1) ; choix à valider et rendu à refaire.
 - [ ] **Contrôle visuel et PDF toujours ouverts :** inspecter les graphiques HTML et produire/relire le PDF, y compris les deux onglets des tabsets. Le contrôle HTML porte sur la version rendue le 27 décembre ; toute modification ultérieure du QMD impose un nouveau rendu.
 
 Ces points s'ajoutent aux corrections plus anciennes ci-dessous ; ils ne les résolvent pas.
@@ -41,9 +69,9 @@ Ces points s'ajoutent aux corrections plus anciennes ci-dessous ; ils ne les ré
 - [x] Mélodi n'est plus supposé être en euros sur la seule foi d'un commentaire : `UNIT_MEASURE = "XDC"` et `UNIT_MULT = 6` sont importés et validés. Les valeurs de `fr_actif` sont inchangées.
 - [x] La réconciliation Mélodi/Eurostat est maintenant testée dans `R/capital_a10.r` : 297 comparaisons de stocks et de CCF du total/des branches A10 et 135 comparaisons de stocks par actif, exactement égales à partir de 1999 dans les millésimes communs. Le texte de `capital.qmd` ne revendique pas de réconciliation de la CCF par actif, qui n'est pas testée.
 - [x] La note erronée de `annexe-capital.qmd` qui mentionnait une moyenne de stocks de début et fin d'année est corrigée : le code utilise le stock net de fin d'année.
-- [x] Le pipeline de rentabilité et les rendus HTML des sept chapitres affectés aboutissent avec le code 0, sans erreur R, référence non résolue, ancien code `MNAC/NAC` ou libellé de contrôle obsolète : `capital.qmd`, `annexe-capital.qmd`, `branches-capital.qmd`, `rentabilite-capital.qmd`, `ccf-donnees.qmd`, `ccf-comparaison.qmd` et `ccf-decomposition.qmd`. Le panel reste de 27 pays, huit branches et 4 752 observations sur 2001-2022. Les résultats UE 2022 restent à l'arrondi affiché près : VNN/K 46,6 %, B2A3N/K 16,7 %, gains 8,7 points, total 25,4 %. Des ratios pays/années changent en raison des conversions annuelles publiées en euros.
+- [x] **Validation datée du 27 décembre, sur les versions alors rendues :** le pipeline de rentabilité et les rendus HTML des sept chapitres affectés aboutissaient avec le code 0, sans erreur R, référence non résolue, ancien code `MNAC/NAC` ou libellé de contrôle obsolète : `capital.qmd`, `annexe-capital.qmd`, `branches-capital.qmd`, `rentabilite-capital.qmd`, `ccf-donnees.qmd`, `ccf-comparaison.qmd` et `ccf-decomposition.qmd`. Le panel reste de 27 pays, huit branches et 4 752 observations sur 2001-2022. Les résultats UE 2022 **nominaux** restent à l'arrondi affiché près : B1N/K 46,6 %, B2A3N/K 16,7 %, gains 8,7 points, total B2A3N + gains 25,4 %. Des ratios pays/années changent en raison des conversions annuelles publiées en euros. Ce contrôle ne couvre pas les modifications du 28 décembre.
 - [x] Le contrôle du déflateur implicite `CP_MEUR/PYP_MEUR` contre `PD_PCH_PRE_EUR` porte sur 5 811 cellules : écart absolu médian 0,027 point, maximal 2,922 points. Ne pas attribuer tous les écarts aux arrondis.
-- [ ] **Réserve méthodologique à conserver :** les séries en euros des pays hors zone euro incorporent des taux de change historiques. Les moyennes de stocks entre deux publications annuelles, les gains, les résidus stock-flux et les comparaisons de prix peuvent donc inclure des effets de change et mêler des bases de conversion. Le chapitre le documente ; il ne faut pas les présenter comme des mesures à taux de change constant. Le rendu HTML final est validé techniquement ; l'inspection visuelle et le contrôle du PDF restent ouverts et sont consignés dans `status.md`.
+- [ ] **Réserve méthodologique à conserver :** les séries en euros des pays hors zone euro incorporent des taux de change historiques. Les moyennes de stocks entre deux publications annuelles, les gains, les résidus stock-flux et les comparaisons de prix peuvent donc inclure des effets de change et mêler des bases de conversion. Le chapitre le documente ; il ne faut pas les présenter comme des mesures à taux de change constant. Le rendu HTML du 27 décembre était validé techniquement pour la version alors rendue ; les modifications du 28 décembre imposent un nouveau rendu. L'inspection visuelle et le contrôle du PDF restent ouverts et sont consignés dans `status.md`.
 
 ## Synthèse
 
@@ -51,11 +79,12 @@ Le rendu HTML de `branches-capital.qmd` du 27 décembre 2026 aboutit, sans erreu
 
 Les priorités sont maintenant :
 
-1.  valider le choix d'inférence pour les IC pays et contrôler visuellement le HTML et le PDF de `branches-capital.qmd` ;
-2.  corriger une note de période erronée et plusieurs affirmations chiffrées dans le commentaire ;
-3.  clarifier les références, périmètres et années utilisés dans les comparaisons ;
-4.  terminer les commentaires, la bibliographie et les mentions provisoires ;
-5.  traiter les avertissements techniques puis refaire un rendu complet.
+1.  rendre et contrôler la version actuelle de `rentabilite-capital.qmd`, puis inspecter visuellement ses deux nouvelles figures ;
+2.  valider le choix d'inférence pour les IC pays et contrôler visuellement le HTML et le PDF de `branches-capital.qmd` ;
+3.  corriger une note de période erronée et plusieurs affirmations chiffrées dans le commentaire ;
+4.  clarifier les références, périmètres et années utilisés dans les comparaisons ;
+5.  terminer les commentaires, la bibliographie et les mentions provisoires ;
+6.  traiter les avertissements techniques puis refaire un rendu complet.
 
 ## 1. Corrections prioritaires avant publication
 

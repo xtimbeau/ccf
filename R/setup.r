@@ -40,7 +40,7 @@ onglets_k <- set_names(periodes_k, c(as.character(an_k), "2019", "Moyenne 2008-2
 note_periode_k <- \(p, ratio) if_else(
   p == "2008-2018",
   str_c("Moyenne 2008-2018 : pour chaque pays et chaque branche, moyenne des ratios annuels ", ratio, " sur les années publiées (au moins 6 sur 11)."),
-  "")
+  "  \n")
 
 # coupe d'un ratio de capital (taux de CCF, intensité capitalistique) : une année, ou moyenne 2008-2018
 # des ratios annuels (au moins 6 années publiées sur 11)

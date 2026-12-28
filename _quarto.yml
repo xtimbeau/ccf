@@ -50,9 +50,15 @@ book:
   appendices:
     - annexe-capital.qmd
     - annexe-ia.qmd
+    - annexe-rentabilite.qmd
 
 format:
-  wp-html: default
+  wp-html:
+    include-in-header:
+      - www/mathjax.html
+    html-math-method:
+      method: mathjax
+      url: https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml-nofont.js
   wp-typst:
     output-file: xt-draft-ccf.pdf
 draft: true

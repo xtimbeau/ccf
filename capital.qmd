@@ -44,7 +44,7 @@ gfunc_ts <- function(m) {
       geom_line(linewidth = 0.5) +
       geom_point_interactive(
         aes(tooltip = tooltip, data_id = time, fill = geo),
-        size = 1, stroke = 0.5, shape = 21, color = "white",
+        size = 2, stroke = 0.5, shape = 21, color = "white",
         hover_nearest = TRUE, show.legend = FALSE) +
       facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
       scale_ofce_date(labels = date1) +
@@ -58,7 +58,7 @@ gfunc_ts <- function(m) {
         note = "Rapports de sommes sur les huit branches, pour les années où toutes sont publiées. Stock net de fin d'année en coût de remplacement courant. Les traits fins gris rappellent les autres pays."))
 }
 
-tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), active = 2)
+tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), active = 2, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Quelles trajectoires de taux et d'intensité derrière l'évolution du ratio CCF/VAB ?
@@ -126,18 +126,18 @@ gfunc_taux <- function(p) {
       geom_point_interactive(
         data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-        color = "grey50", alpha = 0.6, size = 1.5) +
+        color = "grey50", alpha = 0.6, size = 2) +
       geom_point_interactive(
         data  = ~.x |> filter(ue), 
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         shape = 23, 
         fill = "darkblue", 
-        color = "white", size = 2.5) +
+        color = "white", size = 2) +
       geom_point_interactive(
         data = ~.x |> filter(geo %in% colored), 
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
         shape = 21, 
-        color = "white", size = 2.5) +
+        color = "white", size = 2) +
       scale_fill_manual(values = c(FR = "blue", DE = "gold2"))+
       scale_x_continuous(labels = scales::label_percent(1), limits = lim_taux) +
       labs(x = "% du stock net de capital fixe", y = NULL) +
@@ -148,7 +148,7 @@ gfunc_taux <- function(p) {
         note = "CCF rapportée au stock net de capital fixe de fin d'année, en coût de remplacement courant. Un point gris par pays ; le losange noir représente l'UE27. Dans la branche L, le stock inclut le logement, très durable : le taux est bas. {note_periode_k(p, 'CCF / stock net')}"))
 }
 
-tabsetize(map(onglets_k, gfunc_taux), active = 1)
+tabsetize(map(onglets_k, gfunc_taux), active = 1, r = 3.25, o = -1)
 ```
 
 ```{r, results="asis"}
@@ -182,16 +182,16 @@ gfunc_intensite <- function(p) {
       geom_point_interactive(
         data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-        color = "grey50", alpha = 0.6, size = 1.5) +
+        color = "grey50", alpha = 0.6, size = 2) +
       geom_point_interactive(
         data  = ~.x |> filter(ue),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "white", shape = 23, fill  = "darkblue",
-        alpha = 1, size = 2.5) +
+        alpha = 1, size = 2) +
       geom_point_interactive(
         data  = ~.x |> filter(geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
-        color = "white", shape = 21, alpha = 1, size = 2.5) +
+        color = "white", shape = 21, alpha = 1, size = 2) +
       scale_fill_manual(values = c(FR = "blue", DE = "gold2")) +
       guides(fill = "none") +
       scale_x_continuous(
@@ -204,7 +204,7 @@ gfunc_intensite <- function(p) {
         note = "Stock net de capital fixe en coût de remplacement courant rapporté à la valeur ajoutée brute annuelle de la branche. Un point gris par pays ; le losange noir représente l'UE27. {note_periode_k(p, 'stock net / VAB')}. Sont hors graphique (K/VAB trop grands) DK, LU, HU, AT, SK, SE pour la branche A, HR pour B-E, BG (K/VAB=3470%), ES, HR pour F HU, RO pour O-Q et HU pour R-U"))
 }
 
-tabsetize(map(onglets_k, gfunc_intensite), active = 1)
+tabsetize(map(onglets_k, gfunc_intensite), active = 1, r = 3.25, o = -1)
 ```
 
 ## Intensité capitalistique ou taux de CCF ? {#sec-decomp-k}
@@ -278,7 +278,7 @@ gdecomp_k <- function(p) {
         note = "Le losange donne l'écart total, qui est la somme des trois effets. Référence : UE27. Stocks nets de fin d'année, en coût de remplacement courant. Les pays sont classés par écart total de {an_k} dans les trois onglets. L'effet de l'intensité (resp. du taux) est l'écart d'intensité capitalistique (resp. de taux de CCF) des branches, valorisé au taux (resp. à l'intensité) moyen du pays et de la référence, avec les parts de VAB du pays. {note_periode_k(p, 'CCF / VAB')}"))
 }
 
-tabsetize(map(onglets_k, gdecomp_k), active = 1)
+tabsetize(map(onglets_k, gdecomp_k), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Les écarts les plus larges viennent-ils du taux de CCF, de l'intensité, ou des deux ? Quels pays voient les deux effets se compenser ?
@@ -386,7 +386,7 @@ gfunc_actifs <- function(p) {
       scale_y_discrete(labels = lbl_flags) +
       labs(x = "Part du stock net de capital fixe", y = NULL, fill = NULL) +
       theme(
-        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.text.y = element_marquee(size = rel(1), vjust = 0.5),
         axis.line.y = element_blank(),
         panel.grid.major.y = element_blank(),
         axis.ticks.y = element_blank(),
@@ -398,7 +398,7 @@ gfunc_actifs <- function(p) {
         note = "Stock net de fin d'année en coût de remplacement courant, par classe d'actifs. Le stock hors L et O-Q est obtenu en retranchant ces deux branches au total de l'économie, pour le stock total et chaque classe. {note_zero_actifs} {note_moyenne_actifs(p)} Les pays sont classés par part cumulée des machines et de la propriété intellectuelle de {an_k}, dans les trois onglets."))
 }
 
-tabsetize(map(onglets_k, gfunc_actifs), active = 1)
+tabsetize(map(onglets_k, gfunc_actifs), active = 1, r = 3.25, o = -1)
 ```
 
 ```{r, results="asis"}
@@ -442,7 +442,7 @@ gfunc_intensite_actifs <- function(p) {
       scale_y_discrete(labels = lbl_flags) +
       labs(x = "Stock net en % de la VAB annuelle", y = NULL, fill = NULL) +
       theme(
-        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.text.y = element_marquee(size = rel(1), vjust = 0.5),
         axis.line.y = element_blank(),
         panel.grid.major.y = element_blank(),
         axis.ticks.y = element_blank(),
@@ -454,7 +454,7 @@ gfunc_intensite_actifs <- function(p) {
         note = "L'intensité capitalistique κ est le stock net de fin d'année en coût de remplacement courant rapporté à la VAB annuelle. Chaque segment donne la contribution d'une classe d'actifs, stock de la classe rapporté à la VAB ; leur somme est le κ total. Stocks et VAB hors L et O-Q sont obtenus en retranchant ces deux branches au total de l'économie. {note_zero_actifs} {note_moyenne_actifs(p)} Les pays sont classés comme dans @fig-actifs."))
 }
 
-tabsetize(map(onglets_k, gfunc_intensite_actifs), active = 1)
+tabsetize(map(onglets_k, gfunc_intensite_actifs), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Hors branches L et O-Q, le logement ne domine plus : sa part varie. Quelle part des machines et de la propriété intellectuelle selon les pays ? 
@@ -505,7 +505,7 @@ gfunc_cl <- function(p) {
       scale_y_discrete(labels = lbl_flags) +
       labs(x = "Écart de stock net / VAB avec la référence (points de VAB)", y = NULL, fill = NULL) +
       theme(
-        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.text.y = element_marquee(size = rel(1), vjust = 0.5),
         axis.line.y = element_blank(),
         panel.grid.major.y = element_blank(),
         axis.ticks.y = element_blank(),
@@ -514,10 +514,10 @@ gfunc_cl <- function(p) {
       ofce_caption(
         source = "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st), téléchargés le {date_a10}, code dans R/capital_a10.r et R/capital_decomp.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE, huit branches A10 hors L et O-Q.",
-        note = "Le losange donne l'écart total d'intensité capitalistique (stock net / VAB), somme des quatre classes. Référence : pool des {length(Dk[[p]]$pool_cl)} pays dont les classes d'actifs sont publiées dans toutes les branches du périmètre (tous sauf l'Irlande{if_else(p == '2008-2018', ' et, en moyenne, un pays à série trop courte', '')}). « Autres actifs » : logements hors branche L, ressources biologiques cultivées et classes non publiées ; en Bulgarie et en Croatie, ce poste est surtout du logement détenu en dehors de la branche L ; pour l'Irlande, il contient aussi les machines et la propriété intellectuelle manquantes dans deux branches. {note_periode_k(p, 'stock net / VAB')}"))
+        note = "Le losange donne l'écart total d'intensité capitalistique (stock net / VAB). Référence : pool des {length(Dk[[p]]$pool_cl)} pays dont les classes d'actifs sont publiées dans toutes les branches du périmètre (tous sauf l'Irlande{if_else(p == '2008-2018', ' et, en moyenne, un pays à série trop courte', '')}). « Autres actifs » : logements hors branche L, ressources biologiques cultivées et classes non publiées ; en Bulgarie et en Croatie, ce poste est du logement détenu en dehors de la branche L ; pour l'Irlande, il contient aussi les machines et la propriété intellectuelle manquantes dans deux branches. {note_periode_k(p, 'stock net / VAB')}"))
 }
 
-tabsetize(map(onglets_k, gfunc_cl), active = 1)
+tabsetize(map(onglets_k, gfunc_cl), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Quelle classe d'actifs porte l'écart d'intensité : bâtiments, machines ou propriété intellectuelle ?
@@ -543,7 +543,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
     geom_line(aes(linewidth = classe == "Ensemble")) +
     geom_point_interactive(
       aes(tooltip = tooltip, data_id = str_c(classe, annee)),
-      size = 0.8, hover_nearest = TRUE, show.legend = FALSE) +
+      size = 2, hover_nearest = TRUE, show.legend = FALSE) +
     scale_linewidth_manual(values = c(`TRUE` = 1, `FALSE` = 0.5), guide = "none") +
     scale_ofce_date(
       labels = date1) +
@@ -557,7 +557,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
       champ = "France, ensemble de l'économie, 1959-2025.",
       note = "CCF de chaque classe d'actifs rapportée à son stock net de fin d'année en coût de remplacement. Les séries Mélodi sont validées comme des millions d'euros (UNIT_MEASURE = XDC, UNIT_MULT = 6) avant de former les ratios. Les machines regroupent les machines et équipements et les systèmes d'armes. Les ressources biologiques cultivées, de poids très faible, ne sont pas représentées."))
 
-girafy(gfunc_tfr)
+girafy(gfunc_tfr, r = 3.25, o = -1)
 ```
 
 Ces taux permettent un exercice illustratif : que serait l'écart de taux de CCF d'un pays à l'UE27, ensemble de l'économie, si chaque classe d'actifs s'y dépréciait au même taux qu'en France ? Cet écart « de composition » mesure ce qui, dans le taux de CCF, tient à la répartition du stock entre classes ; le reste regroupe tout ce qui ne dépend pas de cette répartition (durées de vie, prix relatifs, âge du capital) (@fig-compo-taux). L'hypothèse d'égalité des taux par classe entre pays est forte, et le résultat doit se lire comme une illustration plutôt qu'une mesure.
@@ -602,7 +602,7 @@ gfunc_compo <- function(p) {
       scale_y_discrete(labels = lbl_flags) +
       labs(x = "Écart de CCF / stock net avec l'UE27 (points de stock)", y = NULL, fill = NULL) +
       theme(
-        axis.text.y = element_marquee(size = rel(1.2), vjust = 0.5),
+        axis.text.y = element_marquee(size = rel(1), vjust = 0.5),
         axis.line.y = element_blank(),
         panel.grid.major.y = element_blank(),
         axis.ticks.y = element_blank(),
@@ -610,10 +610,10 @@ gfunc_compo <- function(p) {
       ofce_caption(
         source = "Eurostat (nama_10_a64, nama_10_nfa_st) et Insee (Mélodi), téléchargés les {date_a10} et {date_melodi}, code dans R/capital_decomp.r.",
         champ = "{lib_periode(p)}, 27 pays de l'UE, ensemble de l'économie.",
-        note = "Le losange donne l'écart total de CCF / stock net avec l'UE27. Composition du stock : écart obtenu en valorisant la répartition du stock entre cinq classes d'actifs (logements, autres bâtiments, machines, propriété intellectuelle, ressources biologiques) aux taux de CCF français de la même période. Reste : écart total moins composition. Hypothèse : les taux de CCF par classe sont ceux de la France dans tous les pays. Pays classés par écart total de {an_k} dans les trois onglets. {note_periode_k(p, 'CCF / stock net')}"))
+        note = "Le losange donne l'écart total de CCF / stock net avec l'UE27. Composition du stock : écart obtenu en valorisant la répartition du stock entre cinq classes d'actifs (logements, autres bâtiments, machines, propriété intellectuelle, ressources biologiques) aux taux de CCF français de la même période. Reste : écart total moins composition. Hypothèse : les taux de CCF par classe sont ceux de la France dans tous les pays. {note_periode_k(p, 'CCF / stock net')}"))
 }
 
-tabsetize(map(onglets_k, gfunc_compo), active = 1)
+tabsetize(map(onglets_k, gfunc_compo), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Dans quels pays la composition du capital explique-t-elle l'essentiel de l'écart de taux ?

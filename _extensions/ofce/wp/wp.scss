@@ -41,3 +41,13 @@ h2, .h2 {
 .subtitle {
   font-family: $font-family-sans-serif;
 }
+
+/* KaTeX defaults to 1.21em; match the surrounding text. */
+.katex {
+  font-size: 1em;
+}
+
+/* Optional: tighten vertical space around displayed equations. */
+.katex-display {
+  margin: 1em 0;
+}

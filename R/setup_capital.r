@@ -41,4 +41,4 @@ lbl_flags <- function(geo, dir = "images/flags") {
 }
 
 note_moyenne_actifs <- \(p)
-"Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont&a calculés."
+"Pour la moyenne 2008-2018, les niveaux sont moyennés sur les mêmes années où toutes les variables sont publiées (au moins 6 sur 11), puis les ratios sont calculés."

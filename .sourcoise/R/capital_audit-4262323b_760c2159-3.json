@@ -1,0 +1,20 @@
+{
+  "timing": [625.8679],
+  "date": ["2026-12-21 20:03:08.720586"],
+  "size": [25008],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/capital_audit.r"],
+  "src_hash": ["d840a5038009be9e2c017401dc7c96d2c954b17c"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["20fa47269d285c8691d1459792e5c086"],
+  "priority": [10],
+  "file_size": [2078],
+  "data_date": ["2026-12-21 20:03:08.728715"],
+  "data_file": ["capital_audit-4262323b_20fa47269d285c8691d1459792e5c086.qs2"]
+}

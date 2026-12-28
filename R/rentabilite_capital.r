@@ -196,9 +196,11 @@ investissement <- investissement_brut |>
     flag_i_deflateur = PD_PCH_PRE_EUR_flag) |>
   left_join(actifs_investissement, by = "asset10")
 
-# Emplois, heures et indépendants : ces séries permettent de documenter la
-# faisabilité d'une ventilation du revenu mixte, pas de l'identifier à elles
-# seules. La table ne publie ni le revenu mixte seul ni les impôts sur le capital.
+# Emplois, heures et indépendants : les emplois en personnes servent à imputer
+# aux non salariés la rémunération D1/SAL_DC des salariés dans B2A3Nc. Les autres
+# séries documentent la couverture. La table ne publie ni le revenu mixte seul
+# ni les impôts sur le capital : l'imputation reste une convention, pas une
+# ventilation observée du revenu mixte.
 emploi_brut <- fetch_jsonstat(
   "nama_10_a64_e",
   list(
@@ -214,14 +216,49 @@ emploi <- emploi_brut |>
     names_glue = "{unit}_{na_item}_{.value}") |>
   rename_with(~str_replace(.x, "_values$", ""), -c(geo, time, nace_r2))
 
+# IPCH total annuel : l'indice sert de contrôle et le taux de variation moyen
+# annuel, publié en pourcentage, déflecte les rendements de chaque pays.
+ipch_brut <- fetch_jsonstat(
+  "prc_hicp_ainr",
+  list(
+    freq = "A",
+    unit = c("INX_A_AVG", "RCH_A_AVG"),
+    coicop18 = "TOTAL",
+    geo = unique(c(geos_donnees, "EU27_2020"))))
+
+ipch <- ipch_brut |>
+  pivot_wider(
+    names_from = unit,
+    values_from = c(values, flag),
+    names_glue = "{unit}_{.value}") |>
+  rename(
+    ipch = INX_A_AVG_values,
+    inflation_ipch = RCH_A_AVG_values,
+    flag_ipch = INX_A_AVG_flag,
+    flag_inflation_ipch = RCH_A_AVG_flag) |>
+  mutate(inflation_ipch = inflation_ipch / 100)
+
+stopifnot(
+  all(ipch_brut$unit %in% c("INX_A_AVG", "RCH_A_AVG")),
+  all(ipch_brut$coicop18 == "TOTAL"),
+  !anyDuplicated(ipch[c("geo", "time")]))
+
 # Base en millions d'euros, y compris TOTAL/L/O-Q pour les contrôles de sommes.
 # Les ratios analytiques sont ensuite restreints aux huit branches demandées.
+# Les emplois en personnes sont en milliers ; D1 et B2A3N sont en millions
+# d'euros, donc leur rapport multiplié par SELF_DC reste en millions d'euros.
 base_controle <- revenus |>
   full_join(
     stocks |> filter(asset10 == "N11N") |> select(-asset10, -actif),
     by = c("geo", "time", "nace_r2")) |>
   full_join(
     investissement |> filter(asset10 == "N11G") |> select(-asset10, -actif),
+    by = c("geo", "time", "nace_r2")) |>
+  left_join(
+    emploi |> select(
+      geo, time, nace_r2,
+      sal_dc = THS_PER_SAL_DC, self_dc = THS_PER_SELF_DC,
+      flag_sal_dc = THS_PER_SAL_DC_flag, flag_self_dc = THS_PER_SELF_DC_flag),
     by = c("geo", "time", "nace_r2"))
 
 base_controle <- base_controle |>
@@ -237,6 +274,15 @@ base_controle <- base_controle |>
 base_controle <- base_controle |>
   mutate(
     vnn = CP_MEUR_B1G - CP_MEUR_P51C,
+    remuneration_salariee_d1 = if_else(
+      !is.na(CP_MEUR_D1) & !is.na(sal_dc) & sal_dc > 0,
+      CP_MEUR_D1 / sal_dc, NA_real_),
+    remuneration_non_salariee_impute = if_else(
+      !is.na(remuneration_salariee_d1) & !is.na(self_dc),
+      self_dc * remuneration_salariee_d1, NA_real_),
+    B2A3Nc = if_else(
+      !is.na(CP_MEUR_B2A3N) & !is.na(remuneration_non_salariee_impute),
+      CP_MEUR_B2A3N - remuneration_non_salariee_impute, NA_real_),
     ecart_identite_b2 = CP_MEUR_B2A3N -
       (CP_MEUR_B1G - CP_MEUR_D1 - CP_MEUR_D29X39 - CP_MEUR_P51C),
     k_moyen = if_else(
@@ -261,8 +307,11 @@ base_controle <- base_controle |>
 # Elles alimentent les rapports de sommes et les contrôles comptables.
 base_controle <- base_controle |>
   mutate(
+    vab_meur = CP_MEUR_B1G,
     vnn_meur = vnn,
     b2a3n_meur = CP_MEUR_B2A3N,
+    B2A3Nc_meur = B2A3Nc,
+    remuneration_non_salariee_meur = remuneration_non_salariee_impute,
     k_moyen_meur = k_moyen,
     k_fin_meur = k_crc,
     gain_meur = gain_detention,
@@ -275,8 +324,10 @@ base <- base_controle |>
   filter(geo %in% pays, nace_r2 %in% branches,
          year(time) >= an_debut, year(time) <= an_fin) |>
   mutate(
+    r_vab = if_else(k_moyen > 0, CP_MEUR_B1G / k_moyen, NA_real_),
     r_vnn = if_else(k_moyen > 0, vnn / k_moyen, NA_real_),
     r_b2a3n = if_else(k_moyen > 0, CP_MEUR_B2A3N / k_moyen, NA_real_),
+    r_b2a3nc = if_else(k_moyen > 0, B2A3Nc / k_moyen, NA_real_),
     r_vnn_fin = if_else(k_crc > 0, vnn / k_crc, NA_real_),
     r_b2a3n_fin = if_else(k_crc > 0, CP_MEUR_B2A3N / k_crc, NA_real_),
     contribution_gains = if_else(k_moyen > 0, gain_detention / k_moyen, NA_real_),
@@ -548,6 +599,23 @@ agreger_rentabilite <- function(d, cles) {
       k_moyen = sum(k_moyen_meur),
       r_vnn = vnn / k_moyen, r_b2a3n = b2a3n / k_moyen,
       .by = all_of(cles))
+  vab_nette <- d |>
+    filter(!is.na(vab_meur), !is.na(vnn_meur), !is.na(k_moyen_meur)) |>
+    summarise(
+      n_cellules_vab = n(), n_pays_vab = n_distinct(geo),
+      vab = sum(vab_meur), vnn_vab = sum(vnn_meur),
+      k_moyen_vab = sum(k_moyen_meur),
+      r_vab = vab / k_moyen_vab, r_vnn_vab = vnn_vab / k_moyen_vab,
+      .by = all_of(cles))
+  corriges <- d |>
+    filter(!is.na(B2A3Nc_meur), !is.na(k_moyen_meur)) |>
+    summarise(
+      n_cellules_b2a3nc = n(), n_pays_b2a3nc = n_distinct(geo),
+      B2A3Nc = sum(B2A3Nc_meur),
+      remuneration_non_salariee = sum(remuneration_non_salariee_meur),
+      k_moyen_b2a3nc = sum(k_moyen_meur),
+      r_b2a3nc = B2A3Nc / k_moyen_b2a3nc,
+      .by = all_of(cles))
   simples_fin <- d |>
     filter(!is.na(vnn_meur), !is.na(b2a3n_meur), !is.na(k_fin_meur)) |>
     summarise(
@@ -577,6 +645,8 @@ agreger_rentabilite <- function(d, cles) {
       autres_variations_taux = autres_variations / k_moyen_residu,
       .by = all_of(cles))
   simples |>
+    full_join(vab_nette, by = cles) |>
+    full_join(corriges, by = cles) |>
     full_join(simples_fin, by = cles) |>
     full_join(totaux, by = cles) |>
     full_join(residus, by = cles)
@@ -600,45 +670,156 @@ ue_totaux_panel <- ue_simples_panel
 pays_ensemble <- agreger_rentabilite(base, c("geo", "time"))
 pays_ensemble_panel <- agreger_rentabilite(panel_eq, c("geo", "time"))
 
+# Rendements réels : conversion exacte après agrégation nominale, avec l'IPCH
+# européen pour les agrégats UE et l'IPCH national pour chaque pays. Pour les
+# pays hors zone euro, les taux nominaux en euros incorporent aussi le change :
+# le réel ainsi obtenu n'isole donc pas l'inflation des effets de conversion.
+deflacter_rentabilite <- function(d) {
+  d |>
+    left_join(
+      ipch |> select(geo, time, inflation_ipch, flag_inflation_ipch),
+      by = c("geo", "time")) |>
+    mutate(
+      r_b2a3n_reel = if_else(
+        !is.na(r_b2a3n) & !is.na(inflation_ipch),
+        (1 + r_b2a3n) / (1 + inflation_ipch) - 1, NA_real_),
+      r_vnn_reel = if_else(
+        !is.na(r_vnn) & !is.na(inflation_ipch),
+        (1 + r_vnn) / (1 + inflation_ipch) - 1, NA_real_),
+      contribution_gains_reelle = if_else(
+        !is.na(contribution_gains) & !is.na(inflation_ipch),
+        contribution_gains / (1 + inflation_ipch), NA_real_),
+      r_vnn_total_reel = if_else(
+        !is.na(r_vnn_total) & !is.na(inflation_ipch),
+        (1 + r_vnn_total) / (1 + inflation_ipch) - 1, NA_real_),
+      r_b2a3n_total_reel = if_else(
+        !is.na(r_b2a3n_total) & !is.na(inflation_ipch),
+        (1 + r_b2a3n_total) / (1 + inflation_ipch) - 1, NA_real_))
+}
+
+ue_ensemble <- deflacter_rentabilite(ue_ensemble)
+ue_ensemble_panel <- deflacter_rentabilite(ue_ensemble_panel)
+ue_simples <- deflacter_rentabilite(ue_simples)
+ue_simples_panel <- deflacter_rentabilite(ue_simples_panel)
+pays_ensemble <- deflacter_rentabilite(pays_ensemble)
+pays_ensemble_panel <- deflacter_rentabilite(pays_ensemble_panel)
+ue_totaux <- ue_simples
+ue_totaux_panel <- ue_simples_panel
+
+# Figure des branches : moyennes de taux, et non ratios de sommes. Chaque taux
+# est d'abord calculé et déflacté dans une cellule pays × branche × année avec
+# l'IPCH national. Les taux annuels sont ensuite moyennés simplement dans chaque
+# pays et branche, puis agrégés entre pays avec la VAB brute B1G de l'année de
+# référence. Les poids sont propres à chaque branche et fixes entre périodes.
+an_reference_vab <- an_fin
+ue_branches_cellules <- panel_eq |>
+  filter(year(time) %in% c(2008:2018, 2019, an_reference_vab)) |>
+  left_join(
+    ipch |> select(geo, time, inflation_ipch),
+    by = c("geo", "time")) |>
+  mutate(
+    periode = case_when(
+      year(time) == an_reference_vab ~ as.character(an_reference_vab),
+      year(time) == 2019 ~ "2019",
+      TRUE ~ "2008-2018"),
+    r_b2a3n_reel = (1 + r_b2a3n) / (1 + inflation_ipch) - 1,
+    contribution_gains_reelle = contribution_gains / (1 + inflation_ipch),
+    r_b2a3n_total_reel =
+      (1 + r_b2a3n_total) / (1 + inflation_ipch) - 1) |>
+  filter(if_all(
+    c(r_b2a3n_reel, contribution_gains_reelle, r_b2a3n_total_reel),
+    ~ !is.na(.x)))
+
+poids_vab_branches <- panel_eq |>
+  filter(year(time) == an_reference_vab) |>
+  select(nace_r2, geo, vab_reference = CP_MEUR_B1G)
+stopifnot(
+  !anyDuplicated(poids_vab_branches[c("nace_r2", "geo")]),
+  nrow(poids_vab_branches) == length(pays_panel) * length(branches),
+  all(!is.na(poids_vab_branches$vab_reference)),
+  all(poids_vab_branches$vab_reference > 0))
+
+ue_branches_pays <- ue_branches_cellules |>
+  summarise(
+    n_annees = n(),
+    r_b2a3n_reel = mean(r_b2a3n_reel),
+    contribution_gains_reelle = mean(contribution_gains_reelle),
+    r_b2a3n_total_reel = mean(r_b2a3n_total_reel),
+    .by = c(nace_r2, geo, periode)) |>
+  inner_join(poids_vab_branches, by = c("nace_r2", "geo"))
+
+ue_branches_periodes <- ue_branches_pays |>
+  summarise(
+    n_pays = n(),
+    n_annees_min = min(n_annees), n_annees_max = max(n_annees),
+    r_b2a3n_reel = weighted.mean(r_b2a3n_reel, vab_reference),
+    contribution_gains_reelle = weighted.mean(
+      contribution_gains_reelle, vab_reference),
+    r_b2a3n_total_reel = weighted.mean(
+      r_b2a3n_total_reel, vab_reference),
+    vab_reference = sum(vab_reference),
+    .by = c(nace_r2, periode))
+
 # Couverture effectivement utilisée par les ratios, distincte de la couverture
 # brute des variables téléchargées.
 couverture_ratios <- bind_rows(
   base |>
     filter(!is.na(r_vnn), !is.na(r_b2a3n)) |>
-    summarise(mesure = "Stock moyen : VNN/K et B2A3N/K",
+    summarise(mesure = "Stock moyen : B1N/K et B2A3N/K",
               n_cellules = n(), n_pays = n_distinct(geo), .by = time),
   base |>
     filter(!is.na(r_vnn_fin), !is.na(r_b2a3n_fin)) |>
-    summarise(mesure = "Stock de fin : VNN/K et B2A3N/K",
+    summarise(mesure = "Stock de fin : B1N/K et B2A3N/K",
               n_cellules = n(), n_pays = n_distinct(geo), .by = time),
   base |>
     filter(!is.na(r_vnn_total), !is.na(r_b2a3n_total)) |>
-    summarise(mesure = "Rendement incluant les gains",
+    summarise(mesure = "Rendement nominal incluant les gains",
               n_cellules = n(), n_pays = n_distinct(geo), .by = time))
-
-ue_branches_periodes <- panel_eq |>
-  filter(year(time) %in% c(2008:2018, 2019, an_fin)) |>
-  mutate(periode = case_when(
-    year(time) == an_fin ~ as.character(an_fin),
-    year(time) == 2019 ~ "2019",
-    TRUE ~ "2008-2018")) |>
-  agreger_rentabilite(c("nace_r2", "periode"))
 
 # Effectifs effectivement utilisés par les objets graphiques du chapitre.
 effectifs <- bind_rows(
+  base |>
+    filter(!is.na(r_vab), !is.na(r_vnn)) |>
+    summarise(figure = "fig-rentabilite-vab", n_cellules = n(),
+              n_pays = n_distinct(geo), .by = time),
   base |>
     filter(!is.na(r_vnn) | !is.na(r_b2a3n)) |>
     summarise(figure = "fig-rentabilite-simple", n_cellules = n(),
               n_pays = n_distinct(geo), .by = time),
   panel_eq |>
     filter(!is.na(r_b2a3n_total)) |>
+    inner_join(
+      ipch |> filter(geo == "EU27_2020") |> select(time, inflation_ipch),
+      by = "time") |>
+    filter(!is.na(inflation_ipch)) |>
     summarise(figure = "fig-rentabilite-total", n_cellules = n(),
               n_pays = n_distinct(geo), .by = time))
 
+# Couverture de B2A3Nc : D1, les emplois salariés et non salariés en personnes
+# et le stock moyen doivent être disponibles dans la même cellule. Les emplois
+# sont en milliers et les flux en millions d'euros ; le produit SELF_DC*D1/SAL_DC
+# est donc directement exprimé en millions d'euros, sans facteur de conversion.
+controle_b2a3nc <- base |>
+  summarise(
+    n_cellules = n(),
+    n_d1 = sum(!is.na(CP_MEUR_D1)),
+    n_sal_dc = sum(!is.na(sal_dc)),
+    n_self_dc = sum(!is.na(self_dc)),
+    n_sal_dc_positif = sum(!is.na(sal_dc) & sal_dc > 0),
+    n_b2a3nc = sum(!is.na(B2A3Nc)),
+    n_r_b2a3nc = sum(!is.na(r_b2a3nc)),
+    n_b2a3nc_negatif = sum(!is.na(B2A3Nc) & B2A3Nc < 0))
+
+couverture_b2a3nc <- base |>
+  filter(!is.na(r_b2a3nc)) |>
+  summarise(
+    n_cellules = n(), n_pays = n_distinct(geo),
+    .by = time)
+
 # Diagnostic de faisabilité du revenu mixte : couverture des emploi salariés et
-# indépendants. Aucun ratio OCDE strict n'est calculé à partir de cette seule
-# information, car le revenu mixte et les impôts liés au capital ne sont pas
-# publiés séparément dans les tables extraites.
+# indépendants. B2A3Nc est une imputation conventionnelle du salaire des non
+# salariés au salaire D1/SAL_DC de la même cellule, pas une ventilation observée
+# du revenu mixte. Les impôts liés au capital ne sont pas publiés séparément.
 diagnostic_mixte <- emploi |>
   filter(geo %in% pays, nace_r2 %in% branches,
          year(time) >= an_debut, year(time) <= an_fin) |>
@@ -666,6 +847,9 @@ return(list(
   pays_ensemble = pays_ensemble,
   pays_ensemble_panel = pays_ensemble_panel,
   ue_branches_periodes = ue_branches_periodes,
+  ue_branches_cellules = ue_branches_cellules,
+  ue_branches_pays = ue_branches_pays,
+  an_reference_vab = an_reference_vab,
   gains_actifs = gains_actifs,
   comparaison_prix = comparaison_prix,
   comparaison_prix_actifs = comparaison_prix_actifs,
@@ -679,6 +863,8 @@ return(list(
                                      contribution_gains,
                                      residu_taux, autres_variations_taux),
   controles = controles,
+  controle_b2a3nc = controle_b2a3nc,
+  couverture_b2a3nc = couverture_b2a3nc,
   couverture = couverture,
   couverture_pays = couverture_pays,
   missingness = missingness,
@@ -687,6 +873,7 @@ return(list(
   effectifs = effectifs,
   diagnostic_mixte = diagnostic_mixte,
   emploi = emploi,
+  ipch = ipch,
   branches = branches,
   actifs = actifs,
   periode = c(debut = an_debut, fin = an_fin, panel = an_panel),
@@ -695,5 +882,6 @@ return(list(
     bind_rows(
       stocks_bruts |> distinct(table = "nama_10_nfa_st", source_updated),
       investissement_brut |> distinct(table = "nama_10_a64_p5", source_updated),
-      emploi_brut |> distinct(table = "nama_10_a64_e", source_updated)),
+      emploi_brut |> distinct(table = "nama_10_a64_e", source_updated),
+      ipch_brut |> distinct(table = "prc_hicp_ainr", source_updated)),
   date_extraction = Sys.time()))

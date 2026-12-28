@@ -111,7 +111,7 @@ gfunc_couv_k <- function(p) {
         note = "Un carré foncé indique que le stock de capital fixe net est publié pour la branche. Les branches D35, L68, O84 et P85 sont reconnues sous le code de leur section. {if_else(p == '2008-2018', 'Moyenne 2008-2018 : branche publiée au moins 6 années sur les 11.', '')}"))
 }
 
-tabsetize(map(onglets_k, gfunc_couv_k), active = 1)
+tabsetize(map(onglets_k, gfunc_couv_k), active = 1, r = 3.25, o = -1)
 ```
 
 ## Taux de CCF en A64 : les pays à détail complet {#sec-taux-a64}
@@ -150,7 +150,7 @@ gfunc_taux64 <- function(p) {
 
   (ggplot(taux64) +
       aes(x = taux_ccf, y = branche, color = geo) +
-      geom_point_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), size = 1.5) +
+      geom_point_interactive(aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)), size = 2) +
       scale_x_continuous(labels = scales::label_percent(1)) +
       scale_color_pays(format = "eurostat") +
       labs(x = "% du stock net de capital fixe", y = NULL) +
@@ -160,7 +160,7 @@ gfunc_taux64 <- function(p) {
         note = "CCF rapportée au stock net de capital fixe de fin d'année, en coût de remplacement courant. CCF et stock sont exprimés en millions d'euros avant de former le ratio. Les branches non publiées pour un pays n'y figurent pas. {note_periode_k(p, 'CCF / stock net')}"))
 }
 
-tabsetize(map(onglets_k, gfunc_taux64), active = 1)
+tabsetize(map(onglets_k, gfunc_taux64), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Étendre à l'A38 pour la Belgique, la France, l'Italie, les Pays-Bas et le Portugal en comparant sur les regroupements publiés, et vérifier que les écarts de taux ne reflètent pas des conventions de durée de vie différentes.

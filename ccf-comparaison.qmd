@@ -38,7 +38,7 @@ gfunc <- function(branche) (ggplot(ccf_tot |> filter(nace_r2 == !!branche)) +
     geom_line(linewidth = 0.5) +
     geom_point_interactive(
       aes(tooltip = tooltip, data_id = time, fill = geo),
-      size = 1, stroke = 0.5, shape = 21, color = "white",
+      size = 2, stroke = 0.5, shape = 21, color = "white",
       hover_nearest = TRUE, show.legend = FALSE) +
     facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
     scale_ofce_date(labels = date1) +
@@ -57,7 +57,7 @@ tabsetize(
   list(
     "Ensemble de l'économie" = gfunc("ens"),
     "Branches marchandes" = gfunc("m"),
-    "hors immobilier" = gfunc("mhi")), active = 3)
+    "hors immobilier" = gfunc("mhi")), active = 3, r = 3.25, o = -1)
     # "hors finance" = gfunc("mhfi"),
     # "hors immobilier&finance" = gfunc("mhifi")), active = 3 )
 ```
@@ -134,7 +134,7 @@ gfunc <- function(p, branche = "ens") {
         data = ~filter(.x, !colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "gray",
-        alpha = 0.6, size = 1) +
+        alpha = 0.6, size = 2) +
       geom_point_interactive(
         data = ~filter(.x, colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
@@ -157,7 +157,7 @@ gfunc <- function(p, branche = "ens") {
         note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
 }
 
-tabsetize(map(onglets, gfunc), active = 1)
+tabsetize(map(onglets, gfunc), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Branche L (activités immobilières, dont les loyers imputés) à traiter à part : le capital immobilier y est très important et la CCF pèse beaucoup dans la VAB. Voir si les comparaisons doivent se faire hors L, ou hors branches non marchandes (O-Q).
@@ -222,11 +222,11 @@ gfunc <- function(p) {
         data = ~filter(.x, !colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "gray",
-        alpha = 0.6, size = 1) +
+        alpha = 0.6, size = 2) +
       geom_point_interactive(
         data = ~filter(.x, colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), color = geo),
-        alpha = 1, size = 1.5) +
+        alpha = 1, size = 2) +
       geom_point_interactive(
         data = moy,
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
@@ -245,7 +245,7 @@ gfunc <- function(p) {
         note = "Un point gris par pays de l'UE ; le losange bleu représente l'agrégat des pays disponibles. Les branches non publiées pour un pays n'y figurent pas. {note_periode(p)}"))
 }
 
-tabsetize(map(onglets, gfunc), active = 1)
+tabsetize(map(onglets, gfunc), active = 1, r = 3.25, o = -1)
 ```
 
 TODO : commentaire. Quelles branches ont la dispersion internationale la plus forte ? Est-ce lié à des tailles de branche faibles (VAB petite, ratios instables) ? À regarder : pondérer par la VAB, ou ne garder que les branches de taille suffisante.
