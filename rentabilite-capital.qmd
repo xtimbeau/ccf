@@ -70,7 +70,9 @@ Le taux de CCF mesuré dans @sec-capital rapporte une charge de renouvellement d
 Pour le pays $c$, la branche $i$ et l'année $t$, la valeur ajoutée nette recalculée et le revenu large du capital sont :
 
 $$
-B1N_{cit}=B1G_{cit}-P51C_{cit},\qquad \\[0.5em]
+B1N_{cit}=B1G_{cit}-P51C_{cit},\qquad 
+$$ 
+$$
 r^{B1N}_{cit}=\frac{B1N_{cit}}{\overline K_{cit}}, \qquad
 r^{B2A3N}_{cit}=\frac{B2A3N_{cit}}{\overline K_{cit}}.
 $$
@@ -83,7 +85,9 @@ Pour retirer également la rémunération imputée du travail non salarié, on c
 
 $$
 B2A3Nc_{cit}=B2A3N_{cit}-SELF\_DC_{cit}\times\frac{D1_{cit}}{SAL\_DC_{cit}},
-\qquad \\[0.5em]
+\qquad
+$$ 
+$$
 r^{B2A3Nc}_{cit}=\frac{B2A3Nc_{cit}}{\overline K_{cit}}.
 $$
 
@@ -319,7 +323,9 @@ Pour chaque actif $a$, le stock de clôture au coût de remplacement courant est
 
 $$
 p_{a,t}=\frac{K^{CRC}_{a,t}}{K^{PYR}_{a,t}},\qquad
-\overline K^{B}_{a,t}=\frac{K^{CRC}_{a,t-1}+K^{PYR}_{a,t}}{2},\qquad \\[0.5em]
+\overline K^{B}_{a,t}=\frac{K^{CRC}_{a,t-1}+K^{PYR}_{a,t}}{2},\qquad
+$$
+$$
 Z_{a,t}=(p_{a,t}-1)\overline K^{B}_{a,t}.
 $$
 
@@ -335,7 +341,9 @@ $$
 r^{total,réel}_{t}=\frac{1+r^{total,nominal}_{t}}{1+\pi_t}-1,
 \qquad
 r^{B2A3N,réel}_{t}=\frac{1+r^{B2A3N,nominal}_{t}}{1+\pi_t}-1,
-\qquad \\
+\qquad
+$$
+$$
 r^{gains,réel}_{t}=\frac{r^{gains,nominal}_{t}}{1+\pi_t}.
 $$
 

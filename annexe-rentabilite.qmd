@@ -96,9 +96,9 @@ graph_branches_pays <- function(p) {
       champ = str_c(lbl(p), ", huit branches A10 hors L et O-Q ; 2022, 2019 et moyenne 2008-2018."),
       note = "Moyennes simples de taux annuels dans ce pays, et non ratios de sommes ni moyennes pondérées entre pays. Voir la méthodologie et les limites communes en introduction de l'annexe. L'échelle horizontale est propre à ce pays.")
 }
-
-graphiques_branches_pays <- rc$pays_panel |>
-  set_names(lbl(rc$pays_panel)) |>
+pays6 <- source_data("R/nace.r")$pays6
+graphiques_branches_pays <- pays6 |>
+  set_names(lbl(rc$pays6)) |>
   map(graph_branches_pays)
 
 if (knitr::is_html_output()) {
