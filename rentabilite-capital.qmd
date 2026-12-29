@@ -1,4 +1,4 @@
-# Du stock de capital au revenu du capital {#sec-rentabilite}
+# Du stock de capital au rendement du capital {#sec-rentabilite}
 
 ```{r, include=FALSE}
 source("R/setup.r")
@@ -70,9 +70,8 @@ Le taux de CCF mesuré dans @sec-capital rapporte une charge de renouvellement d
 Pour le pays $c$, la branche $i$ et l'année $t$, la valeur ajoutée nette recalculée et le revenu large du capital sont :
 
 $$
-B1N_{cit}=B1G_{cit}-P51C_{cit},\qquad
-r^{B1N}_{cit}=\frac{B1N_{cit}}{\overline K_{cit}},
-$$ $$
+B1N_{cit}=B1G_{cit}-P51C_{cit},\qquad \\[0.5em]
+r^{B1N}_{cit}=\frac{B1N_{cit}}{\overline K_{cit}}, \qquad
 r^{B2A3N}_{cit}=\frac{B2A3N_{cit}}{\overline K_{cit}}.
 $$
 
@@ -84,7 +83,7 @@ Pour retirer également la rémunération imputée du travail non salarié, on c
 
 $$
 B2A3Nc_{cit}=B2A3N_{cit}-SELF\_DC_{cit}\times\frac{D1_{cit}}{SAL\_DC_{cit}},
-\qquad \\
+\qquad \\[0.5em]
 r^{B2A3Nc}_{cit}=\frac{B2A3Nc_{cit}}{\overline K_{cit}}.
 $$
 
@@ -201,10 +200,10 @@ graph_rentabilite <- function(series, note) {
   donnees <- donnees_rentabilite(series)
   (ggplot(donnees) +
       aes(x = time, y = taux, color = mesure, fill = mesure, group = mesure) +
-      geom_line(linewidth = 0.75) +
+      geom_line(linewidth = 0.5) +
       geom_point_interactive(
         aes(tooltip = tooltip, data_id = str_c(groupe, mesure, time)),
-        shape = 21, size = 2, stroke = 0.5, col = "white",
+        shape = 21, size = 1.5, stroke = 0.5, col = "white",
         hover_nearest = TRUE, show.legend = FALSE) +
       facet_wrap(vars(groupe), ncol = 3) +
       scale_ofce_date() +
@@ -239,7 +238,7 @@ graph_rentabilite_total <- function(donnees, champ, note = NULL, facettes = FALS
     mutate(mesure = factor(mesure, c("revenu", "total"),
       c("B2A3N réel / stock moyen", "Rendement total réel")))
 
-  couleurs_total <- ofce_palette(4)
+  couleurs_total <- cols4all::c4a("tableau.10")
   graph <- ggplot(total_long) +
     aes(x = time, y = taux, color = mesure, group = interaction(groupe, mesure)) +
     geom_hline(yintercept = 0, linewidth = 0.3, color = "grey70") +
@@ -248,10 +247,10 @@ graph_rentabilite_total <- function(donnees, champ, note = NULL, facettes = FALS
       aes(x = time, ymin = revenu, ymax = total, fill = after_stat(braid),
           group = groupe),
       method = "line", alpha = 0.45, na.rm = FALSE, inherit.aes = FALSE) +
-    geom_line(linewidth = 0.8) +
+    geom_line(linewidth = 0.5) +
     geom_point_interactive(
       aes(tooltip = tooltip, data_id = str_c(groupe, mesure, time)),
-      shape = 21, size = 2, stroke = 0.5, fill = "white",
+      shape = 16, size = 1.25,
       hover_nearest = TRUE, show.legend = FALSE) +
     scale_ofce_date() +
     scale_color_manual(
@@ -259,7 +258,7 @@ graph_rentabilite_total <- function(donnees, champ, note = NULL, facettes = FALS
                  "Rendement total réel" = couleurs_total[4]),
       name = NULL) +
     scale_fill_manual(
-      values = c("TRUE" = couleurs_total[2], "FALSE" = couleurs_total[3]),
+      values = c("TRUE" = "green", "FALSE" = "red"),
       breaks = c(TRUE, FALSE), limits = c(TRUE, FALSE),
       labels = c("Gains de détention", "Pertes de détention"),
       name = NULL, drop = FALSE) +
@@ -276,7 +275,7 @@ graph_rentabilite_total <- function(donnees, champ, note = NULL, facettes = FALS
         source = src_rentabilite,
         champ = champ,
         note = note)) |>
-    girafy(r = 3.25, o = -1)
+    girafy(r = 2.5, o = -1)
 }
 ```
 
@@ -320,7 +319,7 @@ Pour chaque actif $a$, le stock de clôture au coût de remplacement courant est
 
 $$
 p_{a,t}=\frac{K^{CRC}_{a,t}}{K^{PYR}_{a,t}},\qquad
-\overline K^{B}_{a,t}=\frac{K^{CRC}_{a,t-1}+K^{PYR}_{a,t}}{2},\qquad \\
+\overline K^{B}_{a,t}=\frac{K^{CRC}_{a,t-1}+K^{PYR}_{a,t}}{2},\qquad \\[0.5em]
 Z_{a,t}=(p_{a,t}-1)\overline K^{B}_{a,t}.
 $$
 
@@ -389,7 +388,10 @@ La contribution réelle des gains est particulièrement élevée en 2022 : `r fm
 periodes_r <- c("2008-2018", "2019", "2022")
 labels_r <- c("2008-2018" = "Moyenne 2008-2018",
               "2019" = "Année 2019", "2022" = "Année 2022")
-a10_lbl <- nace |> summarize(name = l10 |> first(), .by = a10) |> pull(name, name = a10)
+a10_lbl <- nace |>
+  filter_out(a10 %in% c("L", "O-Q")) |> 
+  summarize(name = l10 |> first(), .by = a10) |>
+  pull(name, name = a10)
 
 branches_graph <- rc$ue_branches_periodes |>
   select(nace_r2, periode, revenu = r_b2a3n_reel,
@@ -398,7 +400,7 @@ branches_graph <- rc$ue_branches_periodes |>
   mutate(
     nace_r2 = factor(nace_r2, rc$branches),
     periode = factor(periode, periodes_r, labels_r),
-    tooltip = glue("<b>{nace_r2} — {periode}</b><br>B2A3N réel / K : {fmt_r(revenu)} %<br>Gains ou pertes réels / K : {fmt_r(gains)} points<br>Total réel : {fmt_r(total)} %"))
+    tooltip = glue("<b>{nace_r2} — {periode}</b><br>B2A3N réel/K : {fmt_r(revenu)} %<br>Gains ou pertes réels/K : {fmt_r(gains)} points<br>Total réel : {fmt_r(total)} %"))
 
 branches_long <- branches_graph |>
   pivot_longer(c(revenu, total), names_to = "composante", values_to = "taux") |>
@@ -417,7 +419,7 @@ couleurs_periodes <- cols <- cols4all::c4a("tableau.20")[1:3]
   geom_point_interactive(
     aes(x = taux, shape = composante, tooltip = tooltip, fill = periode,
         data_id = str_c(nace_r2, periode, composante)),
-    size = 2, stroke = 0.5, 
+    size = 1.5, stroke = 0.25,
     position = position_dodge(width = 0.6),
     color = "white",
     hover_nearest = TRUE) +
@@ -426,24 +428,26 @@ couleurs_periodes <- cols <- cols4all::c4a("tableau.20")[1:3]
     values = set_names(couleurs_periodes, labels_r), name = "Période") +
   scale_shape_manual(
     values = c(21, 22), name = "Composante du rendement") +
-  scale_x_continuous(labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
+  scale_x_continuous(
+    labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
   scale_y_discrete(
-    limits = rev(levels(branches_graph$nace_r2)),
+    breaks = rev(levels(branches_graph$nace_r2)),
     labels = a10_lbl) +
   labs(x = "% réel du stock net moyen", y = NULL) +
   theme(
     axis.text.y = element_marquee(
       vjust = 0.5,
       width = unit(3.5, "cm")),
-    legend.position = c(1,0),
-    legend.justification = c(1,0)) +
+    legend.position = c(1,1),
+    legend.justification = c(1,1)) +
   guides( 
-    shape = guide_legend(override.aes = list(size = 1.5, alpha = 1, color = "black"))) +
+    shape = guide_legend(override.aes = list(size = 1.5, alpha = 1, color = "black")),
+    fill = "none") +
   ofce_caption(
     source = src_rentabilite,
     champ = "UE27, huit branches A10 hors L et O-Q ; 2022, 2019 et moyenne 2008-2018.",
     note = "Moyennes de taux, et non ratios de sommes. Dans chaque cellule pays × branche × année, le B2A3N nominal, les gains et leur total sont rapportés au stock net moyen puis déflactés avec l'IPCH national selon la conversion exacte du taux nominal en réel pour les rendements, et la division de la contribution nominale des gains par un plus le taux d’inflation pour les gains. Les taux annuels sont d'abord moyennés simplement dans chaque pays et branche, sur onze années pour 2008-2018. Ces moyennes pays sont ensuite agrégées entre les 27 pays avec la VAB brute B1G de 2022 comme poids, séparément dans chaque branche ; les mêmes poids fixes servent aux trois périodes. Les trois composantes sont moyennées séparément, ce qui conserve leur additivité. Le stock net moyen est la moyenne des stocks de fin d'année précédente et courante en coût de remplacement courant. Pour les pays hors zone euro, les taux nominaux en euros incorporent aussi les variations de change ; ce réel déflacté par l'IPCH ne les isole pas. Pour chaque branche et période, le segment partiel va du B2A3N réel/K, représenté par un point creux, au rendement total réel B2A3N + gains, représenté par un point plein. Sa longueur orientée mesure la contribution des gains de détention réels : vers la droite pour des gains, vers la gauche pour des pertes. Aucune barre ne part de l'axe des ordonnées ou de zéro. Les trois périodes sont décalées verticalement dans chaque branche et utilisent une gradation de bleu du clair au foncé. B2A3N/K exclut la rémunération des salariés mais inclut encore le revenu mixte.")) |>
-  girafy(r = 3.25, o = -1)
+  girafy(r = 2.5, o = -1)
 ```
 
 En 2022, avec ces moyennes de taux pondérées par la VAB de 2022, le B2A3N réel/K est le plus élevé dans `r classement_b2_2022$nace_r2[1]` (`r fmt_r(classement_b2_2022$r_b2a3n_reel[1])` %), devant `r classement_b2_2022$nace_r2[2]` et `r classement_b2_2022$nace_r2[3]`. Les gains de détention réels modifient le classement du rendement total : ils sont positifs dans les huit branches cette année-là, mais leur amplitude varie. Ces comparaisons décrivent des moyennes de taux et non des ratios de sommes ; elles ne corrigent ni les différences de revenu mixte, ni les conventions de dépréciation, ni le passage du stock net au stock productif. La même décomposition est reproduite pour chacun des 27 pays du panel en @sec-annexe-rentabilite.
@@ -508,9 +512,3 @@ controles_table |>
 ```
 
 Les limites principales sont donc de mesure, pas seulement de couverture : revenu mixte non ventilé, impôts sur le capital non isolés, stock productif non publié et prix des stocks différents des déflateurs de FBCF. Les résultats décrivent la comptabilisation du revenu et des prix du capital ; ils n'identifient pas une rentabilité technologique ou causale.
-
-## Interface avec le contrefactuel PIM {#sec-interface-pim}
-
-Le chapitre suivant devra distinguer une récursion comptable avec CCF alternatif d'un véritable inventaire permanent calibré. Dans les deux cas, remplacer la CCF impose de recalculer le revenu net : $B1N^{alt}=B1G-CCF^{alt}$ et $B2A3N^{alt}=B2A3N+CCF^{obs}-CCF^{alt}$. Le stock, les gains et le dénominateur devront également être recalculés.
-
-Les objets `predictions_annuelles_branches_fr` et `reg_panel_branches_fr` conservent désormais les taux prédits de chaque branche française et de chaque année, sans modifier les graphiques agrégés existants. Ils enregistrent aussi `k_net` et `ccf_predit` calculés avec les **stocks observés**. Ces objets préparent les prédictions, mais ne résolvent pas la circularité : appliquer un taux dépendant du stock observé à un nouveau stock contrefactuel exigerait soit une récursion explicite des stocks et de leur composition, soit une composition figée et documentée. Les colonnes `stock_observe` et `composition_observee` rendent cette hypothèse explicite dans les tables.

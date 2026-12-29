@@ -2,13 +2,12 @@
 
 ```{r, include=FALSE}
 source("R/setup.r")
+source("R/decomp_prep.r")
 ```
-{{< include _setup_decomp.qmd >}}
 
 Les écarts de CCF/VAB entre pays viennent en partie de la spécialisation productive et en partie du comportement des branches elles-mêmes. On sépare les deux, on cherche les branches responsables, puis on regarde les effets dans tous les pays et dans le temps.
 
 ## Structure productive ou comportement de branche ? {#sec-decomp}
-
 
 Le ratio CCF/VAB d'un pays est une moyenne pondérée des ratios de ses branches, les poids étant les parts de chaque branche dans la VAB totale. Un pays peut avoir un ratio élevé parce qu'il est spécialisé dans des branches capitalistiques (effet de structure) ou parce que, à structure donnée, ses branches amortissent davantage (effet intra-branche). Pour un pays $c$ et une référence $r$ (l'UE27 pour les 27 pays en A10 ; la somme des pays retenus pour la comparaison entre A10 et A64, voir plus bas) :
 
@@ -156,7 +155,7 @@ gdecomp <- function(p) {
           Écart total : {round(ecart * 100, 1)} pt
           dont structure A64 : {round(struct64 * 100, 1)} pt, intra-branche A10 : {round(intra10 * 100, 1)} pt")),
         aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, "ecart")),
-        shape = 18, size = 2) +
+        shape = 18, size = 1.5) +
       # couverture : part des branches retenues dans la VAB totale du pays
       geom_text(
         data = dec_g,
@@ -182,7 +181,6 @@ tabsetize(map(onglets, gdecomp), active = 1, r = 3.25, o = -1)
 ```
 
 ## Quelles branches expliquent l'écart entre la France et l'Allemagne ? {#sec-intra-branches}
-
 
 Quelles branches expliquent l'écart de CCF/VAB entre la France et l'Allemagne ? Le graphique ci-dessous retient les trente branches dont l'effet intra-branche contribue le plus à cet écart (en valeur absolue) ; les autres sont regroupées. Il donne, pour chacune, l'écart de ratio CCF/VAB dans la branche (à gauche), sa contribution à l'effet intra-branche (au centre) et sa contribution à l'effet de structure (à droite). La contribution d'une branche est la différence entre ses contributions française et allemande à l'écart à une même référence : le terme intra-branche est l'écart de ratio pondéré par le poids de la branche, le terme de structure l'écart de poids valorisé au ratio de la référence. Les contributions des branches somment à l'écart total entre les deux pays. Les trois onglets (2024, 2019 et moyenne 2008-2018) gardent les mêmes branches et le même ordre, ceux de 2024.
 
@@ -289,7 +287,6 @@ Quatre branches ressortent de ce graphique (onglet 2024). Les activités financi
 Les effets de structure sont plus concentrés. La construction automobile (C29) pèse 0,9 % de la VAB en France contre 5,6 % en Allemagne ; valorisé au ratio de la référence (environ un tiers), cet écart de poids retranche 1,6 point à l'écart FR − DE. La recherche-développement (M72), plus présente en France (3,0 % de la VAB contre 1,2 %) et très intensive en capital (ratio de 47 % en France, 40 % en Allemagne), y ajoute 0,8 point. Les branches de la machinerie (C28, −0,5 point) et de l'électronique (C26, −0,4 point) vont dans le même sens que C29, mais la somme des effets de structure reste faible (−0,4 point) parce que ces termes se compensent en grande partie. Ces contributions sont stables d'un onglet à l'autre : C29 retranche 1,5 point en 2019 et 1,4 point en moyenne 2008-2018, M72 ajoute 0,9 et 1,0 point.
 
 ## L'effet intra-branche dans tous les pays {#sec-intra-pays}
-
 
 Le graphique suivant étend la comparaison à tous les pays de la base commune et à toutes les branches A64 retenues. La référence est ici la France : chaque case donne la contribution de la branche à l'effet intra-branche du pays, c'est-à-dire la part de son écart de CCF/VAB avec la France qui vient de l'écart de ratio dans cette branche, pondéré par le poids de la branche dans le pays. Les branches sont classées selon la contribution de l'Allemagne, et les pays selon leur effet intra-branche total, l'ordre étant celui de 2024 dans les trois onglets. Les onglets 2019 et moyenne 2008-2018 permettent de vérifier que les écarts ne sont pas propres à 2024.
 
@@ -410,7 +407,6 @@ Deux précautions. Ces effets reposent sur des branches A64 parfois petites, don
 
 ## Évolution des effets de structure et intra-branche en France {#sec-intra-ts}
 
-
 Le graphique suivant décompose dans le temps l'écart de CCF/VAB entre la France et chaque référence, hors immobilier et branches non marchandes. Le périmètre A10 est celui des agrégats publiés hors L et O-Q ; le périmètre A64 exclut en outre T et U, comme dans la décomposition précédente. Pour chaque année $t$ et chaque branche $i$, les deux contributions sont :
 
 $$
@@ -421,7 +417,7 @@ $$
 
 Le premier terme mesure l'effet de structure, le second l'effet intra-branche. Une structure positive signifie que la France est plus spécialisée que la référence dans des branches au ratio CCF/VAB de référence élevé ; une intra-branche positive signifie que le ratio français est supérieur à celui de la référence, une fois pondéré par le poids de la branche dans la VAB du périmètre retenu. Deux références sont comparées : l'Allemagne seule, puis la somme des 18 autres pays de la base commune de 19 pays définie plus haut, la France étant exclue de sa propre référence. Les pays et les branches sont figés sur toute la période ; les observations à VAB nulle, dont le ratio n'est pas défini, sont exclues des sommes de référence.
 
-L'A10 est disponible de 1995 à 2025 et l'A64 de 1995 à 2024. Les deux niveaux ne sont pas raccordés en une seule série : leurs périmètres diffèrent légèrement (T et U restent dans l'agrégat A10 R-U, faute de ventilation disponible pour tous les pays). La sous-structure liée à la spécialisation entre branches A64 à l'intérieur d'une branche A10 s'ajoute à la structure A10 pour obtenir la structure A64, et à l'intra-branche A64 pour obtenir l'intra-branche A10.        values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 5)], c("Structure", "Intra-branche")),      note = "Somme des contributions de toutes les branches. Structure : écart de poids × ratio de la référence ; intra-branche : poids français × écart de ratio avec la référence. Les contributions sont exprimées en points de la VAB du périmètre retenu, et non de la VAB totale. Les échelles des deux panneaux sont libres : ne pas comparer visuellement leurs amplitudes sans lire les axes. La sous-structure A64 s'ajoute à la structure A10 et à l'intra-branche A64 pour obtenir respectivement la structure A64 et l'intra-branche A10 ; les périmètres diffèrent légèrement, T et U restant dans R-U en A10.")        values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 3)], c("Structure", "Intra-branche")),
+L'A10 est disponible de 1995 à 2025 et l'A64 de 1995 à 2024. Les deux niveaux ne sont pas raccordés en une seule série : leurs périmètres diffèrent légèrement (T et U restent dans l'agrégat A10 R-U, faute de ventilation disponible pour tous les pays). La sous-structure liée à la spécialisation entre branches A64 à l'intérieur d'une branche A10 s'ajoute à la structure A10 pour obtenir la structure A64, et à l'intra-branche A64 pour obtenir l'intra-branche A10. values = set_names(cols4all::c4a("tableau.20", 5)\[c(1, 5)\], c("Structure", "Intra-branche")), note = "Somme des contributions de toutes les branches. Structure : écart de poids × ratio de la référence ; intra-branche : poids français × écart de ratio avec la référence. Les contributions sont exprimées en points de la VAB du périmètre retenu, et non de la VAB totale. Les échelles des deux panneaux sont libres : ne pas comparer visuellement leurs amplitudes sans lire les axes. La sous-structure A64 s'ajoute à la structure A10 et à l'intra-branche A64 pour obtenir respectivement la structure A64 et l'intra-branche A10 ; les périmètres diffèrent légèrement, T et U restant dans R-U en A10.
 
 ```{r, results="asis"}
 #| label: fig-intra-ts
@@ -487,20 +483,26 @@ intra_ts_total <- intra_ts |>
 g_intra_ts <- function(ref) {
   d <- intra_ts_total |> filter(reference == ref)
   ref_texte <- if (ref == "Allemagne") "l'Allemagne" else "la somme des 18 autres pays du pool"
-
+  d_lim <- d |> pull(time) |> range() |> ymd()
   panneaux <- map(c("A10 — 1995-2025", "A64 — 1995-2024"), \(niv) {
-    ggplot(d |> filter(niveau == niv), aes(time, total, color = effet, group = effet)) +
+    ggplot(d |> filter(niveau == niv))+
+      aes(time, total, color = effet, group = effet) +
       geom_hline(yintercept = 0, linewidth = 0.3) +
       geom_line(linewidth = 0.7) +
       geom_point_interactive(
-        aes(tooltip = tooltip, data_id = str_c(niveau, reference, effet, time)),
-        shape = 21, size = 2, stroke = 0.4, fill = "white", show.legend = FALSE) +
+        aes(
+          fill = effet,
+          tooltip = tooltip, 
+          data_id = str_c(niveau, reference, effet, time)),
+        shape = 21, size = 1.25, stroke = 0.25, color = "white", show.legend = FALSE) +
       scale_color_manual(
         values = set_names(cols4all::c4a("tableau.20", 5)[c(1, 3)], c("Structure", "Intra-branche")),
-        name = NULL, drop = FALSE) +
-      scale_ofce_date() +
+        name = NULL, drop = FALSE,
+        aesthetics = c("fill", "color")) +
+      scale_ofce_date(
+        limits = d_lim) +
       scale_y_continuous(
-        limits = c(-2.5, 3.5),
+        limits = c(-3, 3.5),
         labels = ~ str_c(fmt_val(.x, 0), " pt")) +
       labs(x = NULL, y = "Points de VAB", subtitle = niv) +
       theme(legend.position = "bottom", plot.subtitle = element_text(size = rel(1)))
@@ -508,7 +510,9 @@ g_intra_ts <- function(ref) {
 
   (panneaux[[1]] / panneaux[[2]] +
     patchwork::plot_layout(axes = "collect_x", guides = "collect") &
-    theme(legend.position = "bottom")) +
+    theme(
+      legend.position = "bottom",
+      legend.direction = "horizontal")) +
     ofce_caption(
       source = "Eurostat, comptes nationaux annuels (nama_10_a64), téléchargés le {date_ccf}, calculs de l'auteur.",
       champ = "France, en écart à {ref_texte} ; A10 hors L et O-Q, A64 hors L, O-Q, T et U.",
@@ -567,12 +571,13 @@ g_intra_ts_branches <- function(ref) {
       geom_hline(yintercept = 0, linewidth = 0.3) +
       geom_col_interactive(
         aes(tooltip = tooltip, data_id = str_c(reference, time, branche)),
-        width = 300, linewidth = 0) +
+        color = "white",
+        width = 300, linewidth = 0.1) +
       geom_line(data = tot, aes(time, total, group = 1), inherit.aes = FALSE, linewidth = 0.6) +
       geom_point_interactive(
         data = tot,
         aes(time, total, tooltip = tooltip, data_id = str_c(reference, time, "total")),
-        inherit.aes = FALSE, shape = 21, size = 2, stroke = 0.4, fill = "white") +
+        inherit.aes = FALSE, shape = 21, size = 1.5, stroke = 0.4, fill = "white") +
       scale_fill_manual(values = pal_intra_ts, name = NULL, drop = FALSE) +
       scale_ofce_date() +
       scale_y_continuous(labels = ~ str_c(fmt_val(.x, 1), " pt")) +

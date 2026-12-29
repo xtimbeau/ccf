@@ -1,4 +1,4 @@
-# Rapport au stock de capital {#sec-capital}
+# La dépréciation, rapport de la CCF au stock de capital {#sec-capital}
 
 ```{r, include=FALSE}
 source("R/setup.r")
@@ -44,7 +44,7 @@ gfunc_ts <- function(m) {
       geom_line(linewidth = 0.5) +
       geom_point_interactive(
         aes(tooltip = tooltip, data_id = time, fill = geo),
-        size = 2, stroke = 0.5, shape = 21, color = "white",
+        size = 1.25, stroke = 0.5, shape = 21, color = "white",
         hover_nearest = TRUE, show.legend = FALSE) +
       facet_wrap(vars(geo), ncol = 3, labeller = lbl) +
       scale_ofce_date(labels = date1) +
@@ -58,7 +58,8 @@ gfunc_ts <- function(m) {
         note = "Rapports de sommes sur les huit branches, pour les années où toutes sont publiées. Stock net de fin d'année en coût de remplacement courant. Les traits fins gris rappellent les autres pays."))
 }
 
-tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), active = 2, r = 3.25, o = -1)
+tabsetize(set_names(map(names(mesures_k), gfunc_ts), mesures_k), 
+          active = 2, r = 2.5, o = -1)
 ```
 
 TODO : commentaire. Quelles trajectoires de taux et d'intensité derrière l'évolution du ratio CCF/VAB ?
@@ -126,18 +127,18 @@ gfunc_taux <- function(p) {
       geom_point_interactive(
         data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-        color = "grey50", alpha = 0.6, size = 2) +
+        color = "grey50", alpha = 0.6, size = 1.5) +
       geom_point_interactive(
         data  = ~.x |> filter(ue), 
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         shape = 23, 
         fill = "darkblue", 
-        color = "white", size = 2) +
+        color = "white", size = 1.5) +
       geom_point_interactive(
         data = ~.x |> filter(geo %in% colored), 
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
         shape = 21, 
-        color = "white", size = 2) +
+        color = "white", size = 1.5) +
       scale_fill_manual(values = c(FR = "blue", DE = "gold2"))+
       scale_x_continuous(labels = scales::label_percent(1), limits = lim_taux) +
       labs(x = "% du stock net de capital fixe", y = NULL) +
@@ -182,16 +183,16 @@ gfunc_intensite <- function(p) {
       geom_point_interactive(
         data  = ~.x |> filter(!ue, !geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
-        color = "grey50", alpha = 0.6, size = 2) +
+        color = "grey50", alpha = 0.6, size = 1.5) +
       geom_point_interactive(
         data  = ~.x |> filter(ue),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2)),
         color = "white", shape = 23, fill  = "darkblue",
-        alpha = 1, size = 2) +
+        alpha = 1, size = 1.5) +
       geom_point_interactive(
         data  = ~.x |> filter(geo%in%colored),
         aes(tooltip = tooltip, data_id = str_c(geo, nace_r2), fill = geo),
-        color = "white", shape = 21, alpha = 1, size = 2) +
+        color = "white", shape = 21, alpha = 1, size = 1.5) +
       scale_fill_manual(values = c(FR = "blue", DE = "gold2")) +
       guides(fill = "none") +
       scale_x_continuous(
@@ -212,7 +213,7 @@ tabsetize(map(onglets_k, gfunc_intensite), active = 1, r = 3.25, o = -1)
 Pour chaque branche $i$, le ratio CCF/VAB est le produit du taux de CCF $\tau_i$ et de l'intensité capitalistique $\kappa_i$. L'écart d'une branche à la référence se sépare sans terme croisé en un effet du taux et un effet de l'intensité, évalués à la moyenne du pays et de la référence :
 
 $$
-\rho_{ci} - \rho_{ri} = \left(\tau_{ci} - \tau_{ri}\right)\bar\kappa_i + \bar\tau_i\left(\kappa_{ci} - \kappa_{ri}\right),
+\rho_{ci} - \rho_{ri} = \left(\tau_{ci} - \tau_{ri}\right)\bar\kappa_i + \bar\tau_i\left(\kappa_{ci} - \kappa_{ri}\right), \\
 \qquad \bar\kappa_i = \tfrac{\kappa_{ci} + \kappa_{ri}}{2},\quad \bar\tau_i = \tfrac{\tau_{ci} + \tau_{ri}}{2}
 $$
 
@@ -260,7 +261,7 @@ gdecomp_k <- function(p) {
             Écart total : {round(ecart * 100, 1)} pt
             dont structure : {round(structure * 100, 1)} pt, taux : {round(effet_taux * 100, 1)} pt, intensité : {round(effet_intensite * 100, 1)} pt")),
         aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, "ecart")),
-        shape = 18, size = 2) +
+        shape = 18, size = 1.5) +
       scale_x_continuous(
         limits = lim_dk,
         labels = scales::label_percent(1),
@@ -289,7 +290,7 @@ Le taux de CCF dépend de la nature des actifs : un logement se déprécie lente
 
 ```{r, results="asis"}
 #| label: fig-actifs
-#| fig-asp: 1
+#| fig-asp: 1.1
 #| fig-cap: Composition du stock net de capital fixe par classe d’actifs, ensemble de l’économie hors branches L et O-Q
 
 cl_lib <- c(
@@ -403,7 +404,7 @@ tabsetize(map(onglets_k, gfunc_actifs), active = 1, r = 3.25, o = -1)
 
 ```{r, results="asis"}
 #| label: fig-intensite-actifs
-#| fig-asp: 1
+#| fig-asp: 1.1
 #| fig-cap: Intensité capitalistique par classe d’actifs, ensemble de l’économie hors branches L et O-Q
 
 intensite_actifs <- function(p) {
@@ -496,7 +497,7 @@ gfunc_cl <- function(p) {
         data = cl |>
           mutate(tooltip = glue("<b>{geo_l}</b>\nÉcart total d'intensité : {round(ecart_kappa * 100)} pt")),
         aes(x = ecart_kappa, tooltip = tooltip, data_id = str_c(geo, "ecart")),
-        shape = 18, size = 2) +
+        shape = 18, size = 1.5) +
       scale_x_continuous(
         limits = lim_cl,
         labels = scales::label_percent(1),
@@ -543,7 +544,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
     geom_line(aes(linewidth = classe == "Ensemble")) +
     geom_point_interactive(
       aes(tooltip = tooltip, data_id = str_c(classe, annee)),
-      size = 2, hover_nearest = TRUE, show.legend = FALSE) +
+      size = 1.25, hover_nearest = TRUE, show.legend = FALSE) +
     scale_linewidth_manual(values = c(`TRUE` = 1, `FALSE` = 0.5), guide = "none") +
     scale_ofce_date(
       labels = date1) +
@@ -557,7 +558,7 @@ gfunc_tfr <- (ggplot(tfr |> filter(classe != "Ressources biologiques cultivées"
       champ = "France, ensemble de l'économie, 1959-2025.",
       note = "CCF de chaque classe d'actifs rapportée à son stock net de fin d'année en coût de remplacement. Les séries Mélodi sont validées comme des millions d'euros (UNIT_MEASURE = XDC, UNIT_MULT = 6) avant de former les ratios. Les machines regroupent les machines et équipements et les systèmes d'armes. Les ressources biologiques cultivées, de poids très faible, ne sont pas représentées."))
 
-girafy(gfunc_tfr, r = 3.25, o = -1)
+girafy(gfunc_tfr, r = 2.5, o = -1)
 ```
 
 Ces taux permettent un exercice illustratif : que serait l'écart de taux de CCF d'un pays à l'UE27, ensemble de l'économie, si chaque classe d'actifs s'y dépréciait au même taux qu'en France ? Cet écart « de composition » mesure ce qui, dans le taux de CCF, tient à la répartition du stock entre classes ; le reste regroupe tout ce qui ne dépend pas de cette répartition (durées de vie, prix relatifs, âge du capital) (@fig-compo-taux). L'hypothèse d'égalité des taux par classe entre pays est forte, et le résultat doit se lire comme une illustration plutôt qu'une mesure.
@@ -593,7 +594,7 @@ gfunc_compo <- function(p) {
       geom_point_interactive(
         data = d |> mutate(tooltip = glue("<b>{geo_l}</b>\nÉcart total : {round(ecart * 100, 1)} pt")),
         aes(x = ecart, tooltip = tooltip, data_id = str_c(geo, "ecart")),
-        shape = 18, size = 2) +
+        shape = 18, size = 1.5) +
       scale_x_continuous(
         limits = lim_c, 
         labels = scales::label_percent(1), 

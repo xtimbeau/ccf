@@ -1,0 +1,121 @@
+# Rentabilité du capital par branche et par pays {#sec-annexe-rentabilite}
+
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+
+fmt_r <- function(x, digits = 1) {
+  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_point <- function(x, digits = 1) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+
+src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
+```
+
+Cette annexe reproduit la décomposition de @fig-rentabilite-branches pour chacun des 27 pays du panel équilibré. Chaque onglet présente les huit branches A10 pour la moyenne 2008-2018, l'année 2019 et l'année 2022. Contrairement au graphique européen, il n'y a pas d'agrégation entre pays : les taux annuels réels sont simplement moyennés dans chaque pays et chaque branche, sur onze années pour 2008-2018 et sur une année pour 2019 et 2022.
+
+Dans chaque cellule branche × année, le B2A3N nominal, les gains et leur total sont rapportés au stock net moyen puis déflactés avec l'IPCH national selon la conversion exacte décrite dans @sec-rentabilite-total. Les trois composantes sont moyennées séparément, ce qui conserve leur additivité. Le stock net moyen est la moyenne des stocks de fin d'année précédente et courante en coût de remplacement courant. Pour les pays hors zone euro, les taux nominaux en euros incorporent aussi les variations de change ; ce réel déflacté par l'IPCH ne les isole pas. B2A3N/K exclut la rémunération des salariés mais inclut encore le revenu mixte.
+
+Pour chaque branche et période, le segment partiel va du B2A3N réel/K, représenté par un cercle, au rendement total réel B2A3N + gains, représenté par un losange. Sa longueur orientée mesure la contribution des gains de détention réels : vers la droite pour des gains, vers la gauche pour des pertes. Aucune barre ne part de l'axe des ordonnées ou de zéro. Les trois périodes sont décalées verticalement dans chaque branche. L'échelle horizontale est propre à chaque pays.
+
+```{r}
+#| label: fig-rentabilite-branches-pays
+#| results: asis
+#| fig-cap: Décomposition du rendement total réel par branche, période et pays
+#| fig-asp: 1.2
+#| fig-alt: Vingt-sept graphiques de sucettes partielles, un par pays, comparent huit branches pour la moyenne 2008-2018, 2019 et 2022. Chaque segment va du B2A3N réel rapporté au stock net moyen au rendement total réel. Les trois périodes utilisent les mêmes couleurs et les mêmes formes dans tous les pays.
+
+periodes_r <- c("2008-2018", "2019", "2022")
+labels_r <- c(
+  "2008-2018" = "Moyenne 2008-2018",
+  "2019" = "Année 2019",
+  "2022" = "Année 2022")
+a10_lbl <- nace |>
+  summarize(name = l10 |> first(), .by = a10) |>
+  pull(name, name = a10)
+
+graph_branches_pays <- function(p) {
+  stopifnot(nrow(rc$ue_branches_pays |> filter(geo == p)) == 24L)
+  branches_graph <- rc$ue_branches_pays |>
+    filter(geo == p) |>
+    select(nace_r2, periode, revenu = r_b2a3n_reel,
+           gains = contribution_gains_reelle,
+           total = r_b2a3n_total_reel) |>
+    mutate(
+      nace_r2 = factor(nace_r2, rc$branches),
+      periode = factor(periode, periodes_r, labels_r),
+      tooltip = glue("<b>{lbl(p)} — {nace_r2} — {periode}</b><br>B2A3N réel / K : {fmt_r(revenu)} %<br>Gains ou pertes réels / K : {fmt_r(gains)} points<br>Total réel : {fmt_r(total)} %"))
+
+  branches_long <- branches_graph |>
+    pivot_longer(c(revenu, total), names_to = "composante", values_to = "taux") |>
+    mutate(composante = factor(composante, c("revenu", "total"),
+      c("B2A3N réel / K (départ)", "B2A3N + gains / K (arrivée)")))
+
+  couleurs_periodes <- cols4all::c4a("tableau.20")[1:3]
+
+  ggplot(branches_long) +
+    aes(y = nace_r2, color = periode, group = periode) +
+    geom_vline(xintercept = 0, linewidth = 0.3, color = "grey70") +
+    geom_segment(
+      data = branches_graph,
+      aes(x = revenu, xend = total),
+      linewidth = 0.8, position = position_dodge(width = 0.6)) +
+    geom_point_interactive(
+      aes(x = taux, shape = composante, tooltip = tooltip, fill = periode,
+          data_id = str_c(p, nace_r2, periode, composante)),
+      size = 1.5, stroke = 0.7,
+      position = position_dodge(width = 0.6),
+      color = "white",
+      hover_nearest = TRUE) +
+    scale_color_manual(
+      aesthetics = c("fill", "color"),
+      values = set_names(couleurs_periodes, labels_r), name = "Période") +
+    scale_shape_manual(
+      values = c(21, 23), name = "Composante du rendement") +
+    scale_x_continuous(labels = ~str_c(fmt_point(.x * 100, 0), " %")) +
+    scale_y_discrete(
+      limits = rev(levels(branches_graph$nace_r2)),
+      labels = a10_lbl) +
+    labs(x = "% réel du stock net moyen", y = NULL) +
+    theme(
+      axis.text.y = element_marquee(
+        vjust = 0.5,
+        width = unit(3.5, "cm")),
+      legend.position = c(1, 0),
+      legend.justification = c(1, 0)) +
+    guides(
+      color = "none",
+      fill = guide_legend(override.aes = list(color = "black")),
+      shape = guide_legend(override.aes = list(size = 1.5, alpha = 1, color = "black"))) +
+    ofce_caption(
+      source = src_rentabilite,
+      champ = str_c(lbl(p), ", huit branches A10 hors L et O-Q ; 2022, 2019 et moyenne 2008-2018."),
+      note = "Moyennes simples de taux annuels dans ce pays, et non ratios de sommes ni moyennes pondérées entre pays. Voir la méthodologie et les limites communes en introduction de l'annexe. L'échelle horizontale est propre à ce pays.")
+}
+
+graphiques_branches_pays <- rc$pays_panel |>
+  set_names(lbl(rc$pays_panel)) |>
+  map(graph_branches_pays)
+
+if (knitr::is_html_output()) {
+  tabsetize(graphiques_branches_pays, active = 1, r = 3.25, o = -1)
+} else {
+  iwalk(graphiques_branches_pays, function(plot, nom) {
+    code_pays <- rc$pays_panel[match(nom, names(graphiques_branches_pays))]
+    label_pays <- str_c("fig-rentabilite-branches-pays-", tolower(code_pays))
+    cat("## ", nom, " {#sec-annexe-rentabilite-", tolower(code_pays), "}\n\n", sep = "")
+    rendu <- knitr::knit(
+      text = str_c(
+        "```{r ", label_pays,
+        ", fig.asp=1.2, fig.cap='Décomposition du rendement total réel par branche et par période — ",
+        nom, "'}\nplot\n```"),
+      quiet = TRUE)
+    cat(rendu, sep = "\n")
+  })
+}
+```
+

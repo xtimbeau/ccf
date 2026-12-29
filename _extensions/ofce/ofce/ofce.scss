@@ -154,6 +154,13 @@ main.content > section:first-of-type > .h2:nth-child(1) {
   line-height: 1.1rem !important;
 }
 
+@media (max-width: 994px) {
+  .sidebar-item-container {
+  font-size: 1rem !important;
+  line-height: 1.1rem !important;
+}
+}
+
 .sidebar nav[role=doc-toc] ul > li > a.active,
 .sidebar nav[role=doc-toc] ul > li > ul > li > a.active {
   border-left: none;

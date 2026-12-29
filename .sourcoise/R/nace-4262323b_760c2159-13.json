@@ -1,0 +1,20 @@
+{
+  "timing": [1.307],
+  "date": ["2026-12-28 16:54:34.10152"],
+  "size": [24728],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/nace.r"],
+  "src_hash": ["d4451d8d694d1cf4138c9b94d3c367e10f714c72"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["c007268b407a30e7ed4f84c9d8507aaf"],
+  "priority": [10],
+  "file_size": [2904],
+  "data_date": ["2026-12-11 09:51:33.922691"],
+  "data_file": ["nace-4262323b_c007268b407a30e7ed4f84c9d8507aaf.qs2"]
+}

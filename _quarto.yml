@@ -44,13 +44,14 @@ book:
         - capital.qmd
         - branches-capital.qmd
         - rentabilite-capital.qmd
+        - pim-france.qmd
     - pistes.qmd
     - references.qmd
     - news.qmd
   appendices:
     - annexe-capital.qmd
-    - annexe-ia.qmd
     - annexe-rentabilite.qmd
+    - annexe-ia.qmd
 
 format:
   wp-html:

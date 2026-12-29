@@ -1,0 +1,20 @@
+{
+  "timing": [0.0876],
+  "date": ["2026-12-28 20:33:00.083631"],
+  "size": [264008],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/pim_france.r"],
+  "src_hash": ["ea790f33c4659cf49c37c1a6f6995f4da694ca29"],
+  "arg_hash": ["4262323b"],
+  "track_hash": [0],
+  "track": [],
+  "wd": ["file"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["897d2718529c3244f5636303d38b153f"],
+  "priority": [10],
+  "file_size": [54487],
+  "data_date": ["2026-12-28 20:31:26.042817"],
+  "data_file": ["pim_france-4262323b_897d2718529c3244f5636303d38b153f.qs2"]
+}

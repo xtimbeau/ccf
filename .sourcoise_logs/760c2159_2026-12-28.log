@@ -1,0 +1,82 @@
+INFO [2026-12-28 16:53:51] Refreshing 8 source files
+INFO [2026-12-28 16:53:52] Initializing with init_fn()
+INFO [2026-12-28 16:53:52] sourcoising /Users/xt/github/ccf/R/capital.r
+INFO [2026-12-28 16:53:52] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:52] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:56] R/nace.r (forced) in 3.57 sec. (24.1K)
+INFO [2026-12-28 16:53:56] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:56] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:56] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:56] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:56] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:56] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:56] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:56] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:56] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:56] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:56] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:56] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/ccf.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:53:59] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:53:59] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:53:59] R/nace.r cache valid (24.1K)
+SUCCESS [2026-12-28 16:54:04] R/ccf.r (forced) in 4.76 sec. (19.8M)
+SUCCESS [2026-12-28 16:54:05] R/capital.r (forced) in 12.89 sec. (8.07M)
+INFO [2026-12-28 16:54:05] sourcoising /Users/xt/github/ccf/R/capital_a10.r
+INFO [2026-12-28 16:54:05] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:05] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:05] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:05] sourcoising /Users/xt/github/ccf/R/ccf.r
+INFO [2026-12-28 16:54:05] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:05] R/ccf.r cache valid (19.8M)
+INFO [2026-12-28 16:54:05] sourcoising /Users/xt/github/ccf/R/melodi_patrimoine.r
+INFO [2026-12-28 16:54:05] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:10] R/melodi_patrimoine.r (forced) in 5.04 sec. (46.3K)
+SUCCESS [2026-12-28 16:54:14] R/capital_a10.r (forced) in 9.77 sec. (1.05M)
+INFO [2026-12-28 16:54:14] sourcoising /Users/xt/github/ccf/R/capital_audit.r
+INFO [2026-12-28 16:54:15] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:15] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:15] R/nace.r cache valid (24.1K)
+SUCCESS [2026-12-28 16:54:26] R/capital_audit.r (forced) in 11.88 sec. (24.4K)
+INFO [2026-12-28 16:54:26] sourcoising /Users/xt/github/ccf/R/ccf.r
+INFO [2026-12-28 16:54:26] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:26] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:26] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:26] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:27] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:27] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:27] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:27] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:27] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:27] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:27] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:27] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:27] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:27] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:27] R/nace.r cache valid (24.1K)
+INFO [2026-12-28 16:54:27] sourcoising /Users/xt/github/ccf/R/nace.r
+INFO [2026-12-28 16:54:27] Tracked files not found, check your paths.
+SUCCESS [2026-12-28 16:54:27] R/nace.r cache valid (24.1K)
+SUCCESS [2026-12-28 16:54:28] R/ccf.r (forced) in 0.85 sec. (19.8M)
+INFO [2026-12-28 16:54:28] sourcoising /Users/xt/github/ccf/R/melodi_patrimoine.r
+SUCCESS [2026-12-28 16:54:32] R/melodi_patrimoine.r (forced) in 4.38 sec. (46.3K)
+INFO [2026-12-28 16:54:32] sourcoising /Users/xt/github/ccf/R/nace.r
+SUCCESS [2026-12-28 16:54:34] R/nace.r (forced) in 1.31 sec. (24.1K)
+INFO [2026-12-28 16:54:34] sourcoising /Users/xt/github/ccf/R/posit_ai.r
+FATAL [2026-12-28 16:54:34] /Users/xt/github/ccf/R/posit_ai.r failed and no cache to return

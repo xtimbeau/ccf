@@ -1,0 +1,232 @@
+# Inventaire permanent pour la France {#sec-interface-pim}
+
+```{r, include=FALSE}
+source("R/setup.r")
+source("R/setup_capital.r")
+pim <- source_data(
+  "R/pim_france.r",
+  track = list(
+    "R/capital_decomp.r", "R/capital_a10.r", "R/rentabilite_capital.r", "R/nace.r"),
+  wd = "project")
+
+fmt_n <- function(x, digits = 0) {
+  formatC(x, format = "f", digits = digits, big.mark = " ", decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_r <- function(x, digits = 1) {
+  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_point <- function(x, digits = 1) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+
+src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r et R/pim_france.r."
+champ_huit <- "Huit branches A10 hors L et O-Q : A, B-E, F, G-I, J, K, M_N et R-U."
+```
+
+Cette section met en œuvre une récursion comptable de type inventaire permanent (PIM) sur les huit branches A10 hors L et O-Q, de 1995 à 2022. Elle ne reconstitue pas le PIM de l'Insee : les investissements ne sont pas ventilés en cohortes par âge et par actif, et aucune durée de vie ni aucun profil de déclassement n'est estimé. La méthode suit quatre étapes : écrire la récursion en valeur et en déduire le résidu hors revalorisation ; reproduire les stocks publiés avec le taux de CCF observé et la séquence des investissements ; substituer un taux de CCF alternatif estimé par branche ; recalculer enfin le rendement du capital pour le comparer à celui de @sec-rentabilite.
+
+## Récursion en valeur et résidu hors revalorisation {#sec-pim-recursion}
+
+Le manuel de l'OCDE distingue la relation stock-flux à prix d'une période de référence de la variation des valeurs de bilan, qui comprend en outre les gains et pertes de détention (@ocde2009, section 19.7, p. 190-191). Ici, tous les montants sont en **euros courants**. Pour la branche $i$, la récursion s'écrit :
+
+$$
+K_{i,t}=K_{i,t-1}+I_{i,t}+Z_{i,t}+R_{i,t}-CCF_{i,t},
+$$
+
+où $K_{i,t}$ est le stock net de clôture, $I_{i,t}$ la FBCF, $CCF_{i,t}$ la consommation de capital fixe, $Z_{i,t}$ le gain ou la perte de détention et $R_{i,t}$ le résidu **hors revalorisation**. Le terme $Z_{i,t}$ est celui estimé dans @sec-rentabilite-total à partir des stocks au coût de remplacement courant et aux prix de l'année précédente.
+
+Le résidu est déduit des comptes publiés, après retranchement de la revalorisation observée :
+
+$$
+R^{obs}_{i,t}=K^{obs}_{i,t}-K^{obs}_{i,t-1}-I^{obs}_{i,t}
++CCF^{obs}_{i,t}-Z^{obs}_{i,t}.
+$$
+
+Il regroupe les autres changements de volume, les reclassements, les catastrophes et les écarts statistiques, y compris l'erreur d'approximation sur $Z^{obs}_{i,t}$. Il ne doit donc être assimilé ni aux seuls gains de détention ni à une variation de volume purement physique. Dans les simulations ci-dessous, $Z^{obs}_{i,t}$ et $R^{obs}_{i,t}$ sont repris à leurs valeurs observées : ils ne sont pas recalculés sur les stocks contrefactuels.
+
+## Reproduction observée et taux de CCF alternatif {#sec-pim-scenarios}
+
+Dans chaque scénario $s$, le taux $\tau^s_{i,t}$ est appliqué au stock de clôture **simulé**. La CCF et le stock sont déterminés simultanément :
+
+$$
+K^s_{i,t}=\frac{K^s_{i,t-1}+I^{obs}_{i,t}+Z^{obs}_{i,t}+R^{obs}_{i,t}}
+{1+\tau^s_{i,t}},
+\qquad
+CCF^s_{i,t}=\tau^s_{i,t}K^s_{i,t}.
+$$
+
+Le stock initial est le stock publié à la fin de 1994. Deux scénarios sont comparés.
+
+Dans la **reproduction observée**, $\tau^{obs}_{i,t}=CCF^{obs}_{i,t}/K^{obs}_{i,t}$. Avec les investissements, la revalorisation et le résidu observés, cette récursion doit retrouver les stocks et les CCF publiés. Il s'agit d'un contrôle de cohérence comptable, construit à partir des mêmes publications, et non d'une validation prévisionnelle indépendante. Le contrôle retrouve les stocks à moins de `r fmt_point(pim$controle_observation$ecart_stock_max, 10)` million d'euros près au maximum.
+
+Dans le scénario **alternatif**, $\tau^{obs}_{i,t}$ est remplacé par $\widehat\tau_{i,t}$, prédit par branche et par année avec le modèle de panel estimé sans la France dans @sec-effet-branche et @sec-tendance-ccf. Le modèle conserve les effets de branche et d'année et moyenne les effets pays estimés. Pour rendre le taux indépendant du stock contrefactuel, la composition par actif est figée dans chaque branche à sa valeur de 1995. Ce scénario isole ainsi mécaniquement les conséquences d'une autre trajectoire de CCF, à investissements, revalorisation et résidu observés inchangés ; ce n'est pas une reconstruction complète des comptes de patrimoine.
+
+```{r}
+#| label: fig-pim-france
+#| fig-cap: Stock net publié et stock simulé avec le taux de CCF alternatif
+#| fig-asp: 0.55
+#| fig-alt: Le stock simulé avec le taux alternatif est comparé au stock publié pour les huit branches françaises agrégées, de 1995 à 2022.
+
+donnees_stock_pim <- pim$agrege |>
+  filter(scenario == "Taux alternatif") |>
+  select(annee, time, Publié = k_observe, Alternatif = k_simule) |>
+  pivot_longer(-c(annee, time), names_to = "serie", values_to = "valeur") |>
+  mutate(
+    serie = factor(serie, c("Publié", "Alternatif"),
+                   c("Stock publié", "Taux alternatif")),
+    valeur = valeur / 1000,
+    tooltip = glue("<b>{annee} — {serie}</b><br>{fmt_n(valeur, 0)} milliards d'euros"))
+
+(ggplot(donnees_stock_pim, aes(x = time, y = valeur, color = serie)) +
+  geom_line(linewidth = 0.65) +
+  geom_point_interactive(
+    aes(tooltip = tooltip, data_id = str_c("stock", annee, serie)),
+    size = 1.4, hover_nearest = TRUE, show.legend = FALSE) +
+  scale_ofce_date() +
+  scale_color_manual(
+    values = c("Stock publié" = "grey35",
+               "Taux alternatif" = unname(cols4all::c4a("tableau.10")[1])),
+    name = NULL) +
+  scale_y_continuous(labels = ~fmt_n(.x, 0)) +
+  labs(x = NULL, y = "Milliards d'euros courants", color = NULL) +
+  theme(legend.position = "bottom") +
+  ofce_caption(
+    source = src_rentabilite,
+    champ = "France, huit branches A10 hors L et O-Q ; 1995-2022. Stock initial : fin 1994.",
+    note = "Récursion comptable agrégée, pas PIM par cohortes. Le stock alternatif utilise les taux prédits par branche, les investissements, les gains de détention et le résidu hors revalorisation observés. La reproduction avec les taux observés coïncide avec le stock publié et n'est pas tracée séparément. Montants nominaux additionnés sur huit branches.")) |>
+  girafy(r = 3.25, o = -1)
+```
+
+```{r}
+#| label: fig-pim-ccf-france
+#| fig-cap: CCF publiée et CCF simulée avec le taux alternatif
+#| fig-asp: 0.55
+#| fig-alt: La CCF simulée avec le taux alternatif est comparée à la CCF publiée pour les huit branches françaises agrégées, de 1995 à 2022.
+
+donnees_ccf_pim <- pim$agrege |>
+  filter(scenario == "Taux alternatif") |>
+  select(annee, time, Publiée = ccf_observe, Alternative = ccf_simule) |>
+  pivot_longer(-c(annee, time), names_to = "serie", values_to = "valeur") |>
+  mutate(
+    serie = factor(serie, c("Publiée", "Alternative"),
+                   c("CCF publiée", "CCF alternative")),
+    valeur = valeur / 1000,
+    tooltip = glue("<b>{annee} — {serie}</b><br>{fmt_n(valeur, 1)} milliards d'euros"))
+
+(ggplot(donnees_ccf_pim, aes(x = time, y = valeur, color = serie)) +
+  geom_line(linewidth = 0.65) +
+  geom_point_interactive(
+    aes(tooltip = tooltip, data_id = str_c("ccf", annee, serie)),
+    size = 1.4, hover_nearest = TRUE, show.legend = FALSE) +
+  scale_ofce_date() +
+  scale_color_manual(
+    values = c("CCF publiée" = "grey35",
+               "CCF alternative" = unname(cols4all::c4a("tableau.10")[4])),
+    name = NULL) +
+  scale_y_continuous(labels = ~fmt_n(.x, 0)) +
+  labs(x = NULL, y = "Milliards d'euros courants", color = NULL) +
+  theme(legend.position = "bottom") +
+  ofce_caption(
+    source = src_rentabilite,
+    champ = champ_huit,
+    note = "La CCF alternative est recalculée chaque année comme le taux prédit multiplié par le stock de clôture simulé. Elle n'est pas obtenue en appliquant ce taux au stock publié. La reproduction avec les taux observés coïncide avec la CCF publiée.")) |>
+  girafy(r = 3.25, o = -1)
+```
+
+## Rendement du capital recalculé {#sec-pim-revenu}
+
+À VAB, rémunérations, impôts et autres flux observés inchangés, remplacer la CCF modifie mécaniquement le revenu net du capital :
+
+$$
+B2A3N^{sim}_{i,t}=B2A3N^{obs}_{i,t}+CCF^{obs}_{i,t}-CCF^{sim}_{i,t}.
+$$
+
+Comme dans @sec-rentabilite-simple, le rendement nominal est rapporté au stock net **moyen**, et non au stock de clôture :
+
+$$
+\overline K^{sim}_{i,t}=\frac{K^{sim}_{i,t-1}+K^{sim}_{i,t}}{2},
+\qquad
+r^{sim}_{i,t}=\frac{B2A3N^{sim}_{i,t}}{\overline K^{sim}_{i,t}}.
+$$
+
+Pour l'agrégat des huit branches, les ratios sont calculés sur les sommes des numérateurs et des dénominateurs. Le rendement de la reproduction observée est identique à celui calculé dans @sec-rentabilite-simple (écart maximal `r fmt_point(pim$controle_rendement$ecart_max, 12)`). La comparaison porte sur le rendement **B2A3N hors gains de détention** : le rendement total de @sec-rentabilite-total n'est pas contrefactualisé, car les gains devraient être recalculés sur les nouveaux stocks et pas seulement repris à leur valeur observée.
+
+```{r}
+#| label: fig-pim-rendement
+#| fig-cap: Rendement du capital observé et rendement avec le taux de CCF alternatif
+#| fig-asp: 0.55
+#| fig-alt: Les rendements nominaux B2A3N rapportés au stock net moyen, observés et simulés avec le taux alternatif, sont comparés pour les huit branches françaises agrégées.
+
+donnees_rendement_pim <- pim$agrege |>
+  filter(scenario == "Taux alternatif") |>
+  select(annee, time, Observé = r_b2a3n_observe, Alternatif = r_b2a3n_simule) |>
+  pivot_longer(-c(annee, time), names_to = "serie", values_to = "valeur") |>
+  mutate(
+    serie = factor(serie, c("Observé", "Alternatif"),
+                   c("Rendement observé", "Rendement alternatif")),
+    tooltip = glue("<b>{annee} — {serie}</b><br>{fmt_r(valeur)} % du stock net moyen"))
+
+(ggplot(donnees_rendement_pim, aes(x = time, y = valeur, color = serie)) +
+  geom_line(linewidth = 0.65) +
+  geom_point_interactive(
+    aes(tooltip = tooltip, data_id = str_c("rendement", annee, serie)),
+    size = 1.4, hover_nearest = TRUE, show.legend = FALSE) +
+  scale_ofce_date() +
+  scale_color_manual(
+    values = c("Rendement observé" = "grey35",
+               "Rendement alternatif" = unname(cols4all::c4a("tableau.10")[2])),
+    name = NULL) +
+  scale_y_continuous(labels = ~str_c(fmt_r(.x), " %")) +
+  labs(x = NULL, y = "% du stock net moyen", color = NULL) +
+  theme(legend.position = "bottom") +
+  ofce_caption(
+    source = src_rentabilite,
+    champ = champ_huit,
+    note = "Rendement nominal B2A3N rapporté au stock net moyen, hors gains de détention. B2A3N simulé = B2A3N observé + CCF observée - CCF simulée. Les ratios agrégés sont des rapports de sommes sur les huit branches. B2A3N exclut la rémunération des salariés mais inclut encore le revenu mixte.")) |>
+  girafy(r = 3.25, o = -1)
+```
+
+```{r, include=FALSE}
+pim_2022_obs <- pim$agrege |>
+  filter(annee == max(annee), scenario == "Reproduction observée")
+pim_2022_alt <- pim$agrege |>
+  filter(annee == max(annee), scenario == "Taux alternatif")
+```
+
+```{r}
+#| label: tbl-pim-france
+#| tbl-cap: Stock, CCF et rendement du capital en fin de période
+
+pim$agrege |>
+  filter(annee == max(annee)) |>
+  mutate(
+    scenario = if_else(
+      scenario == "Reproduction observée", "Publication reproduite", "Taux alternatif"),
+    stock = fmt_n(k_simule / 1000, 0),
+    ccf_mds = fmt_n(ccf_simule / 1000, 1),
+    taux = str_c(fmt_r(taux_simule), " %"),
+    rendement = str_c(fmt_r(r_b2a3n_simule), " %"),
+    ecart = if_else(
+      scenario == "Publication reproduite", "—", str_c(fmt_r(ecart_rendement), " point"))) |>
+  select(scenario, stock, ccf_mds, taux, rendement, ecart) |>
+  rename(
+    "Scénario" = scenario,
+    "Stock net (Mds €)" = stock,
+    "CCF (Mds €)" = ccf_mds,
+    "CCF / stock de clôture" = taux,
+    "B2A3N / stock moyen" = rendement,
+    "Écart de rendement (points)" = ecart) |>
+  gt() |>
+  ofce_caption(
+    source = src_rentabilite,
+    champ = champ_huit,
+    note = "Année {pim$parametres$annee_fin}. Montants nominaux en milliards d'euros ; taux et rendements en pourcentage. La publication reproduite est le contrôle avec les taux observés ; elle coïncide avec les stocks, CCF et rendements publiés. Le scénario alternatif conserve les investissements, les gains de détention et le résidu hors revalorisation observés. L'écart de rendement est alternatif moins observé.") |>
+  ofce::ofce_tab_options()
+```
+
+En `r pim$parametres$annee_fin`, le taux alternatif aboutit à un stock de `r fmt_n(pim_2022_alt$k_simule / 1000, 0)` milliards d'euros et une CCF de `r fmt_n(pim_2022_alt$ccf_simule / 1000, 1)` milliards, contre `r fmt_n(pim_2022_obs$k_simule / 1000, 0)` et `r fmt_n(pim_2022_obs$ccf_simule / 1000, 1)` milliards publiés. Le rendement B2A3N sur stock moyen passe de `r fmt_r(pim_2022_obs$r_b2a3n_simule)` % à `r fmt_r(pim_2022_alt$r_b2a3n_simule)` %, soit un écart de `r fmt_r(pim_2022_alt$ecart_rendement)` point. Cet écart combine l'effet du taux alternatif sur la CCF et l'effet cumulé de la nouvelle trajectoire du stock au dénominateur ; il ne mesure pas un effet causal sur la rentabilité économique.
+
+Le prolongement méthodologique prioritaire reste un PIM par actif et par branche : cohortes d'investissement en volume, prix par actif, durées de vie et profils d'efficience, puis agrégation de la CCF par branche. Il faudra aussi recalculer les gains de détention sur les stocks contrefactuels et tester la sensibilité à l'année d'initialisation, à la composition des actifs et au choix du modèle de prédiction.
