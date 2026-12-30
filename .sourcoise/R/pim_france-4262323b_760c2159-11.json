@@ -1,0 +1,25 @@
+{
+  "timing": [0.0908],
+  "date": ["2026-12-29 18:50:03.427434"],
+  "size": [209168],
+  "args": [],
+  "lapse": ["never"],
+  "src": ["R/pim_france.r"],
+  "src_hash": ["b27fc17bf14adbe46e52e5b862ff036eb9eb2a04"],
+  "arg_hash": ["4262323b"],
+  "track_hash": ["d24c2a8ec4b062a0e14b16a282570a67a588053e"],
+  "track": [
+    ["R/capital_decomp.r"],
+    ["R/capital_a10.r"],
+    ["R/rentabilite_capital.r"],
+    ["R/nace.r"]
+  ],
+  "wd": ["project"],
+  "qmd_file": [],
+  "src_in": ["project"],
+  "data_hash": ["52d80ff41b22abea1c8f70e84ce4da2a"],
+  "priority": [10],
+  "file_size": [49149],
+  "data_date": ["2026-12-29 18:49:13.177217"],
+  "data_file": ["pim_france-4262323b_52d80ff41b22abea1c8f70e84ce4da2a.qs2"]
+}

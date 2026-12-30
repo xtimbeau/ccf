@@ -2,6 +2,26 @@
 
 ofce::init_qmd()
 
+# Formatage numérique commun aux chapitres : virgule décimale et signe moins typographique.
+# fmt_n() ajoute des espaces pour les milliers ; fmt_point() attend une valeur déjà
+# exprimée dans son unité d'affichage ; fmt_r() convertit un ratio en pourcentage.
+fmt_n <- function(x, digits = 0) {
+  formatC(x, format = "f", digits = digits, big.mark = " ", decimal.mark = ",") |>
+    str_replace("^-", "−")
+}
+fmt_point <- function(x, digits = 1, plus = FALSE) {
+  formatC(x, format = "f", digits = digits, decimal.mark = ",",
+          flag = if (plus) "+" else "") |>
+    str_replace("^-", "−")
+}
+fmt_r <- function(x, digits = 1, plus = FALSE) {
+  fmt_point(100 * x, digits = digits, plus = plus)
+}
+fmt_r_plus <- function(x, digits = 1) fmt_r(x, digits = digits, plus = TRUE)
+fmt_mds <- function(x, digits = 0) fmt_n(x / 1000, digits = digits)
+# Alias conservé pour les tableaux de régression, dont la précision usuelle est de 2 décimales.
+fmt_reg <- function(x, digits = 2) fmt_point(x, digits = digits)
+
 nace <- source_data("R/nace.r")$nace
 nace10 <- source_data("R/nace.r")$nace10
 pays <- source_data("R/nace.r")$pays

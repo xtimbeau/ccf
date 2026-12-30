@@ -4,15 +4,6 @@
 source("R/setup.r")
 source("R/setup_capital.r")
 
-fmt_r <- function(x, digits = 1) {
-  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_point <- function(x, digits = 1) {
-  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-
 src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
 ```
 

@@ -4,19 +4,6 @@
 source("R/setup.r")
 source("R/setup_capital.r")
 
-fmt_n <- function(x, digits = 0) {
-  formatC(x, format = "f", digits = digits, big.mark = " ", decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_r <- function(x, digits = 1) {
-  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_point <- function(x, digits = 1) {
-  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-
 src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
 champ_huit <- "Huit branches A10 hors L et O-Q : A, B-E, F, G-I, J, K, M_N et R-U."
 note_stock <- "Stock net moyen, moyenne des valeurs publiées en millions d'euros du stock de fin d'année précédente et du stock de fin d'année courante, en coût de remplacement courant. Les agrégats nominaux sont des rapports de sommes en euros, pas des moyennes de taux. Pour les pays hors zone euro, les valeurs annuelles publiées intègrent les taux de change historiques : les moyennes de stocks, gains et résidus peuvent donc inclure des effets de change et ne sont pas des calculs à taux de change constant."

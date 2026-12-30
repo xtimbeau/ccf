@@ -13,21 +13,6 @@ pim <- source_data(
 annee_debut <- min(pim$parametres$annees)
 annee_fin <- pim$parametres$annee_fin
 
-fmt_pct_intro <- function(x, digits = 1) {
-  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_points_intro <- function(x, digits = 1) {
-  formatC(100 * x, format = "f", digits = digits,
-          decimal.mark = ",", flag = "+") |>
-    str_replace("^-", "−")
-}
-fmt_mds_intro <- function(x, digits = 0) {
-  formatC(x / 1000, format = "f", digits = digits,
-          big.mark = " ", decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-
 intro_fr_debut <- ts_k |>
   filter(geo == "FR", year(time) == annee_debut)
 intro_fr_fin <- ts_k |>
@@ -102,7 +87,7 @@ donnees_intro_ccf <- ts_k |>
     ratio = factor(ratio, levels = c("CCF / VAB", "CCF / stock net")),
     tooltip = glue(
       "<b>{get_flags(as.character(geo), tooltip = TRUE)} {lbl(geo)}</b><br>",
-      "{year(time)} — {ratio}<br>{fmt_pct_intro(valeur)} %"))
+      "{year(time)} — {ratio}<br>{fmt_r(valeur)} %"))
 
 (ggplot(donnees_intro_ccf, aes(x = time, y = valeur, color = geo, group = geo)) +
   geom_line(linewidth = 0.6) +
@@ -123,17 +108,17 @@ donnees_intro_ccf <- ts_k |>
   girafy(r = 2.5, o = -1)
 ```
 
-En France, sur ce périmètre, la CCF représente `r fmt_pct_intro(intro_fr_debut$ccf_vab)` % de la VAB en `r annee_debut`, puis `r fmt_pct_intro(intro_fr_fin$ccf_vab)` % en `r annee_fin`, soit une hausse de `r fmt_points_intro(intro_delta_ccf_vab$variation)` point. C'est la `r intro_delta_ccf_vab$rang`e plus forte hausse parmi les `r intro_delta_ccf_vab$n` pays observés aux deux dates. Le taux de CCF rapporte, lui, la CCF au stock net : il passe de `r fmt_pct_intro(intro_fr_debut$taux)` % à `r fmt_pct_intro(intro_fr_fin$taux)` %, soit une hausse limitée à `r fmt_points_intro(intro_delta_taux$variation)` point, la `r intro_delta_taux$rang`e plus forte sur `r intro_delta_taux$n` pays. Sur la même période, l'intensité capitalistique passe de `r fmt_pct_intro(intro_fr_debut$intensite, 0)` % à `r fmt_pct_intro(intro_fr_fin$intensite, 0)` % de la VAB. La forte progression de la CCF/VAB ne signifie donc pas que le taux de dépréciation du stock augmente dans les mêmes proportions.
+En France, sur ce périmètre, la CCF représente `r fmt_r(intro_fr_debut$ccf_vab)` % de la VAB en `r annee_debut`, puis `r fmt_r(intro_fr_fin$ccf_vab)` % en `r annee_fin`, soit une hausse de `r fmt_r_plus(intro_delta_ccf_vab$variation)` point. C'est la `r intro_delta_ccf_vab$rang`e plus forte hausse parmi les `r intro_delta_ccf_vab$n` pays observés aux deux dates. Le taux de CCF rapporte, lui, la CCF au stock net : il passe de `r fmt_r(intro_fr_debut$taux)` % à `r fmt_r(intro_fr_fin$taux)` %, soit une hausse limitée à `r fmt_r_plus(intro_delta_taux$variation)` point, la `r intro_delta_taux$rang`e plus forte sur `r intro_delta_taux$n` pays. Sur la même période, l'intensité capitalistique passe de `r fmt_r(intro_fr_debut$intensite, 0)` % à `r fmt_r(intro_fr_fin$intensite, 0)` % de la VAB. La forte progression de la CCF/VAB ne signifie donc pas que le taux de dépréciation du stock augmente dans les mêmes proportions.
 
-Les niveaux appellent la même distinction. En `r annee_fin`, la France se classe `r intro_rang_fr$rang_ccf_vab`e sur `r nrow(intro_pays_fin)` pays pour la CCF/VAB, mais `r intro_rang_fr$rang_taux`e pour le taux de CCF. Son taux de `r fmt_pct_intro(intro_fr_fin$taux)` % reste très supérieur à celui de l'UE27 (`r fmt_pct_intro(intro_ue_fin$taux)` %), tandis que son intensité capitalistique est plus faible (`r fmt_pct_intro(intro_fr_fin$intensite, 0)` % contre `r fmt_pct_intro(intro_ue_fin$intensite, 0)` % de la VAB). Un taux de CCF élevé et une intensité capitalistique plus faible peuvent ainsi aboutir à un écart de CCF/VAB beaucoup plus modéré.
+Les niveaux appellent la même distinction. En `r annee_fin`, la France se classe `r intro_rang_fr$rang_ccf_vab`e sur `r nrow(intro_pays_fin)` pays pour la CCF/VAB, mais `r intro_rang_fr$rang_taux`e pour le taux de CCF. Son taux de `r fmt_r(intro_fr_fin$taux)` % reste très supérieur à celui de l'UE27 (`r fmt_r(intro_ue_fin$taux)` %), tandis que son intensité capitalistique est plus faible (`r fmt_r(intro_fr_fin$intensite, 0)` % contre `r fmt_r(intro_ue_fin$intensite, 0)` % de la VAB). Un taux de CCF élevé et une intensité capitalistique plus faible peuvent ainsi aboutir à un écart de CCF/VAB beaucoup plus modéré.
 
-La composition du capital est associée à ces taux de CCF : dans le panel des huit branches, les parts de machines et de propriété intellectuelle sont positivement associées au taux de CCF, à effets pays, branche et année constants. Elle ne suffit toutefois pas à expliquer le cas français : l'effet pays français demeure le plus élevé du panel, à `r fmt_points_intro(intro_effet_fr$estimate)` point au-dessus de la moyenne non pondérée des pays, avec un intervalle de confiance à 95 % de `r fmt_points_intro(intro_effet_fr$bas)` à `r fmt_points_intro(intro_effet_fr$haut)` point (@sec-effet-branche). Cet effet résiduel peut refléter l'âge du capital, les cycles d'investissement, les prix relatifs ou les conventions comptables ; il ne mesure pas un effet causal.
+La composition du capital est associée à ces taux de CCF : dans le panel des huit branches, les parts de machines et de propriété intellectuelle sont positivement associées au taux de CCF, à effets pays, branche et année constants. Elle ne suffit toutefois pas à expliquer le cas français : l'effet pays français demeure le plus élevé du panel, à `r fmt_r_plus(intro_effet_fr$estimate)` point au-dessus de la moyenne non pondérée des pays, avec un intervalle de confiance à 95 % de `r fmt_r_plus(intro_effet_fr$bas)` à `r fmt_r_plus(intro_effet_fr$haut)` point (@sec-effet-branche). Cet effet résiduel peut refléter l'âge du capital, les cycles d'investissement, les prix relatifs ou les conventions comptables ; il ne mesure pas un effet causal.
 
 ## Une CCF plus faible et le partage de la valeur ajoutée nette
 
-Le chapitre @sec-interface-pim reconstruit la trajectoire française en substituant aux taux observés des taux prédits par branche et par année avec le panel estimé sans la France. Les effets pays sont moyennés et la composition des actifs est figée à celle de `r annee_debut`. La récursion recalcule simultanément la CCF et le stock net, à investissements, gains de détention et résidus hors revalorisation observés inchangés. Il s'agit d'un contrefactuel comptable partiel, pas d'un inventaire permanent par cohortes ni d'une reconstruction complète des comptes de patrimoine.
+Le chapitre @sec-interface-pim reconstruit la trajectoire française en substituant aux taux observés des taux prédits par branche et par année avec le panel estimé sans la France. Les effets pays sont moyennés et la composition des actifs est figée à celle de `r annee_debut`. La récursion recalcule simultanément la CCF et le stock net. Les investissements et les résidus hors revalorisation restent observés ; la réévaluation est proportionnelle au stock d’ouverture, selon $Z^s=\zeta^{obs}K^s_{t-1}$. Il s'agit d'un contrefactuel comptable partiel, pas d'un inventaire permanent par cohortes ni d'une reconstruction complète des comptes de patrimoine.
 
-En `r annee_fin`, la CCF alternative s'établit à `r fmt_mds_intro(intro_pim_alt$ccf_simule, 1)` milliards d'euros, contre `r fmt_mds_intro(intro_pim_obs$ccf_simule, 1)` milliards publiés, et le stock recalculé à `r fmt_mds_intro(intro_pim_alt$k_simule)` milliards, contre `r fmt_mds_intro(intro_pim_obs$k_simule)` milliards. Le taux de CCF passe de `r fmt_pct_intro(intro_pim_obs$taux_simule)` % à `r fmt_pct_intro(intro_pim_alt$taux_simule)` % et la CCF/VAB de `r fmt_pct_intro(intro_pim_obs$ccf_vab_simule)` % à `r fmt_pct_intro(intro_pim_alt$ccf_vab_simule)` %. Le stock est plus élevé parce que la récursion accumule mécaniquement moins de consommation de capital.
+En `r annee_fin`, la CCF alternative s'établit à `r fmt_mds(intro_pim_alt$ccf_simule, 1)` milliards d'euros, contre `r fmt_mds(intro_pim_obs$ccf_simule, 1)` milliards publiés, et le stock recalculé à `r fmt_mds(intro_pim_alt$k_simule)` milliards, contre `r fmt_mds(intro_pim_obs$k_simule)` milliards. Le taux de CCF passe de `r fmt_r(intro_pim_obs$taux_simule)` % à `r fmt_r(intro_pim_alt$taux_simule)` % et la CCF/VAB de `r fmt_r(intro_pim_obs$ccf_vab_simule)` % à `r fmt_r(intro_pim_alt$ccf_vab_simule)` %. Le stock est plus élevé : la moindre CCF s’accumule et la réévaluation, proportionnelle au stock d’ouverture, est elle aussi recalculée sur cette nouvelle trajectoire.
 
 Pour suivre le passage au net, on définit $VAN=VAB-CCF$. Dans cet exercice, la VAB et les rémunérations des salariés $D1$ restent observées :
 
@@ -158,7 +143,7 @@ donnees_intro_d1 <- pim$agrege |>
   mutate(
     serie = factor(serie, levels = c("Observé", "Recalculé")),
     tooltip = glue(
-      "<b>{annee} — {serie}</b><br>D1 / VAN : {fmt_pct_intro(valeur)} %"))
+      "<b>{annee} — {serie}</b><br>D1 / VAN : {fmt_r(valeur)} %"))
 
 (ggplot(donnees_intro_d1, aes(x = time, y = valeur, color = serie, group = serie)) +
   geom_line(linewidth = 0.65) +
@@ -170,16 +155,16 @@ donnees_intro_d1 <- pim$agrege |>
   scale_color_manual(
     values = c(Observé = "grey35", Recalculé = ofce_palette(2)[1]),
     name = NULL) +
-  scale_y_continuous(labels = ~str_c(fmt_pct_intro(.x), " %")) +
+  scale_y_continuous(labels = ~str_c(fmt_r(.x), " %")) +
   labs(x = NULL, y = "D1 / VAN", color = NULL) +
   ofce_caption(
     source = src_pim,
     champ = "France, {champ_huit} {annee_debut}-{annee_fin}.",
-    note = "VAN = VAB - CCF. D1 désigne les rémunérations des salariés. Les ratios agrégés sont des rapports de sommes. Dans le scénario recalculé, la VAB et D1 sont inchangés ; la CCF et le stock sont reconstruits avec les taux alternatifs, à investissements, gains de détention et résidus hors revalorisation observés. L'écart est donc mécanique et ne mesure pas un effet causal sur le partage de la valeur ajoutée.")) |>
+    note = "VAN = VAB - CCF. D1 désigne les rémunérations des salariés. Les ratios agrégés sont des rapports de sommes. Dans le scénario recalculé, la VAB et D1 sont inchangés ; la CCF et le stock sont reconstruits avec les taux alternatifs, les investissements et résidus hors revalorisation observés, et une réévaluation égale au taux observé multiplié par le stock d’ouverture simulé. L'écart est donc mécanique et ne mesure pas un effet causal sur le partage de la valeur ajoutée.")) |>
   girafy(r = 2.5, o = -1)
 ```
 
-Le ratio recalculé est inférieur au ratio observé dans chacune des `r nrow(intro_pim_alt_toutes)` années simulées, avec un écart allant de `r fmt_points_intro(min(intro_pim_alt_toutes$ecart_d1_van))` à `r fmt_points_intro(max(intro_pim_alt_toutes$ecart_d1_van))` point. En `r annee_fin`, il passe de `r fmt_pct_intro(intro_pim_obs$d1_van_simule)` % à `r fmt_pct_intro(intro_pim_alt$d1_van_simule)` %, soit `r fmt_points_intro(intro_pim_alt$ecart_d1_van)` point (@fig-intro-d1-van). Ce résultat décrit uniquement les conséquences de la CCF retenue sur le dénominateur : une analyse du partage de la valeur ajoutée devrait en outre recalculer $D1$.
+Le ratio recalculé est inférieur au ratio observé dans chacune des `r nrow(intro_pim_alt_toutes)` années simulées, avec un écart allant de `r fmt_r_plus(min(intro_pim_alt_toutes$ecart_d1_van))` à `r fmt_r_plus(max(intro_pim_alt_toutes$ecart_d1_van))` point. En `r annee_fin`, il passe de `r fmt_r(intro_pim_obs$d1_van_simule)` % à `r fmt_r(intro_pim_alt$d1_van_simule)` %, soit `r fmt_r_plus(intro_pim_alt$ecart_d1_van)` point (@fig-intro-d1-van). Ce résultat décrit uniquement les conséquences de la CCF retenue sur le dénominateur : une analyse du partage de la valeur ajoutée devrait en outre recalculer $D1$.
 
 ## Plan du document
 

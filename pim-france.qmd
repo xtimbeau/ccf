@@ -9,19 +9,6 @@ pim <- source_data(
     "R/capital_decomp.r", "R/capital_a10.r", "R/rentabilite_capital.r", "R/nace.r"),
   wd = "project")
 
-fmt_n <- function(x, digits = 0) {
-  formatC(x, format = "f", digits = digits, big.mark = " ", decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_r <- function(x, digits = 1) {
-  formatC(100 * x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-fmt_point <- function(x, digits = 1) {
-  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
-
 src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r et R/pim_france.r."
 champ_huit <- "Huit branches A10 hors L et O-Q : A, B-E, F, G-I, J, K, M_N et R-U."
 ```
@@ -36,33 +23,49 @@ $$
 K_{i,t}=K_{i,t-1}+I_{i,t}+Z_{i,t}+R_{i,t}-CCF_{i,t},
 $$
 
-où $K_{i,t}$ est le stock net de clôture, $I_{i,t}$ la FBCF, $CCF_{i,t}$ la consommation de capital fixe, $Z_{i,t}$ le gain ou la perte de détention et $R_{i,t}$ le résidu **hors revalorisation**. Le terme $Z_{i,t}$ est celui estimé dans @sec-rentabilite-total à partir des stocks au coût de remplacement courant et aux prix de l'année précédente.
-
-Le résidu est déduit des comptes publiés, après retranchement de la revalorisation observée :
+où $K_{i,t}$ est le stock net de clôture, $I_{i,t}$ la FBCF, $CCF_{i,t}$ la consommation de capital fixe et $R_{i,t}$ le résidu **hors revalorisation**. La réévaluation est écrite en relation avec le stock d’ouverture :
 
 $$
-R^{obs}_{i,t}=K^{obs}_{i,t}-K^{obs}_{i,t-1}-I^{obs}_{i,t}
-+CCF^{obs}_{i,t}-Z^{obs}_{i,t}.
+p_{i,t}=\frac{K^{CRC}_{i,t}}{K^{PYR}_{i,t}},
+\qquad
+\zeta_{i,t}=p_{i,t}-1,
+\qquad
+Z_{i,t}=\zeta_{i,t}K_{i,t-1}.
+$$ {#eq-pim-revalorisation}
+
+Le taux $\zeta_{i,t}$ est ainsi le **taux d’augmentation des prix** des actifs, et $Z_{i,t}$ l’effet de leur réévaluation sur le stock net d’ouverture. Cette convention diffère de l’approximation sur stock moyen utilisée dans @sec-rentabilite-total. En substituant $Z_{i,t}$ dans la récursion :
+
+$$
+K_{i,t}=(1+\zeta_{i,t})K_{i,t-1}+I_{i,t}+R_{i,t}-CCF_{i,t}.
+$$ {#eq-pim-recursion}
+
+Dans les comptes publiés, le résidu est donc déduit par :
+
+$$
+R^{obs}_{i,t}=K^{obs}_{i,t}-(1+\zeta^{obs}_{i,t})K^{obs}_{i,t-1}
+-I^{obs}_{i,t}+CCF^{obs}_{i,t}.
 $$
 
-Il regroupe les autres changements de volume, les reclassements, les catastrophes et les écarts statistiques, y compris l'erreur d'approximation sur $Z^{obs}_{i,t}$. Il ne doit donc être assimilé ni aux seuls gains de détention ni à une variation de volume purement physique. Dans les simulations ci-dessous, $Z^{obs}_{i,t}$ et $R^{obs}_{i,t}$ sont repris à leurs valeurs observées : ils ne sont pas recalculés sur les stocks contrefactuels.
+Il regroupe les autres changements de volume, les reclassements, les catastrophes et les écarts statistiques, ainsi que l’écart entre la réévaluation sur stock d’ouverture retenue ici et l’approximation sur stock moyen de @sec-rentabilite-total. Dans les simulations, les montants $I^{obs}_{i,t}$ et $R^{obs}_{i,t}$, ainsi que le **taux** $\zeta^{obs}_{i,t}$, sont repris à leurs valeurs observées. Le montant de réévaluation est en revanche recalculé sur le stock d’ouverture du scénario : $Z^s_{i,t}=\zeta^{obs}_{i,t}K^s_{i,t-1}$.
 
 ## Reproduction observée et taux de CCF alternatif {#sec-pim-scenarios}
 
-Dans chaque scénario $s$, le taux $\tau^s_{i,t}$ est appliqué au stock de clôture **simulé**. La CCF et le stock sont déterminés simultanément :
+Dans chaque scénario $s$, le taux $\tau^s_{i,t}$ est appliqué au stock de clôture **simulé** et le taux de réévaluation $\zeta^{obs}_{i,t}$ au stock d’ouverture **simulé**. La CCF, la réévaluation et le stock sont déterminés simultanément :
 
 $$
-K^s_{i,t}=\frac{K^s_{i,t-1}+I^{obs}_{i,t}+Z^{obs}_{i,t}+R^{obs}_{i,t}}
-{1+\tau^s_{i,t}},
+Z^s_{i,t}=\zeta^{obs}_{i,t}K^s_{i,t-1},
+\qquad
+K^s_{i,t}=\frac{(1+\zeta^{obs}_{i,t})K^s_{i,t-1}
++I^{obs}_{i,t}+R^{obs}_{i,t}}{1+\tau^s_{i,t}},
 \qquad
 CCF^s_{i,t}=\tau^s_{i,t}K^s_{i,t}.
-$$
+$$ {#eq-pim-simulation}
 
 Le stock initial est le stock publié à la fin de 1994. Deux scénarios sont comparés.
 
-Dans la **reproduction observée**, $\tau^{obs}_{i,t}=CCF^{obs}_{i,t}/K^{obs}_{i,t}$. Avec les investissements, la revalorisation et le résidu observés, cette récursion doit retrouver les stocks et les CCF publiés. Il s'agit d'un contrôle de cohérence comptable, construit à partir des mêmes publications, et non d'une validation prévisionnelle indépendante. Le contrôle retrouve les stocks à moins de `r fmt_point(pim$controle_observation$ecart_stock_max, 10)` million d'euros près au maximum.
+Dans la **reproduction observée**, $\tau^{obs}_{i,t}=CCF^{obs}_{i,t}/K^{obs}_{i,t}$. Avec les investissements, le taux de réévaluation et le résidu observés, cette récursion doit retrouver les stocks et les CCF publiés, ainsi que les revalorisations recalculées selon @eq-pim-revalorisation. Il s'agit d'un contrôle de cohérence comptable, construit à partir des mêmes publications, et non d'une validation prévisionnelle indépendante. Le contrôle retrouve les stocks à moins de `r fmt_point(pim$controle_observation$ecart_stock_max, 10)` million d'euros près au maximum.
 
-Dans le scénario **alternatif**, $\tau^{obs}_{i,t}$ est remplacé par $\widehat\tau_{i,t}$, prédit par branche et par année avec le modèle de panel estimé sans la France dans @sec-effet-branche et @sec-tendance-ccf. Le modèle conserve les effets de branche et d'année et moyenne les effets pays estimés. Pour rendre le taux indépendant du stock contrefactuel, la composition par actif est figée dans chaque branche à sa valeur de 1995. Ce scénario isole ainsi mécaniquement les conséquences d'une autre trajectoire de CCF, à investissements, revalorisation et résidu observés inchangés ; ce n'est pas une reconstruction complète des comptes de patrimoine.
+Dans le scénario **alternatif**, $\tau^{obs}_{i,t}$ est remplacé par $\widehat\tau_{i,t}$, prédit par branche et par année avec le modèle de panel estimé sans la France dans @sec-effet-branche et @sec-tendance-ccf. Le modèle conserve les effets de branche et d'année et moyenne les effets pays estimés. Pour rendre le taux indépendant du stock contrefactuel, la composition par actif est figée dans chaque branche à sa valeur de 1995. Ce scénario isole ainsi mécaniquement les conséquences d'une autre trajectoire de CCF, à investissements, taux de réévaluation et résidu hors revalorisation observés inchangés. Le montant de la réévaluation varie avec le stock d’ouverture simulé ; ce n'est pas une reconstruction complète des comptes de patrimoine.
 
 ```{r}
 #| label: fig-pim-france
@@ -96,7 +99,7 @@ donnees_stock_pim <- pim$agrege |>
   ofce_caption(
     source = src_rentabilite,
     champ = "France, huit branches A10 hors L et O-Q ; 1995-2022. Stock initial : fin 1994.",
-    note = "Récursion comptable agrégée, pas PIM par cohortes. Le stock alternatif utilise les taux prédits par branche, les investissements, les gains de détention et le résidu hors revalorisation observés. La reproduction avec les taux observés coïncide avec le stock publié et n'est pas tracée séparément. Montants nominaux additionnés sur huit branches.")) |>
+    note = "Récursion comptable agrégée, pas PIM par cohortes. Le stock alternatif utilise les taux prédits par branche, les investissements et le résidu hors revalorisation observés, avec une réévaluation égale au taux de prix observé multiplié par le stock d’ouverture simulé. La reproduction avec les taux observés coïncide avec le stock publié et n'est pas tracée séparément. Montants nominaux additionnés sur huit branches.")) |>
   girafy(r = 3.25, o = -1)
 ```
 
@@ -152,7 +155,7 @@ $$
 r^{sim}_{i,t}=\frac{B2A3N^{sim}_{i,t}}{\overline K^{sim}_{i,t}}.
 $$
 
-Pour l'agrégat des huit branches, les ratios sont calculés sur les sommes des numérateurs et des dénominateurs. Le rendement de la reproduction observée est identique à celui calculé dans @sec-rentabilite-simple (écart maximal `r fmt_point(pim$controle_rendement$ecart_max, 12)`). La comparaison porte sur le rendement **B2A3N hors gains de détention** : le rendement total de @sec-rentabilite-total n'est pas contrefactualisé, car les gains devraient être recalculés sur les nouveaux stocks et pas seulement repris à leur valeur observée.
+Pour l'agrégat des huit branches, les ratios sont calculés sur les sommes des numérateurs et des dénominateurs. Le rendement de la reproduction observée est identique à celui calculé dans @sec-rentabilite-simple (écart maximal `r fmt_point(pim$controle_rendement$ecart_max, 12)`). La comparaison porte sur le rendement **B2A3N hors gains de détention**. Les gains sont bien recalculés dans la récursion sur le nouveau stock d’ouverture, mais le rendement total n’est pas présenté ici : sa comparaison directe avec @sec-rentabilite-total dépendrait aussi de la convention de stock moyen utilisée pour approximer ces gains.
 
 ```{r}
 #| label: fig-pim-rendement
@@ -198,7 +201,7 @@ pim_2022_alt <- pim$agrege |>
 
 ```{r}
 #| label: tbl-pim-france
-#| tbl-cap: Stock, CCF et rendement du capital en fin de période
+#| tbl-cap: Stock, CCF, réévaluation et rendement du capital en fin de période
 
 pim$agrege |>
   filter(annee == max(annee)) |>
@@ -207,15 +210,17 @@ pim$agrege |>
       scenario == "Reproduction observée", "Publication reproduite", "Taux alternatif"),
     stock = fmt_n(k_simule / 1000, 0),
     ccf_mds = fmt_n(ccf_simule / 1000, 1),
+    revalorisation_mds = fmt_n(revalorisation_simule / 1000, 1),
     taux = str_c(fmt_r(taux_simule), " %"),
     rendement = str_c(fmt_r(r_b2a3n_simule), " %"),
     ecart = if_else(
       scenario == "Publication reproduite", "—", str_c(fmt_r(ecart_rendement), " point"))) |>
-  select(scenario, stock, ccf_mds, taux, rendement, ecart) |>
+  select(scenario, stock, ccf_mds, revalorisation_mds, taux, rendement, ecart) |>
   rename(
     "Scénario" = scenario,
     "Stock net (Mds €)" = stock,
     "CCF (Mds €)" = ccf_mds,
+    "Réévaluation (Mds €)" = revalorisation_mds,
     "CCF / stock de clôture" = taux,
     "B2A3N / stock moyen" = rendement,
     "Écart de rendement (points)" = ecart) |>
@@ -223,10 +228,10 @@ pim$agrege |>
   ofce_caption(
     source = src_rentabilite,
     champ = champ_huit,
-    note = "Année {pim$parametres$annee_fin}. Montants nominaux en milliards d'euros ; taux et rendements en pourcentage. La publication reproduite est le contrôle avec les taux observés ; elle coïncide avec les stocks, CCF et rendements publiés. Le scénario alternatif conserve les investissements, les gains de détention et le résidu hors revalorisation observés. L'écart de rendement est alternatif moins observé.") |>
+    note = "Année {pim$parametres$annee_fin}. Montants nominaux en milliards d'euros ; taux et rendements en pourcentage. La publication reproduite est le contrôle avec les taux observés ; elle coïncide avec les stocks, CCF et rendements publiés ; la réévaluation est celle recalculée selon l’équation sur la réévaluation. Le scénario alternatif conserve les investissements, le taux de réévaluation et le résidu hors revalorisation observés ; le montant de la réévaluation est recalculé sur le stock d’ouverture simulé. L'écart de rendement est alternatif moins observé.") |>
   ofce::ofce_tab_options()
 ```
 
-En `r pim$parametres$annee_fin`, le taux alternatif aboutit à un stock de `r fmt_n(pim_2022_alt$k_simule / 1000, 0)` milliards d'euros et une CCF de `r fmt_n(pim_2022_alt$ccf_simule / 1000, 1)` milliards, contre `r fmt_n(pim_2022_obs$k_simule / 1000, 0)` et `r fmt_n(pim_2022_obs$ccf_simule / 1000, 1)` milliards publiés. Le rendement B2A3N sur stock moyen passe de `r fmt_r(pim_2022_obs$r_b2a3n_simule)` % à `r fmt_r(pim_2022_alt$r_b2a3n_simule)` %, soit un écart de `r fmt_r(pim_2022_alt$ecart_rendement)` point. Cet écart combine l'effet du taux alternatif sur la CCF et l'effet cumulé de la nouvelle trajectoire du stock au dénominateur ; il ne mesure pas un effet causal sur la rentabilité économique.
+En `r pim$parametres$annee_fin`, le taux alternatif aboutit à un stock de `r fmt_n(pim_2022_alt$k_simule / 1000, 0)` milliards d'euros et une CCF de `r fmt_n(pim_2022_alt$ccf_simule / 1000, 1)` milliards, contre `r fmt_n(pim_2022_obs$k_simule / 1000, 0)` et `r fmt_n(pim_2022_obs$ccf_simule / 1000, 1)` milliards publiés. La réévaluation recalculée sur le stock d’ouverture s’établit respectivement à `r fmt_n(pim_2022_alt$revalorisation_simule / 1000, 1)` et `r fmt_n(pim_2022_obs$revalorisation_simule / 1000, 1)` milliards d’euros. Le rendement B2A3N sur stock moyen passe de `r fmt_r(pim_2022_obs$r_b2a3n_simule)` % à `r fmt_r(pim_2022_alt$r_b2a3n_simule)` %, soit un écart de `r fmt_r(pim_2022_alt$ecart_rendement)` point. Cet écart combine l'effet du taux alternatif sur la CCF et l'effet cumulé de la nouvelle trajectoire du stock au dénominateur, réévaluations comprises ; il ne mesure pas un effet causal sur la rentabilité économique.
 
-Le prolongement méthodologique prioritaire reste un PIM par actif et par branche : cohortes d'investissement en volume, prix par actif, durées de vie et profils d'efficience, puis agrégation de la CCF par branche. Il faudra aussi recalculer les gains de détention sur les stocks contrefactuels et tester la sensibilité à l'année d'initialisation, à la composition des actifs et au choix du modèle de prédiction.
+Le prolongement méthodologique prioritaire reste un PIM par actif et par branche : cohortes d'investissement en volume, prix par actif, durées de vie et profils d'efficience, puis agrégation de la CCF par branche. Il faudra aussi harmoniser les conventions de calcul des gains de détention entre cette récursion et le chapitre sur la rentabilité, puis tester la sensibilité à l'année d'initialisation, à la composition des actifs et au choix du modèle de prédiction.

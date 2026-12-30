@@ -38,10 +38,6 @@ stat_reg <- c(
   "Observations", "Cellules exclues (1 % à chaque extrémité)", "Pays",
   "Test joint des effets de branche", "p-value du test")
 
-fmt_reg <- function(x, digits = 2) {
-  formatC(x, format = "f", digits = digits, decimal.mark = ",") |>
-    str_replace("^-", "−")
-}
 fmt_p_reg <- function(p) {
   if_else(
     p < 0.001,

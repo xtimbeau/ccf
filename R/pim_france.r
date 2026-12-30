@@ -7,18 +7,24 @@ library(lubridate)
 # et les fonctions de prédiction construits dans R/capital_decomp.r, chargé
 # avant ce script par R/setup_capital.r.
 #
-# La récursion en valeur distingue les gains de détention observés Z_t du
-# résidu R_t qui les exclut :
-#   K_t = K_{t-1} + I_t - CCF_t + Z_t + R_t.
-# Le résidu est déduit des publications :
-#   R_t = K_t - K_{t-1} - I_t + CCF_t - Z_t.
-# Dans les deux scénarios, le taux de CCF s'applique au stock de clôture simulé :
-#   K_t = (K_{t-1} + I_t + Z_t + R_t) / (1 + tau_t),
-#   CCF_t = tau_t * K_t.
+# La récursion en valeur distingue les gains de détention Z_t du résidu R_t
+# qui les exclut. La réévaluation est proportionnelle au stock d'ouverture :
+#   zeta_t = p_t - 1 = K_t^CRC / K_t^PYR - 1,
+#   Z_t = zeta_t * K_{t-1},
+#   K_t = (1 + zeta_t) * K_{t-1} + I_t - CCF_t + R_t.
+# Le résidu observé est déduit par :
+#   R_t = K_t - (1 + zeta_t) * K_{t-1} - I_t + CCF_t.
+# Dans les deux scénarios, le taux de CCF s'applique au stock de clôture simulé
+# et le taux de réévaluation observé au stock d'ouverture simulé :
+#   K_t = ((1 + zeta_t) * K_{t-1} + I_t + R_t) / (1 + tau_t),
+#   Z_t = zeta_t * K_{t-1},   CCF_t = tau_t * K_t.
 # Le scénario de reproduction utilise tau_t = CCF_t observé / K_t observé et
 # retrouve les publications. Le scénario alternatif substitue le taux prédit par
 # le panel économétrique hors France. Les montants sont en millions d'euros
-# courants ; Z_t et R_t sont repris observés dans les deux scénarios.
+# courants ; I_t, R_t et zeta_t sont repris observés dans les deux scénarios,
+# mais le montant Z_t est recalculé sur le stock d'ouverture simulé. Cette
+# convention sur stock d'ouverture diffère de l'approximation sur stock moyen
+# de R/rentabilite_capital.r ; l'écart est absorbé dans R_t.
 
 branches_pim <- setdiff(nace10$a10, c("L", "O-Q"))
 annee_initialisation <- 1995L
@@ -37,8 +43,9 @@ source_fr <- rc$base_controle |>
     investissement = i_cp,
     ccf_observe = ccf_meur,
     residu_total_observe = residu_stock_flux,
-    revalorisation_observe = gain_detention,
-    residu_observe = autres_variations,
+    zeta_observe = prix_stock - 1,
+    revalorisation_observe = zeta_observe * k_ouverture_observe,
+    residu_observe = residu_total_observe - revalorisation_observe,
     vab = vab_meur,
     d1 = CP_MEUR_D1,
     b2a3n_observe = b2a3n_meur) |>
@@ -61,7 +68,8 @@ stopifnot(
   nrow(composition_initiale) == length(branches_pim),
   !anyNA(source_fr[c(
     "k_observe", "k_ouverture_observe", "k_moyen_observe", "investissement",
-    "ccf_observe", "residu_total_observe", "revalorisation_observe",
+    "ccf_observe", "residu_total_observe", "zeta_observe",
+    "revalorisation_observe",
     "residu_observe", "vab", "d1", "b2a3n_observe")]),
   !anyNA(composition_initiale[c(
     "s_batiment", "s_machine", "s_pi")]),
@@ -106,7 +114,8 @@ cellules <- source_fr |>
 stopifnot(
   !anyNA(cellules$taux_predit),
   all(cellules$taux_predit > -1),
-  all(cellules$taux_observe > -1))
+  all(cellules$taux_observe > -1),
+  all(cellules$zeta_observe > -1))
 
 # Le premier stock d'ouverture est le stock net publié à la fin de 1994. Aucun
 # stock antérieur n'est reconstruit : l'exercice commence donc en 1995, pas à
@@ -121,13 +130,15 @@ recursion_pim <- function(d, taux) {
       n <- nrow(.x)
       k_simule <- numeric(n)
       ccf_simule <- numeric(n)
+      revalorisation_simule <- numeric(n)
       k_ouverture <- numeric(n)
       precedent <- .x$k_ouverture_observe[1]
       for (j in seq_len(n)) {
         k_ouverture[j] <- precedent
         taux_courant <- .x[[taux]][j]
+        revalorisation_simule[j] <- .x$zeta_observe[j] * precedent
         avant_ccf <- precedent + .x$investissement[j] +
-          .x$revalorisation_observe[j] + .x$residu_observe[j]
+          revalorisation_simule[j] + .x$residu_observe[j]
         k_simule[j] <- avant_ccf / (1 + taux_courant)
         ccf_simule[j] <- taux_courant * k_simule[j]
         precedent <- k_simule[j]
@@ -137,6 +148,8 @@ recursion_pim <- function(d, taux) {
           k_ouverture_simule = k_ouverture,
           k_simule = k_simule,
           ccf_simule = ccf_simule,
+          revalorisation_simule = revalorisation_simule,
+          zeta_simule = revalorisation_simule / k_ouverture_simule,
           taux_utilise = .x[[taux]])
     }) |>
     ungroup()
@@ -168,6 +181,8 @@ controle_observation <- trajectoires |>
 stopifnot(
   max(abs(controle_observation$k_simule - controle_observation$k_observe)) < 1e-6,
   max(abs(controle_observation$ccf_simule - controle_observation$ccf_observe)) < 1e-6,
+  max(abs(controle_observation$revalorisation_simule -
+          controle_observation$revalorisation_observe)) < 1e-6,
   max(abs(controle_observation$r_b2a3n_simule -
             controle_observation$r_b2a3n_observe)) < 1e-12,
   all(trajectoires$k_simule > 0),
@@ -176,9 +191,15 @@ stopifnot(
 controle_identite <- trajectoires |>
   mutate(ecart = abs(
     k_simule - k_ouverture_simule - investissement -
-      revalorisation_observe - residu_observe + ccf_simule)) |>
-  summarise(max_abs = max(ecart), .by = scenario)
-stopifnot(max(controle_identite$max_abs) < 1e-6)
+      revalorisation_simule - residu_observe + ccf_simule),
+    ecart_zeta = abs(zeta_simule - zeta_observe)) |>
+  summarise(
+    max_abs = max(ecart),
+    max_abs_zeta = max(ecart_zeta),
+    .by = scenario)
+stopifnot(
+  max(controle_identite$max_abs) < 1e-6,
+  max(controle_identite$max_abs_zeta) < 1e-12)
 
 # La VAN est la valeur ajoutée brute moins la CCF. Dans le scénario alternatif,
 # la VAB et D1 sont conservés observés : seul le dénominateur est recalculé.
@@ -199,8 +220,8 @@ agrege <- trajectoires |>
   summarise(
     across(c(
       k_observe, k_moyen_observe, ccf_observe, investissement,
-      revalorisation_observe, residu_observe, k_ouverture_simule,
-      k_moyen_simule, k_simule, ccf_simule, vab, d1,
+      revalorisation_observe, revalorisation_simule, residu_observe,
+      k_ouverture_simule, k_moyen_simule, k_simule, ccf_simule, vab, d1,
       van_observe, van_simule, b1n_simule,
       b2a3n_observe, b2a3n_simule), sum),
     .by = c(annee, time, scenario)) |>
@@ -273,7 +294,10 @@ return(list(
     ecart_stock_max = max(abs(
       controle_observation$k_simule - controle_observation$k_observe)),
     ecart_ccf_max = max(abs(
-      controle_observation$ccf_simule - controle_observation$ccf_observe))),
+      controle_observation$ccf_simule - controle_observation$ccf_observe)),
+    ecart_revalorisation_max = max(abs(
+      controle_observation$revalorisation_simule -
+        controle_observation$revalorisation_observe))),
   controle_rendement = tibble(
     ecart_max = max(abs(
       controle_rendement$r_b2a3n_observe - controle_rendement$r_reference))),
@@ -282,6 +306,6 @@ return(list(
     annees = annees_pim,
     annee_initialisation = annee_initialisation,
     annee_fin = annee_fin_pim,
-    convention = "CCF = taux × stock net de clôture simulé ; revalorisation et résidu hors revalorisation observés",
+    convention = "CCF = taux × stock de clôture simulé ; Z = (prix CRC/PYR - 1) × stock d'ouverture simulé ; investissement, taux de réévaluation et résidu hors revalorisation observés",
     composition = "Parts d'actifs de 1995, constantes par branche",
     prediction = "Panel hors France, effets pays moyennés, effets branche et année conservés")))
