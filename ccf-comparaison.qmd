@@ -8,7 +8,6 @@ On compare d'abord le poids de la CCF dans la valeur ajoutée brute à l'échell
 
 ## La CCF dans l'ensemble de l'économie {#sec-total}
 
-
 ```{r, results="asis"}
 #| label: fig-total
 #| fig-asp: 0.85
@@ -65,7 +64,6 @@ tabsetize(
 TODO : commentaire des niveaux et des évolutions (tendances de long terme, 2008-2009, 2020).
 
 ## Par branche : le niveau A10 {#sec-a10}
-
 
 ```{r, results="asis"}
 #| label: fig-a10
@@ -163,7 +161,6 @@ tabsetize(map(onglets, gfunc), active = 1, r = 3.25, o = -1)
 TODO : commentaire. Branche L (activités immobilières, dont les loyers imputés) à traiter à part : le capital immobilier y est très important et la CCF pèse beaucoup dans la VAB. Voir si les comparaisons doivent se faire hors L, ou hors branches non marchandes (O-Q).
 
 ## Par branche : le niveau A64 {#sec-a64}
-
 
 ```{r, results="asis"}
 #| label: fig-a64

@@ -445,7 +445,7 @@ couleurs_periodes <- cols <- cols4all::c4a("tableau.20")[1:3]
   girafy(r = 2.5, o = -1)
 ```
 
-En 2022, avec ces moyennes de taux pondérées par la VAB de 2022, le B2A3N réel/K est le plus élevé dans `r classement_b2_2022$nace_r2[1]` (`r fmt_r(classement_b2_2022$r_b2a3n_reel[1])` %), devant `r classement_b2_2022$nace_r2[2]` et `r classement_b2_2022$nace_r2[3]`. Les gains de détention réels modifient le classement du rendement total : ils sont positifs dans les huit branches cette année-là, mais leur amplitude varie. Ces comparaisons décrivent des moyennes de taux et non des ratios de sommes ; elles ne corrigent ni les différences de revenu mixte, ni les conventions de dépréciation, ni le passage du stock net au stock productif. La même décomposition est reproduite pour chacun des 27 pays du panel en @sec-annexe-rentabilite.
+En 2022, avec ces moyennes de taux pondérées par la VAB de 2022, le B2A3N réel/K est le plus élevé dans `r classement_b2_2022$nace_r2[1]` (`r fmt_r(classement_b2_2022$r_b2a3n_reel[1])` %), devant `r classement_b2_2022$nace_r2[2]` et `r classement_b2_2022$nace_r2[3]`. Les gains de détention réels modifient le classement du rendement total : ils sont positifs dans les huit branches cette année-là, mais leur amplitude varie. Ces comparaisons décrivent des moyennes de taux et non des ratios de sommes ; elles ne corrigent ni les différences de revenu mixte, ni les conventions de dépréciation, ni le passage du stock net au stock productif. La même décomposition est reproduite pour les six grands pays retenus dans @sec-annexe-rentabilite.
 
 ## Robustesse et limites {#sec-robustesse-rentabilite}
 

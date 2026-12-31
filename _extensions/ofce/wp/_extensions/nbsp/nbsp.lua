@@ -35,15 +35,19 @@ local function add_non_breaking_spaces(inlines)
     return inlines
 end
 
---- For HTML output, since the Narrow No-Break Spaces (U+202F) are not well supported
---- by browsers (they are breakable), use this solution: https://stackoverflow.com/a/1570664
---- We replace nnbsp with &thinsp; and embed them in spans with white-space:nowrap styling.
---- Detecting U+202F in Lua is tricky bc of its unicode support in string matching.
---- We must detect bytes corresponding to U+202F encoded in UTF8 (226 128 175 in decimals)
+--- For HTML output, since Narrow No-Break Spaces (U+202F) are not well supported
+--- by browsers (they are breakable), replace them with thin spaces (U+2009)
+--- inside spans with white-space:nowrap styling.
+--- Use a Span containing normal text rather than a RawInline: Quarto omits
+--- RawInline content when deriving titles for cross-references and metadata.
+--- Detect U+202F by its UTF-8 bytes (226 128 175 in decimals).
 local function wrap_nnbsp_in_span(inlines)
     for i = 1, #inlines, 1 do
         if inlines[i].t == 'Str' and string.match(inlines[i].text, '\226\128\175') then
-            inlines[i] = pandoc.RawInline('html', "<span style='white-space:nowrap'>" .. string.gsub(inlines[i].text, '\226\128\175', '&thinsp;') .. '</span>')
+            local text = string.gsub(inlines[i].text, '\226\128\175', '\u{2009}')
+            inlines[i] = pandoc.Span(
+                {pandoc.Str(text)},
+                pandoc.Attr('', {}, {style = 'white-space:nowrap'}))
         end
     end
     return inlines

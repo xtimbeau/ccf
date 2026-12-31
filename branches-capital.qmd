@@ -1,4 +1,4 @@
-# Un effet propre aux branches ? {#sec-effet-branche}
+# Un effet propre aux branches ? {#sec-effet-branche}
 
 ```{r, include=FALSE}
 source("R/setup.r")

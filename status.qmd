@@ -1,0 +1,109 @@
+# État du document {#sec-annexe-etat .unnumbered}
+
+::: {.callout-warning}
+## Document de suivi interne
+
+Instantané au **30 décembre 2026**. Cette annexe décrit l'état technique et éditorial du livre ; elle ne vaut ni validation scientifique ni autorisation de publication. Elle doit être actualisée après chaque correction importante et retirée de la version publique. Modifier `status.qmd`, qui est inclus tel quel par `annexe-etat.qmd`. Le détail des constats est dans `DIAGNOSTIC.md`.
+:::
+
+**Périmètre :** livre Quarto `ccf`, sources R et QMD, HTML déjà produits dans `_site/`, configuration et suivi Git.
+
+**Limite :** pas de nouveau calcul économique complet, pas d'inspection visuelle dans un navigateur et pas de relecture PDF page par page dans cette passe.
+
+## Appréciation générale
+
+Le livre est structuré autour de l'introduction, des comparaisons de CCF, du stock de capital, des effets de branche, de la rentabilité et de la récursion française de type inventaire permanent. Les derniers travaux ont corrigé plusieurs distinctions conceptuelles et ajouté des contrôles comptables utiles. **Le document n'est toutefois pas prêt pour publication** : plusieurs renvois du livre sont non résolus, des commentaires chiffrés doivent être réconciliés et les rendus PDF/visuels restent à faire.
+
+| Domaine | État au 30 décembre | Synthèse |
+|---|---|---|
+| Introduction et PIM français | À corriger et relire | Corrections conceptuelles récentes ; réserves de périmètre, de modèle et de lecture à terminer |
+| Données, comparaisons et décomposition | À corriger | Note de période erronée, renvois non résolus et commentaires chiffrés à réconcilier |
+| Capital et effets de branche | À valider | Modèles documentés ; inférence, légendes et rendu visuel à arbitrer ou contrôler |
+| Rentabilité du capital | À corriger | Texte et figure à aligner ; réserves sur revenu mixte, changes et stocks à conserver |
+| Annexe de rentabilité | Corrigé, à inspecter visuellement | Six pays : Allemagne, France, Italie, Espagne, Pays-Bas et Belgique ; HTML et PDF produits dans le dossier temporaire |
+| Bibliographie et rédaction | À corriger | Quatre références valides, mais résumé provisoire, référence Insee et douze TODO |
+| Validation du livre | **Bloquant pour publier** | Le HTML complet et sa relecture visuelle restent à valider ; le PDF Typst a abouti mais n'a pas été relu page par page |
+
+## 1. Points bloquants
+
+### 1.1 Renvois non résolus dans le livre HTML
+
+- [ ] **Reproduire et corriger les renvois de `ccf-decomposition.qmd:82,406`** vers `fig-decomp` et `tbl-decomp-a64`.
+- [ ] **Reproduire et corriger ceux de `ccf-donnees.qmd:14,71,115`** vers `tbl-couverture` et `tbl-manquant`.
+
+Les ancres cibles existent dans les HTML, mais les appels sont marqués `quarto-unresolved-ref` dans `_site/`. Il faut donc examiner la chaîne de rendu et pas seulement rechercher les labels dans les sources. Les renvois littéraux `@fig-effets-pays` et `@tbl-reg-k` dans les notes `gt` de `branches-capital.qmd:93,353` doivent également être corrigés ou transformés en liens explicites.
+
+### 1.2 Validation complète à terminer
+
+- [x] Obtenir un **rendu HTML complet avec code de sortie 0** après les dernières modifications ; son contenu reste à inspecter.
+- [ ] Relire page par page le PDF Typst produit avec un code de sortie 0.
+- [ ] Inspecter visuellement les tabsets, tresses, drapeaux, infobulles, tableaux larges et légendes dans un navigateur.
+
+Une tentative antérieure avec un répertoire de sortie absolu a échoué au déplacement final du HTML. Le 30 décembre, un rendu HTML du livre a abouti dans le dossier temporaire et le PDF Typst de 94 pages a également abouti. Ces réussites techniques ne valident pas tout le contenu : les autres renvois, les erreurs R éventuelles et la relecture visuelle restent à contrôler. Les HTML de `_site/` n'ont pas été remplacés.
+
+## 2. Corrections prioritaires avant publication
+
+| Priorité | Fichier et emplacement | Constat et action |
+|---|---|---|
+| 1 | `R/setup.r:38-41` | `note_periode()` renvoie le texte « Moyenne 2008-2018 » dans les deux branches. Retourner une note vide pour 2024 et 2019, puis contrôler ses sept appels dans `ccf-comparaison.qmd` et `ccf-decomposition.qmd`. |
+| 2 | `ccf-decomposition.qmd:395` | Les comptes de signe par branche ne concordent pas avec les calculs précédents. Recalculer G47, C26, M71, G46, M69_M70 et J61 avant de réécrire le paragraphe. |
+| 3 | `ccf-decomposition.qmd:397-406` | Réconcilier la sous-structure française M-N : N77 et M72 positifs ne suffisent pas à expliquer le total sans les contributions négatives de compensation. |
+| 4 | `rentabilite-capital.qmd:294-302` | Le texte alternatif annonce trois séries dans `fig-rentabilite-simple`, mais `series_simples` n'en contient que deux. Aligner texte, code et valeurs commentées. |
+| 5 | `index.qmd:7,24,100,159-163` | Terminer la relecture : affirmation trop forte sur double compte/productivité, coquilles, périmètre R-U incluant T et U, et interprétation des coefficients de composition. |
+| 6 | `index.qmd:28,161,210` | Éviter la duplication en dur des rangs de la note, et arbitrer la palette de `fig-intro-d1-van` dont le bleu clair simulé avait un contraste insuffisant lors du calcul précédent. |
+| 7 | `_quarto.yml:12-17` et chapitres | Remplacer le résumé « Squelette », traiter les douze TODO et ajouter ou retirer l'attribution Insee non sourcée de `ccf-decomposition.qmd:391`. |
+| 8 | Figures et tableaux | Investiguer la non-visibilité des sources/notes `ofce_caption()` des ggplot dans le HTML ; ne pas supposer qu'une note présente dans le code est visible pour le lecteur. |
+| 9 | `annexe-ia.qmd:12,78` | Traiter le chemin absolu signalé et corriger « sept conversations » alors que neuf libellés sont configurés. |
+| 10 | `index.qmd:7,24,211` | Supprimer les espaces terminaux : `git diff --check` échoue actuellement sur ces trois lignes. |
+
+Les douze TODO recensés sont dans `annexe-capital.qmd:166`, `capital.qmd:65,285,461,524,620`, `ccf-comparaison.qmd:64,161,248`, `ccf-decomposition.qmd:391` et `ccf-donnees.qmd:7,115`.
+
+## 3. Réserves méthodologiques à conserver
+
+- **Introduction :** le périmètre est huit branches A10 hors L et O-Q. R-U inclut encore T et U ; il ne faut donc pas écrire que toutes les branches non marchandes sont exclues. Les ratios agrégés sont des rapports de sommes, pas des moyennes de ratios de branche.
+- **PIM français :** il s'agit d'un contrefactuel comptable partiel, pas d'un PIM par cohortes ni d'une reconstruction complète des comptes de patrimoine. Clarifier `pim-france.qmd:68`, qui renvoie aux tendances alors que le modèle utilisé comporte des effets année. Les sensibilités listées à `pim-france.qmd:237` restent à faire.
+- **Inférence :** le choix HC1 groupé par pays × branche, avec 215 groupes, pour les effets pays du panel doit être validé humainement. Il alimente aussi l'introduction. Le groupement ignore la corrélation entre branches d'un même pays.
+- **Rentabilité :** `B2A3Nc` repose sur une convention d'imputation avec D1, pas sur une ventilation observée du revenu mixte ni sur la formule OCDE stricte. Les séries en euros des pays hors zone euro incorporent des effets de change ; le réel IPCH ne les isole pas. Le stock net moyen n'est pas le stock productif du manuel OCDE.
+- **Comparaisons :** documenter les années 2024, 2022 et 2023 selon les données, vérifier les valeurs bulgares autour de 3 470 % et la lisibilité de l'échelle tronquée à 500 %, et harmoniser les libellés de branches encore produits en anglais.
+- **Interprétation :** les effets résiduels, les simulations mécaniques et les associations de composition ne mesurent pas d'effets causaux. Une hausse de CCF/stock ne démontre pas à elle seule une hausse du taux technologique de dépréciation.
+
+## 4. Acquis et contrôles déjà effectués
+
+- [x] **Introduction :** les lignes 3, 9-13, 15 et 26 ont été corrigées le 30 décembre. La CCF est distinguée du coût complet du capital, l'épuisement des ressources naturelles de la CCF, et le périmètre de Timbeau est précisé. « Significativement » et « très nette » sont conservés comme demandé, avec les rangs en note.
+- [x] **HTML de l'introduction :** la note est présente, le renvoi « Figure 1 » pointe vers `fig-intro-ccf` et aucune référence non résolue n'a été détectée dans `_site/index.html`. Ce contrôle ne vaut pas pour les autres chapitres.
+- [x] **Bibliographie :** `references.bib` contient quatre entrées — Eurostat, OCDE, Timbeau et SCN 2025 — et sa conversion Pandoc BibLaTeX vers CSL JSON aboutit le 30 décembre.
+- [x] **PIM :** des contrôles antérieurs ont validé la reproduction comptable sur 224 cellules branche-année à environ $10^{-10}$ million d'euros près. Ils devront être relancés après toute modification de `R/pim_france.r` ou de ses dépendances.
+- [x] **Tendances et panel :** les modèles, tableaux et commentaires ont été alignés lors des travaux précédents. Les valeurs du HTML actuel restent à reconfirmer après tout nouveau rendu, sans confondre modèles de tendance et panel avec effets année.
+- [x] **Filtre `nbsp` :** la version HTML non commitée utilise un `Span` Pandoc plutôt qu'un `RawInline` pour préserver les titres et métadonnées. Des tests Pandoc et rendus isolés antérieurs aboutissaient ; une validation du livre complet reste nécessaire.
+- [x] **Annexe de rentabilité :** le 30 décembre, le périmètre a été limité à `pays6` — Allemagne, France, Italie, Espagne, Pays-Bas et Belgique — et les libellés, textes et ancres PDF ont été alignés. Le HTML temporaire contient six onglets et six widgets sans erreur R ni référence non résolue dans cette annexe. Le PDF Typst de 94 pages a abouti ; les six pays occupent les pages 78-83 avec leur figure et leur légende. L'inspection visuelle dans un navigateur et la relecture PDF restent à faire.
+
+Le contrôle automatique IFE du 30 décembre signale un point « à corriger » — le chemin absolu de `annexe-ia.qmd:12` — et quatre points « à vérifier » : trois alertes de cache et une alerte de titre dans `ccf-decomposition.qmd`. Les fichiers de cache existent et certains sont suivis par Git ; la présence d'un cache ne prouve pas sa fraîcheur. L'alerte de titre ne correspond pas à un `labs(title=)` évident dans la source et doit être examinée avant correction.
+
+## 5. État Git et fichiers de suivi
+
+Avant cette passe de suivi, cinq fichiers étaient modifiés sans commit : `index.qmd`, `branches-capital.qmd`, `ccf-comparaison.qmd`, `references.bib` et `_extensions/ofce/wp/_extensions/nbsp/nbsp.lua`. Les commits récents intègrent notamment le PIM et l'introduction (`c58d669`), les annexes (`32ec190`) et les formateurs (`77719c8`).
+
+Cette passe crée `status.qmd` et `annexe-etat.qmd`, met à jour `DIAGNOSTIC.md` et ajoute l'annexe de suivi à `_quarto.yml`. L'ancien `status.md` est conservé inchangé ; il contient un historique plus ancien et ne doit pas être confondu avec le suivi courant. **Aucun commit n'est réalisé.** Les modifications concurrentes des fichiers scientifiques ne sont pas écrasées par les fichiers de suivi.
+
+Les HTML de `_site/` sont ignorés par Git. Leur poids reste un enjeu de diffusion : environ 44 Mo pour `capital.html`, 36 Mo pour `ccf-decomposition.html`, 30 Mo pour `ccf-comparaison.html` et 25 Mo pour `annexe-capital.html` dans les artefacts contrôlés. L'ancienne estimation de 91 Mo pour `index.html` est obsolète ; celui-ci fait environ 5 Mo.
+
+## 6. Ordre de travail recommandé
+
+1. Corriger les renvois non résolus et obtenir un HTML complet sans erreur R ; inspecter visuellement l'annexe de rentabilité déjà corrigée.
+2. Corriger `note_periode()`, les comptes de `ccf-decomposition.qmd:395` et la réconciliation M-N.
+3. Aligner les textes et figures de rentabilité, puis terminer la relecture scientifique de l'introduction et du PIM.
+4. Traiter les TODO, le résumé, la référence Insee, les libellés et les problèmes de légendes.
+5. Faire arbitrer l'inférence du panel et conserver les réserves sur changements, revenu mixte et contrefactuel.
+6. Produire HTML et PDF, inspecter visuellement chaque chapitre, relancer le contrôle IFE et actualiser cette annexe avant toute diffusion.
+
+## Checklist du prochain rendu
+
+- [ ] Aucun code de sortie en erreur et aucune `cell-output-error` dans le HTML.
+- [ ] Aucun `quarto-unresolved-ref`, `?@...` ou `@fig-...`/`@tbl-...` littéral dans le texte rendu, y compris les notes `gt`.
+- [x] Les six graphiques de l'annexe de rentabilité sont présents et étiquetés dans le HTML temporaire et le PDF Typst ; leur inspection visuelle reste à faire.
+- [ ] La note de période est propre à chaque onglet et les chiffres du texte sont réconciliés avec les données.
+- [ ] Les sources, champs et notes des figures sont visibles, pas seulement présents dans le code.
+- [ ] Les tabsets, infobulles, tresses, drapeaux et tableaux sont inspectés dans le navigateur.
+- [ ] Le PDF Typst aboutit et est relu page par page, y compris les tabsets et tableaux larges.
+- [ ] Le contrôle IFE et la fraîcheur des caches `sourcoise` sont relus manuellement.
+- [ ] `status.qmd`, `DIAGNOSTIC.md` et la date de cette annexe sont actualisés.

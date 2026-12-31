@@ -17,6 +17,7 @@ contributes:
           title-block-author-plural: "Par"
           title-block-published: "Publié le"
           title-block-modified: "Màj le"
+          other-links-title: "Document"
           callout-tip-title: "Encadré"
           toc-title: "Sur cette page"
           draft: "Version préliminaire"

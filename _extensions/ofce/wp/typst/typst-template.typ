@@ -324,6 +324,7 @@
   thanks-title-fr: "Remerciements",
   thanks-title-en: "Acknowledgements",
   institut: none,
+  neutral: false,
   draft: false,
   doc_version: none,
   language: "fr",
@@ -383,14 +384,16 @@
 
   //// Logos et filet vertical
 
-  place(top + left, dx: -marge + lc_space, dy: -2cm,
-    image(chemin_logo(fiche.logo), height: hauteur_logo_couverture))
+  if not neutral {
+    place(top + left, dx: -marge + lc_space, dy: -2cm,
+      image(chemin_logo(fiche.logo), height: hauteur_logo_couverture))
 
-  place(bottom + left, dx: -marge + lc_space, dy: 2cm,
-    image(chemin_logo("sciencespo.png"), width: logo_column * 0.7))
+    place(bottom + left, dx: -marge + lc_space, dy: 2cm,
+      image(chemin_logo("sciencespo.png"), width: logo_column * 0.7))
 
-  place(left,
-    line(start: (line_x, 0cm), end: (line_x, ph - 2 * marge), stroke: (thickness: 1.25pt, paint: grey1)))
+    place(left,
+      line(start: (line_x, 0cm), end: (line_x, ph - 2 * marge), stroke: (thickness: 1.25pt, paint: grey1)))
+  }
 
   //// Titre, auteurs, lien et dates
 
@@ -431,13 +434,15 @@
   //// Numéro et année, ou bandeau « version préliminaire »
 
   if not draft {
-    place(top + right, dy: -2cm, dx: marge,
-      square(fill: ife1, size: 2cm, align(center + horizon, text(fill: white, size: 1.5cm, number))))
+    if not neutral {
+      place(top + right, dy: -2cm, dx: marge,
+        square(fill: ife1, size: 2cm, align(center + horizon, text(fill: white, size: 1.5cm, number))))
 
-    // L'année n'est affichée que si `annee` est renseignée dans le yaml ;
-    // aucune déduction à partir de la date de publication.
-    if year != none and year != [] {
-      place(top + right, dy: 0cm, dx: marge, text(fill: ife1, size: 0.9cm, year))
+      // L'année n'est affichée que si `annee` est renseignée dans le yaml ;
+      // aucune déduction à partir de la date de publication.
+      if year != none and year != [] {
+        place(top + right, dy: 0cm, dx: marge, text(fill: ife1, size: 0.9cm, year))
+      }
     }
   } else {
     // Brouillon : bandeau rouge sous « Document de travail », à la place du
@@ -452,20 +457,24 @@
   }
 
   // Posé après le numéro pour rester au-dessus du bandeau de brouillon.
-  place(top + right, dx: 1.25cm, dy: -1.5cm,
-    align(horizon, text(fill: gray, size: 1cm, weight: "bold", font: serif_font, style: "italic", tr(language, "Document de travail", "Working paper"))))
+  if not neutral {
+    place(top + right, dx: 1.25cm, dy: -1.5cm,
+      align(horizon, text(fill: gray, size: 1cm, weight: "bold", font: serif_font, style: "italic", tr(language, "Document de travail", "Working paper"))))
+  }
 
   //// Coordonnées, en bas à droite
 
-  place(bottom + right,
-    text(size: 9pt, font: main_title_font, fill: black)[
-      #text(weight: "bold", font: serif_font, fill: ife2)[Contact] \
-      Institut Français d'économie \
-      10 place de Catalogne \
-      75014 Paris, FRANCE \
-      #tr(language, [Tel : +33 1 44 18 54 24], [Tel: +33 1 44 18 54 24]) \
-      #link("https://www.ofce.fr")
-    ])
+  if not neutral {
+    place(bottom + right,
+      text(size: 9pt, font: main_title_font, fill: black)[
+        #text(weight: "bold", font: serif_font, fill: ife2)[Contact] \
+        Institut Français d'économie \
+        10 place de Catalogne \
+        75014 Paris, FRANCE \
+        #tr(language, [Tel : +33 1 44 18 54 24], [Tel: +33 1 44 18 54 24]) \
+        #link("https://www.ofce.fr")
+      ])
+  }
 
   ///// PAGE 2 — RÉSUMÉ
 
@@ -516,7 +525,9 @@
   // formatée par citeproc en typst.
   if authors != none and authors.len() > 0 and title != [] {
     let auteurs = authors.map(a => [#a.name]).join(", ", last: " & ")
-    let revue = if institut != none {
+    let revue = if neutral {
+      none
+    } else if institut != none {
       tr(language, fiche.revue_fr, fiche.revue_en)
     } else if citation != none and citation.container-title != "" {
       citation.container-title
@@ -528,7 +539,7 @@
     block(width: 100%, fill: white, stroke: 0.5pt + grey2, radius: 2pt, inset: 0.75em,
       text(size: 9pt)[
         #set par(justify: false)
-        #auteurs#if year != none and year != [] [ (#year)]. #tr(language, [«~#titre_cite~»], [“#titre_cite”])#if revue != none [, #emph(revue)]#if number != [] [#tr(language, [, nº #number], [, no. #number])].
+        #auteurs#if year != none and year != [] [ (#year)]. #tr(language, [«~#titre_cite~»], [“#titre_cite”])#if revue != none [, #emph(revue)]#if not neutral and number != [] [#tr(language, [, nº #number], [, no. #number])].
       ])
   }
 
@@ -566,6 +577,7 @@
   number: none,
   year: none,
   institut: none,
+  neutral: false,
   draft: false,
   doc_version: none,
   leading: 0.6em,
@@ -629,8 +641,13 @@
       let repere = query(<ofce-main-start>)
       let debut = if repere.len() > 0 { repere.first().location().page() } else { 3 }
 
+      /// Version neutre : pagination seule, sans marque ni collection
+      if neutral {
+        align(right + bottom)[#counter(page).display()]
+        line(start: (0cm, -0.5em), end: (15cm, -0.5em), stroke: (thickness: 0.25pt, paint: grey1))
+
       /// Première page du texte principal : numéro de document et dates
-      if here().page() == debut {
+      } else if here().page() == debut {
         grid(
           columns: (3fr, 1fr),
           align(left + bottom)[#text(if draft [

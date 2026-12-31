@@ -7,27 +7,34 @@ source("R/setup_capital.r")
 src_rentabilite <- "Eurostat, comptes nationaux annuels (nama_10_a64, nama_10_nfa_st, nama_10_a64_p5 et nama_10_a64_e) et IPCH annuel (prc_hicp_ainr), téléchargés le {date_rentabilite}, calculs dans R/rentabilite_capital.r."
 ```
 
-Cette annexe reproduit la décomposition de @fig-rentabilite-branches pour chacun des 27 pays du panel équilibré. Chaque onglet présente les huit branches A10 pour la moyenne 2008-2018, l'année 2019 et l'année 2022. Contrairement au graphique européen, il n'y a pas d'agrégation entre pays : les taux annuels réels sont simplement moyennés dans chaque pays et chaque branche, sur onze années pour 2008-2018 et sur une année pour 2019 et 2022.
+Cette annexe reproduit la décomposition de @fig-rentabilite-branches pour les six grands pays retenus dans le livre : `r str_c(lbl(pays6), collapse = ", ")`. Chaque graphique présente les huit branches A10 pour la moyenne 2008-2018, l'année 2019 et l'année 2022 ; les pays sont présentés dans des onglets en HTML et successivement dans le PDF. Contrairement au graphique européen, il n'y a pas d'agrégation entre pays : les taux annuels réels sont simplement moyennés dans chaque pays et chaque branche, sur onze années pour 2008-2018 et sur une année pour 2019 et 2022.
 
-Dans chaque cellule branche × année, le B2A3N nominal, les gains et leur total sont rapportés au stock net moyen puis déflactés avec l'IPCH national selon la conversion exacte décrite dans @sec-rentabilite-total. Les trois composantes sont moyennées séparément, ce qui conserve leur additivité. Le stock net moyen est la moyenne des stocks de fin d'année précédente et courante en coût de remplacement courant. Pour les pays hors zone euro, les taux nominaux en euros incorporent aussi les variations de change ; ce réel déflacté par l'IPCH ne les isole pas. B2A3N/K exclut la rémunération des salariés mais inclut encore le revenu mixte.
+Dans chaque cellule branche × année, le B2A3N nominal, les gains et leur total sont rapportés au stock net moyen puis déflactés avec l'IPCH national selon la conversion exacte décrite dans @sec-rentabilite-total. Les trois composantes sont moyennées séparément, ce qui conserve leur additivité. Le stock net moyen est la moyenne des stocks de fin d'année précédente et courante en coût de remplacement courant. B2A3N/K exclut la rémunération des salariés mais inclut encore le revenu mixte.
 
-Pour chaque branche et période, le segment partiel va du B2A3N réel/K, représenté par un cercle, au rendement total réel B2A3N + gains, représenté par un losange. Sa longueur orientée mesure la contribution des gains de détention réels : vers la droite pour des gains, vers la gauche pour des pertes. Aucune barre ne part de l'axe des ordonnées ou de zéro. Les trois périodes sont décalées verticalement dans chaque branche. L'échelle horizontale est propre à chaque pays.
+Pour chaque branche et période, le segment partiel va du B2A3N réel/K, représenté par un cercle, au rendement total réel B2A3N + gains, représenté par un losange. Sa longueur orientée mesure la contribution des gains de détention réels : vers la droite pour des gains, vers la gauche pour des pertes. Aucune barre ne part de l'axe des ordonnées ou de zéro. Les trois périodes sont décalées verticalement dans chaque branche. Les échelles horizontales pouvant différer entre pays, il faut les lire avant de comparer les amplitudes visuellement.
 
 ```{r}
 #| label: fig-rentabilite-branches-pays
 #| results: asis
 #| fig-cap: Décomposition du rendement total réel par branche, période et pays
 #| fig-asp: 1.2
-#| fig-alt: Vingt-sept graphiques de sucettes partielles, un par pays, comparent huit branches pour la moyenne 2008-2018, 2019 et 2022. Chaque segment va du B2A3N réel rapporté au stock net moyen au rendement total réel. Les trois périodes utilisent les mêmes couleurs et les mêmes formes dans tous les pays.
+#| fig-alt: Six graphiques de sucettes partielles, un pour chacun des six pays retenus, comparent huit branches pour la moyenne 2008-2018, 2019 et 2022. Chaque segment va du B2A3N réel rapporté au stock net moyen au rendement total réel. Les trois périodes utilisent les mêmes couleurs et les mêmes formes dans tous les pays.
 
 periodes_r <- c("2008-2018", "2019", "2022")
 labels_r <- c(
   "2008-2018" = "Moyenne 2008-2018",
   "2019" = "Année 2019",
   "2022" = "Année 2022")
-a10_lbl <- nace |>
-  summarize(name = l10 |> first(), .by = a10) |>
-  pull(name, name = a10)
+a10_lbl <- c(
+  "A" = "Agriculture, sylviculture et pêche",
+  "B-E" = "Industrie (sauf construction)",
+  "F" = "Construction",
+  "G-I" = "Commerce, transport, hébergement et activités de restauration",
+  "J" = "Information et communication",
+  "K" = "Activités financières et d'assurance",
+  "M_N" = "Activités spécialisées, scientifiques et techniques ; activités de services administratifs et de soutien",
+  "R-U" = "Arts, spectacles et activités récréatives ; autres activités de services ; activités des ménages et extra-territoriales")
+stopifnot(identical(names(a10_lbl), rc$branches))
 
 graph_branches_pays <- function(p) {
   stopifnot(nrow(rc$ue_branches_pays |> filter(geo == p)) == 24L)
@@ -87,16 +94,17 @@ graph_branches_pays <- function(p) {
       champ = str_c(lbl(p), ", huit branches A10 hors L et O-Q ; 2022, 2019 et moyenne 2008-2018."),
       note = "Moyennes simples de taux annuels dans ce pays, et non ratios de sommes ni moyennes pondérées entre pays. Voir la méthodologie et les limites communes en introduction de l'annexe. L'échelle horizontale est propre à ce pays.")
 }
-pays6 <- source_data("R/nace.r")$pays6
+stopifnot(length(pays6) == 6L, all(pays6 %in% rc$pays_panel))
 graphiques_branches_pays <- pays6 |>
-  set_names(lbl(rc$pays6)) |>
+  set_names(lbl(pays6)) |>
   map(graph_branches_pays)
 
 if (knitr::is_html_output()) {
   tabsetize(graphiques_branches_pays, active = 1, r = 3.25, o = -1)
 } else {
   iwalk(graphiques_branches_pays, function(plot, nom) {
-    code_pays <- rc$pays_panel[match(nom, names(graphiques_branches_pays))]
+    code_pays <- pays6[match(nom, names(graphiques_branches_pays))]
+    stopifnot(!is.na(code_pays))
     label_pays <- str_c("fig-rentabilite-branches-pays-", tolower(code_pays))
     cat("## ", nom, " {#sec-annexe-rentabilite-", tolower(code_pays), "}\n\n", sep = "")
     rendu <- knitr::knit(

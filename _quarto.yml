@@ -24,6 +24,10 @@ book:
   output-file: xt-draft-ccf
   repo-url: https://github.com/xtimbeau/ccf/
   site-url: https://xtimbeau.github.io/ccf/
+  other-links:
+    - text: Version PDF
+      icon: file-pdf
+      href: xt-draft-ccf.pdf
   google-analytics: G-BG8JBRBW5T
   cookie-consent:
     type: implied
@@ -52,6 +56,8 @@ book:
     - annexe-capital.qmd
     - annexe-rentabilite.qmd
     - annexe-ia.qmd
+    # Suivi interne à actualiser et à retirer avant publication
+    - annexe-etat.qmd
 
 format:
   wp-html:
@@ -62,6 +68,8 @@ format:
       url: https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml-nofont.js
   wp-typst:
     output-file: xt-draft-ccf.pdf
+    # PDF hors collection OFCE/IFE : identité institutionnelle neutralisée
+    neutral: true
 draft: true
 # les pages en brouillon restent dans la barre latérale du livre
 website:

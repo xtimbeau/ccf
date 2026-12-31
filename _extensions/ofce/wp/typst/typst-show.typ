@@ -56,6 +56,9 @@ $endif$
 $if(institut)$
   institut: "$institut$",
 $endif$
+$if(neutral)$
+  neutral: $neutral$,
+$endif$
   number:[$wp$],
 $if(draft)$
   draft: true,
@@ -88,6 +91,9 @@ $if(subtitle)$
 $endif$
 $if(institut)$
   institut: "$institut$",
+$endif$
+$if(neutral)$
+  neutral: $neutral$,
 $endif$
   number:[$wp$],
 $if(draft)$
